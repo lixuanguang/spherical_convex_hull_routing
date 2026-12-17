@@ -88,17 +88,63 @@ class RangeValidator:
             raise ValueError(f"{field_name} must be a non-empty string.")
 
 
+class GeometricPricingMode(StrEnum):
+    """Canonical geometric pricing modes for spherical/simplicial hull width regularization."""
+
+    CONVEX_HULL_WIDTH = "hull"
+    EXACT_MEAN_PAIRWISE = "pairwise"
+
+    @classmethod
+    def from_name(cls, raw_name: str) -> GeometricPricingMode:
+        """Parse a canonical pricing mode string into a GeometricPricingMode member.
+
+        Args:
+            raw_name: Canonical string value of a geometric pricing mode.
+
+        Returns:
+            Matching GeometricPricingMode enum value.
+
+        Raises:
+            SchemaValidationError: If ``raw_name`` is not a recognized pricing mode.
+        """
+        try:
+            return cls(raw_name)
+        except ValueError as exc:
+            raise SchemaValidationError(
+                f"Unknown geometric pricing mode identifier: {raw_name!r}."
+            ) from exc
+
+
 class RoutingArchitecture(StrEnum):
-    """Canonical identifiers for the eight iso-parameter routing architectures."""
+    """Canonical identifiers for pairwise, dilated, spherical, and simplicial routing."""
 
     PAIRWISE_ROPE = "rope_mhsa"
     DILATED_WINDOW = "dilated_kway"
     HYBRID_DILATED = "hybrid_dilated_1to3"
     HYBRID_UNPRICED_SPHERICAL = "hybrid_unpriced_1to3"
+    HYBRID_SLIDING_WINDOW_ROPE = "hybrid_sliding_window_rope_1to3"
     HYBRID_SCHR_CP = "hybrid_schr_cp_1to3"
     PURE_SCHR_CP = "pure_schr_cp"
     HYBRID_SCHR_SIMPLICIAL = "hybrid_schr_simplicial_1to3"
     PURE_SCHR_SIMPLICIAL = "pure_schr_simplicial"
+
+    @classmethod
+    def main_track_architectures(cls) -> tuple[RoutingArchitecture, ...]:
+        """Return the eight main-track 38M iso-parameter routing architectures.
+
+        Returns:
+            Ordered tuple of the eight main-track RoutingArchitecture members.
+        """
+        return (
+            cls.PAIRWISE_ROPE,
+            cls.DILATED_WINDOW,
+            cls.HYBRID_DILATED,
+            cls.HYBRID_UNPRICED_SPHERICAL,
+            cls.HYBRID_SCHR_CP,
+            cls.PURE_SCHR_CP,
+            cls.HYBRID_SCHR_SIMPLICIAL,
+            cls.PURE_SCHR_SIMPLICIAL,
+        )
 
     def is_pure_higher_order(self) -> bool:
         """Return True if all transformer layers use higher-order routing.
@@ -159,6 +205,14 @@ class RoutingArchitecture(StrEnum):
             RoutingArchitecture.HYBRID_UNPRICED_SPHERICAL,
         )
 
+    def uses_sliding_window_rope(self) -> bool:
+        """Return True if 1:3 specialized layers use sliding-window RoPE attention.
+
+        Returns:
+            True for the hybrid sliding-window RoPE local-window control.
+        """
+        return self == RoutingArchitecture.HYBRID_SLIDING_WINDOW_ROPE
+
     def display_label(self) -> str:
         """Return a concise human-readable description of the architecture.
 
@@ -170,6 +224,7 @@ class RoutingArchitecture(StrEnum):
             RoutingArchitecture.DILATED_WINDOW: "Dilated Fixed-Window k-Way (All Layers, tau=0)",
             RoutingArchitecture.HYBRID_DILATED: "Hybrid Dilated Fixed-Window 1:3 (tau=0)",
             RoutingArchitecture.HYBRID_UNPRICED_SPHERICAL: "Hybrid Unpriced Spherical 1:3 (tau=0)",
+            RoutingArchitecture.HYBRID_SLIDING_WINDOW_ROPE: "Hybrid Sliding-Window RoPE 1:3",
             RoutingArchitecture.HYBRID_SCHR_CP: "Hybrid SCHR-CP 1:3 (Convex-Hull Priced)",
             RoutingArchitecture.PURE_SCHR_CP: "Pure SCHR-CP (All Layers)",
             RoutingArchitecture.HYBRID_SCHR_SIMPLICIAL: (
@@ -212,6 +267,7 @@ class SphericalRouterConfig:
     causal_window: int = 128
     num_width_dirs: int = 64
     init_tau: float = 0.15
+    pricing_mode: GeometricPricingMode = GeometricPricingMode.CONVEX_HULL_WIDTH
     is_fixed_dilated: bool = False
     is_zero_tau: bool = False
     is_naive_unfold: bool = False
@@ -223,6 +279,16 @@ class SphericalRouterConfig:
         Raises:
             ValueError: If integer dimensions, window bounds, or temperature are invalid.
         """
+        if not isinstance(self.pricing_mode, GeometricPricingMode):
+            if isinstance(self.pricing_mode, str):
+                object.__setattr__(
+                    self,
+                    "pricing_mode",
+                    GeometricPricingMode.from_name(self.pricing_mode),
+                )
+            else:
+                raise ValueError("pricing_mode must be a GeometricPricingMode.")
+
         RangeValidator.require_positive_int(self.arity, "arity", minimum=2)
         RangeValidator.require_positive_int(self.place_dim, "place_dim", minimum=2)
         RangeValidator.require_positive_int(self.num_sweeps, "num_sweeps", minimum=1)
@@ -287,6 +353,19 @@ class ModelConfig:
         if self.mlp_hidden is not None:
             RangeValidator.require_positive_int(self.mlp_hidden, "mlp_hidden", minimum=1)
 
+    def _validate_layer_index(self, layer_index: int) -> None:
+        """Verify that ``layer_index`` falls within ``[0, n_layers - 1]``."""
+        if layer_index < 0 or layer_index >= self.n_layers:
+            raise ValueError(
+                f"layer_index ({layer_index}) must lie in [0, {self.n_layers - 1}]."
+            )
+
+    def _is_hybrid_1to3_slot(self, layer_index: int) -> bool:
+        """Return True when ``layer_index`` occupies a 1:3 specialized block slot."""
+        return (layer_index + 1) % 4 == 0 or (
+            self.n_layers < 4 and layer_index == self.n_layers - 1
+        )
+
     def is_higher_order_layer(self, layer_index: int) -> bool:
         """Determine whether a given transformer block uses higher-order routing.
 
@@ -299,17 +378,45 @@ class ModelConfig:
         Raises:
             ValueError: If ``layer_index`` is outside ``[0, n_layers - 1]``.
         """
-        if layer_index < 0 or layer_index >= self.n_layers:
-            raise ValueError(
-                f"layer_index ({layer_index}) must lie in [0, {self.n_layers - 1}]."
-            )
+        self._validate_layer_index(layer_index)
         if self.architecture.is_pure_higher_order():
             return True
         if self.architecture.is_hybrid_higher_order():
-            return (layer_index + 1) % 4 == 0 or (
-                self.n_layers < 4 and layer_index == self.n_layers - 1
-            )
+            return self._is_hybrid_1to3_slot(layer_index)
         return False
+
+    def is_sliding_window_layer(self, layer_index: int) -> bool:
+        """Determine whether a given block uses local sliding-window RoPE attention.
+
+        Args:
+            layer_index: Zero-based layer index in ``[0, n_layers - 1]``.
+
+        Returns:
+            True when the layer is a 1:3 sliding-window RoPE block.
+
+        Raises:
+            ValueError: If ``layer_index`` is outside ``[0, n_layers - 1]``.
+        """
+        self._validate_layer_index(layer_index)
+        if self.architecture.uses_sliding_window_rope():
+            return self._is_hybrid_1to3_slot(layer_index)
+        return False
+
+    def is_specialized_layer(self, layer_index: int) -> bool:
+        """Determine whether a block uses non-global specialized routing or local windowing.
+
+        Args:
+            layer_index: Zero-based layer index in ``[0, n_layers - 1]``.
+
+        Returns:
+            True when the block is higher-order or sliding-window rather than global RoPE.
+
+        Raises:
+            ValueError: If ``layer_index`` is outside ``[0, n_layers - 1]``.
+        """
+        return self.is_higher_order_layer(layer_index) or self.is_sliding_window_layer(
+            layer_index
+        )
 
 
 @dataclass(frozen=True, slots=True)
@@ -542,4 +649,151 @@ class ScalingEvaluationRecord:
         if self.cloze_acc is not None:
             RangeValidator.require_finite_float(
                 self.cloze_acc, "cloze_acc", minimum=0.0, maximum=100.0
+            )
+
+
+@dataclass(frozen=True, slots=True)
+class CompiledSystemsRecord:
+    """Apples-to-apples eager vs torch.compile systems benchmark record.
+
+    Units:
+        ``seq_len`` in tokens, ``eager_tok_per_sec`` and ``compiled_tok_per_sec`` in
+        tokens/second, ``compiled_ms_per_step`` in milliseconds/step,
+        ``compiled_peak_vram_gb`` in GB, ``compiled_speedup`` as dimensionless ratio,
+        and ``rel_vs_compiled_rope_pct`` in percent.
+    """
+
+    seq_len: int
+    batch_size: int
+    architecture: RoutingArchitecture
+    eager_tok_per_sec: float
+    compiled_tok_per_sec: float
+    compiled_ms_per_step: float
+    compiled_peak_vram_gb: float
+    compiled_speedup: float
+    rel_vs_compiled_rope_pct: float
+
+    def __post_init__(self) -> None:
+        """Validate sequence geometry, architecture enum, and throughput metrics.
+
+        Raises:
+            ValueError: If dimensions, architecture, or throughput/VRAM metrics are invalid.
+        """
+        RangeValidator.require_positive_int(self.seq_len, "seq_len", minimum=1)
+        RangeValidator.require_positive_int(self.batch_size, "batch_size", minimum=1)
+        if not isinstance(self.architecture, RoutingArchitecture):
+            if isinstance(self.architecture, str):
+                object.__setattr__(
+                    self,
+                    "architecture",
+                    RoutingArchitecture.from_name(self.architecture),
+                )
+            else:
+                raise ValueError("architecture must be a RoutingArchitecture.")
+        RangeValidator.require_finite_float(
+            self.eager_tok_per_sec, "eager_tok_per_sec", minimum=0.0, is_strict_min=True
+        )
+        RangeValidator.require_finite_float(
+            self.compiled_tok_per_sec,
+            "compiled_tok_per_sec",
+            minimum=0.0,
+            is_strict_min=True,
+        )
+        RangeValidator.require_finite_float(
+            self.compiled_ms_per_step,
+            "compiled_ms_per_step",
+            minimum=0.0,
+            is_strict_min=True,
+        )
+        RangeValidator.require_finite_float(
+            self.compiled_peak_vram_gb, "compiled_peak_vram_gb", minimum=0.0
+        )
+        RangeValidator.require_finite_float(
+            self.compiled_speedup, "compiled_speedup", minimum=0.0, is_strict_min=True
+        )
+        RangeValidator.require_finite_float(
+            self.rel_vs_compiled_rope_pct,
+            "rel_vs_compiled_rope_pct",
+            minimum=0.0,
+            is_strict_min=True,
+        )
+
+
+@dataclass(frozen=True, slots=True)
+class PricingAblationRecord:
+    """Three-seed 38M geometric pricing ablation record (convex-hull width vs pairwise).
+
+    Units:
+        NLL means, standard deviations, and paired delta in nats/token;
+        ``hull_compiled_tok_per_sec`` and ``pairwise_compiled_tok_per_sec`` in
+        tokens/second; optional peak VRAM fields in GB.
+    """
+
+    hull_nll_mean: float
+    hull_nll_sd: float
+    pairwise_nll_mean: float
+    pairwise_nll_sd: float
+    pairwise_minus_hull_dnll: float
+    pairwise_minus_hull_sd: float
+    pairwise_minus_hull_t: float
+    pairwise_minus_hull_p: float
+    hull_compiled_tok_per_sec: float
+    pairwise_compiled_tok_per_sec: float
+    hull_compiled_peak_vram_gb: float | None = None
+    pairwise_compiled_peak_vram_gb: float | None = None
+
+    def __post_init__(self) -> None:
+        """Validate NLL statistics, paired t-test outputs, and compiled throughput.
+
+        Raises:
+            ValueError: If NLLs, SDs, p-value, or throughputs fall outside valid bounds.
+        """
+        RangeValidator.require_finite_float(
+            self.hull_nll_mean, "hull_nll_mean", minimum=0.0, is_strict_min=True
+        )
+        RangeValidator.require_finite_float(self.hull_nll_sd, "hull_nll_sd", minimum=0.0)
+        RangeValidator.require_finite_float(
+            self.pairwise_nll_mean, "pairwise_nll_mean", minimum=0.0, is_strict_min=True
+        )
+        RangeValidator.require_finite_float(
+            self.pairwise_nll_sd, "pairwise_nll_sd", minimum=0.0
+        )
+        RangeValidator.require_finite_float(
+            self.pairwise_minus_hull_dnll, "pairwise_minus_hull_dnll"
+        )
+        RangeValidator.require_finite_float(
+            self.pairwise_minus_hull_sd, "pairwise_minus_hull_sd", minimum=0.0
+        )
+        RangeValidator.require_finite_float(
+            self.pairwise_minus_hull_t, "pairwise_minus_hull_t"
+        )
+        RangeValidator.require_finite_float(
+            self.pairwise_minus_hull_p,
+            "pairwise_minus_hull_p",
+            minimum=0.0,
+            maximum=1.0,
+        )
+        RangeValidator.require_finite_float(
+            self.hull_compiled_tok_per_sec,
+            "hull_compiled_tok_per_sec",
+            minimum=0.0,
+            is_strict_min=True,
+        )
+        RangeValidator.require_finite_float(
+            self.pairwise_compiled_tok_per_sec,
+            "pairwise_compiled_tok_per_sec",
+            minimum=0.0,
+            is_strict_min=True,
+        )
+        if self.hull_compiled_peak_vram_gb is not None:
+            RangeValidator.require_finite_float(
+                self.hull_compiled_peak_vram_gb,
+                "hull_compiled_peak_vram_gb",
+                minimum=0.0,
+            )
+        if self.pairwise_compiled_peak_vram_gb is not None:
+            RangeValidator.require_finite_float(
+                self.pairwise_compiled_peak_vram_gb,
+                "pairwise_compiled_peak_vram_gb",
+                minimum=0.0,
             )

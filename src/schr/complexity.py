@@ -6,7 +6,12 @@ from __future__ import annotations
 from dataclasses import replace
 
 # project library imports
-from schr.config import ModelConfig, RangeValidator, RoutingArchitecture
+from schr.config import (
+    GeometricPricingMode,
+    ModelConfig,
+    RangeValidator,
+    RoutingArchitecture,
+)
 
 
 class ArchitectureCostAnalyzer:
@@ -188,28 +193,42 @@ class ArchitectureCostAnalyzer:
 
         mlp_flops = 6.0 * d_model * mlp_h
         rope_layer_flops = 8.0 * (d_model * d_model) + 2.0 * sequence_length * d_model
+        avg_window_keys = eff_window * (1.0 - (eff_window / (2.0 * sequence_length)))
+        sliding_window_layer_flops = (
+            8.0 * (d_model * d_model) + 4.0 * avg_window_keys * d_model
+        )
 
         distance_scan_flops = (
             0.0
             if config.architecture.uses_fixed_dilated_window()
             else 4.0 * num_sweeps * eff_window * place_dim
         )
+        quadrature_pricing_flops = 2.0 * num_sweeps * arity * place_dim * q_dirs
+        simplicial_pricing_flops = (
+            float(num_sweeps * (arity * (arity - 1) // 2) * (3 * place_dim))
+            if config.router.pricing_mode == GeometricPricingMode.EXACT_MEAN_PAIRWISE
+            else quadrature_pricing_flops
+        )
         spherical_hull_layer_flops = (
             6.0 * (d_model * d_model)
             + 2.0 * d_model * place_dim
             + distance_scan_flops
-            + 2.0 * num_sweeps * arity * place_dim * q_dirs
+            + quadrature_pricing_flops
             + 2.0 * num_sweeps * (arity + 1) * d_model
         )
         simplicial_layer_flops = (
             spherical_hull_layer_flops
+            - quadrature_pricing_flops
+            + simplicial_pricing_flops
             + 6.0 * num_sweeps * (arity - 1) * d_model
             + 4.0 * num_sweeps * (arity - 1) * eff_window * place_dim
         )
 
         total_flops = 0.0
         for layer_idx in range(config.n_layers):
-            if not config.is_higher_order_layer(layer_idx):
+            if config.is_sliding_window_layer(layer_idx):
+                mixer_flops = sliding_window_layer_flops
+            elif not config.is_higher_order_layer(layer_idx):
                 mixer_flops = rope_layer_flops
             elif config.architecture.uses_simplicial_spacetime():
                 mixer_flops = simplicial_layer_flops
@@ -219,7 +238,35 @@ class ArchitectureCostAnalyzer:
         return total_flops
 
     @staticmethod
+    def effective_causal_window(
+        causal_window: int,
+        num_sweeps: int,
+        arity: int,
+    ) -> int:
+        """Compute effective causal lookback span covering all dilated offsets.
+
+        Args:
+            causal_window: Nominal causal lookback window ``W >= 2`` in tokens.
+            num_sweeps: Number of causal routing sweeps ``A >= 1``.
+            arity: Contraction arity ``k >= 2``.
+
+        Returns:
+            Effective causal window length in tokens ``>= causal_window``.
+
+        Raises:
+            ValueError: If any argument is outside its valid domain.
+        """
+        RangeValidator.require_positive_int(causal_window, "causal_window", minimum=2)
+        RangeValidator.require_positive_int(num_sweeps, "num_sweeps", minimum=1)
+        RangeValidator.require_positive_int(arity, "arity", minimum=2)
+        return max(
+            causal_window,
+            (arity - 1) * (2 ** max(num_sweeps - 1, 0)) + 1,
+        )
+
+    @classmethod
     def unfold_gather_element_ratio(
+        cls,
         sequence_length: int,
         causal_window: int,
         num_sweeps: int,
@@ -232,27 +279,191 @@ class ArchitectureCostAnalyzer:
         to materialize only ``(B, N, A * (k - 1), r)`` elements.
 
         Args:
-            sequence_length: Sequence length N >= 1.
-            causal_window: Nominal causal window W >= 2.
-            num_sweeps: Number of causal sweeps A >= 1.
-            arity: Contraction arity k >= 2.
+            sequence_length: Sequence length ``N >= 1`` in tokens.
+            causal_window: Nominal causal window ``W >= 2`` in tokens.
+            num_sweeps: Number of causal sweeps ``A >= 1``.
+            arity: Contraction arity ``k >= 2``.
 
         Returns:
-            Ratio ``(N * w_past) / (N * A * (k - 1))``.
+            Dimensionless element ratio ``(N * w_past) / (N * A * (k - 1))``.
 
         Raises:
             ValueError: If any argument is outside its valid domain.
         """
         RangeValidator.require_positive_int(sequence_length, "sequence_length", minimum=1)
-        RangeValidator.require_positive_int(causal_window, "causal_window", minimum=2)
-        RangeValidator.require_positive_int(num_sweeps, "num_sweeps", minimum=1)
-        RangeValidator.require_positive_int(arity, "arity", minimum=2)
-
-        effective_window = max(
-            causal_window,
-            (arity - 1) * (2 ** max(num_sweeps - 1, 0)) + 1,
+        effective_window = cls.effective_causal_window(
+            causal_window=causal_window,
+            num_sweeps=num_sweeps,
+            arity=arity,
         )
         past_window = effective_window - 1
         naive_elements = sequence_length * past_window
         direct_elements = sequence_length * num_sweeps * (arity - 1)
         return naive_elements / direct_elements
+
+    @staticmethod
+    def value_window_unfold_bytes(
+        batch_size: int,
+        sequence_length: int,
+        feature_dim: int,
+        causal_window: int,
+        bytes_per_element: int = 2,
+    ) -> int:
+        """Compute bytes required to materialize a 4D sliding window tensor.
+
+        Models ``(batch_size, sequence_length, causal_window, feature_dim)`` allocation
+        size in bytes for dense value or coordinate window scans.
+
+        Args:
+            batch_size: Batch size ``B >= 1`` in sequences.
+            sequence_length: Context length ``N >= 1`` in tokens.
+            feature_dim: Per-token feature width (e.g., ``d_model`` or ``place_dim``).
+            causal_window: Causal lookback span ``W >= 1`` in tokens.
+            bytes_per_element: Element storage width in bytes (default ``2`` for bfloat16).
+
+        Returns:
+            Materialized 4D window size in bytes.
+
+        Raises:
+            ValueError: If any integer argument is non-positive or a boolean.
+        """
+        RangeValidator.require_positive_int(batch_size, "batch_size", minimum=1)
+        RangeValidator.require_positive_int(sequence_length, "sequence_length", minimum=1)
+        RangeValidator.require_positive_int(feature_dim, "feature_dim", minimum=1)
+        RangeValidator.require_positive_int(causal_window, "causal_window", minimum=1)
+        RangeValidator.require_positive_int(
+            bytes_per_element, "bytes_per_element", minimum=1
+        )
+        return batch_size * sequence_length * causal_window * feature_dim * bytes_per_element
+
+    @classmethod
+    def routing_workspace_bytes(
+        cls,
+        batch_size: int,
+        sequence_length: int,
+        d_model: int,
+        place_dim: int,
+        causal_window: int,
+        num_sweeps: int,
+        arity: int,
+        is_zero_unfold: bool = True,
+        bytes_per_element: int = 2,
+    ) -> int:
+        """Compute per-layer routing workspace memory in bytes for zero-unfold vs 4D unfold.
+
+        Zero-unfold routing materializes only the ``(B, N, W_eff, place_dim)`` coordinate
+        scan buffer and the gathered ``(B, N, A*(k-1), d_model + place_dim)`` tensors,
+        whereas naive 4D unfold additionally materializes ``(B, N, W_eff, d_model)``.
+
+        Args:
+            batch_size: Batch size ``B >= 1`` in sequences.
+            sequence_length: Context length ``N >= 1`` in tokens.
+            d_model: Hidden value dimension ``d >= 1``.
+            place_dim: Spherical placement dimension ``m >= 1``.
+            causal_window: Nominal causal window ``W >= 2`` in tokens.
+            num_sweeps: Number of causal routing sweeps ``A >= 1``.
+            arity: Contraction arity ``k >= 2``.
+            is_zero_unfold: When True, exclude the 4D ``(B, N, W_eff, d_model)`` unfold.
+            bytes_per_element: Element storage width in bytes (default ``2`` for bfloat16).
+
+        Returns:
+            Total routing workspace memory in bytes.
+
+        Raises:
+            ValueError: If any numeric bound fails or ``is_zero_unfold`` is not a bool.
+        """
+        RangeValidator.require_positive_int(batch_size, "batch_size", minimum=1)
+        RangeValidator.require_positive_int(sequence_length, "sequence_length", minimum=1)
+        RangeValidator.require_positive_int(d_model, "d_model", minimum=1)
+        RangeValidator.require_positive_int(place_dim, "place_dim", minimum=1)
+        RangeValidator.require_positive_int(
+            bytes_per_element, "bytes_per_element", minimum=1
+        )
+        if not isinstance(is_zero_unfold, bool):
+            raise ValueError("is_zero_unfold must be a boolean.")
+
+        effective_window = cls.effective_causal_window(
+            causal_window=causal_window,
+            num_sweeps=num_sweeps,
+            arity=arity,
+        )
+        coord_scan_bytes = cls.value_window_unfold_bytes(
+            batch_size=batch_size,
+            sequence_length=sequence_length,
+            feature_dim=place_dim,
+            causal_window=effective_window,
+            bytes_per_element=bytes_per_element,
+        )
+        gathered_bytes = (
+            batch_size
+            * sequence_length
+            * num_sweeps
+            * (arity - 1)
+            * (d_model + place_dim)
+            * bytes_per_element
+        )
+        if is_zero_unfold:
+            return coord_scan_bytes + gathered_bytes
+
+        naive_value_bytes = cls.value_window_unfold_bytes(
+            batch_size=batch_size,
+            sequence_length=sequence_length,
+            feature_dim=d_model,
+            causal_window=effective_window,
+            bytes_per_element=bytes_per_element,
+        )
+        return coord_scan_bytes + gathered_bytes + naive_value_bytes
+
+    @classmethod
+    def kv_cache_bytes_per_sequence(
+        cls,
+        config: ModelConfig,
+        sequence_length: int,
+        bytes_per_element: int = 2,
+    ) -> int:
+        """Compute autoregressive decoding KV-cache and ring-buffer bytes for one sequence.
+
+        Global RoPE-MHSA layers store ``2 * sequence_length * d_model`` elements;
+        sliding-window RoPE layers store ``2 * min(W, sequence_length) * d_model`` elements;
+        higher-order SCHR and dilated layers store only projected values ``u_t`` and
+        spherical coordinates ``p_t`` over ``min(past_window, sequence_length)`` slots.
+
+        Args:
+            config: Validated model configuration.
+            sequence_length: Active context length ``N >= 1`` in tokens.
+            bytes_per_element: Element storage width in bytes (default ``2`` for bfloat16).
+
+        Returns:
+            Total autoregressive cache footprint in bytes across all ``config.n_layers``.
+
+        Raises:
+            ValueError: If ``sequence_length`` or ``bytes_per_element`` is invalid.
+        """
+        RangeValidator.require_positive_int(sequence_length, "sequence_length", minimum=1)
+        RangeValidator.require_positive_int(
+            bytes_per_element, "bytes_per_element", minimum=1
+        )
+        d_model = config.d_model
+        place_dim = config.router.place_dim
+        effective_window = cls.effective_causal_window(
+            causal_window=config.router.causal_window,
+            num_sweeps=config.router.num_sweeps,
+            arity=config.router.arity,
+        )
+        past_window = effective_window - 1
+        window_tokens = min(config.router.causal_window, sequence_length)
+        ho_tokens = min(past_window, sequence_length)
+
+        global_layer_bytes = 2 * sequence_length * d_model * bytes_per_element
+        sliding_layer_bytes = 2 * window_tokens * d_model * bytes_per_element
+        higher_order_layer_bytes = ho_tokens * (d_model + place_dim) * bytes_per_element
+
+        total_bytes = 0
+        for layer_idx in range(config.n_layers):
+            if config.is_sliding_window_layer(layer_idx):
+                total_bytes += sliding_layer_bytes
+            elif config.is_higher_order_layer(layer_idx):
+                total_bytes += higher_order_layer_bytes
+            else:
+                total_bytes += global_layer_bytes
+        return total_bytes

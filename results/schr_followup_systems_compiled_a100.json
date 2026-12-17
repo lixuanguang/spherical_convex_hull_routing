@@ -1,0 +1,360 @@
+{
+  "schema_name": "schr_followup_systems",
+  "meta": {
+    "gpu": "NVIDIA A100-SXM4-40GB",
+    "vram_gb": 39.49,
+    "preset": "whitepaper_a100",
+    "d_model": 512,
+    "n_layers": 12,
+    "n_heads": 8,
+    "causal_window": 128,
+    "tokens_per_step": 8192
+  },
+  "seq_lengths": {
+    "512": {
+      "batch_size": 16,
+      "archs": {
+        "rope_mhsa": {
+          "eager": {
+            "batch_size": 16,
+            "seq_len": 512,
+            "tokens_per_step": 8192,
+            "compiled": false,
+            "tok_per_sec": 142896.05277650815,
+            "ms_per_step": 57.32838549999997,
+            "peak_vram_gb": 7.675200939178467
+          },
+          "compiled": {
+            "batch_size": 16,
+            "seq_len": 512,
+            "tokens_per_step": 8192,
+            "compiled": true,
+            "tok_per_sec": 236423.76364512317,
+            "ms_per_step": 34.649647200001255,
+            "peak_vram_gb": 6.926330089569092
+          },
+          "compiled_speedup": 1.654515706006897,
+          "rel_vs_compiled_rope": 1.0
+        },
+        "hybrid_dilated_1to3": {
+          "eager": {
+            "batch_size": 16,
+            "seq_len": 512,
+            "tokens_per_step": 8192,
+            "compiled": false,
+            "tok_per_sec": 103274.25074212924,
+            "ms_per_step": 79.32277349999879,
+            "peak_vram_gb": 9.077403545379639
+          },
+          "compiled": {
+            "batch_size": 16,
+            "seq_len": 512,
+            "tokens_per_step": 8192,
+            "compiled": true,
+            "tok_per_sec": 199561.50208880313,
+            "ms_per_step": 41.050001700000394,
+            "peak_vram_gb": 7.729051113128662
+          },
+          "compiled_speedup": 1.9323451940319418,
+          "rel_vs_compiled_rope": 0.8440839406835133
+        },
+        "hybrid_schr_cp_1to3": {
+          "eager": {
+            "batch_size": 16,
+            "seq_len": 512,
+            "tokens_per_step": 8192,
+            "compiled": false,
+            "tok_per_sec": 102404.3987809465,
+            "ms_per_step": 79.99656360000245,
+            "peak_vram_gb": 9.08437967300415
+          },
+          "compiled": {
+            "batch_size": 16,
+            "seq_len": 512,
+            "tokens_per_step": 8192,
+            "compiled": true,
+            "tok_per_sec": 193968.63893640655,
+            "ms_per_step": 42.233631400000604,
+            "peak_vram_gb": 7.735591411590576
+          },
+          "compiled_speedup": 1.8941436231789743,
+          "rel_vs_compiled_rope": 0.8204278450941056
+        },
+        "hybrid_schr_simplicial_1to3": {
+          "eager": {
+            "batch_size": 16,
+            "seq_len": 512,
+            "tokens_per_step": 8192,
+            "compiled": false,
+            "tok_per_sec": 67508.26787156046,
+            "ms_per_step": 121.34809940000082,
+            "peak_vram_gb": 11.052778720855713
+          },
+          "compiled": {
+            "batch_size": 16,
+            "seq_len": 512,
+            "tokens_per_step": 8192,
+            "compiled": true,
+            "tok_per_sec": 164562.83534260065,
+            "ms_per_step": 49.780377100000806,
+            "peak_vram_gb": 8.605203628540039
+          },
+          "compiled_speedup": 2.437669348229965,
+          "rel_vs_compiled_rope": 0.6960503157779553
+        },
+        "pure_schr_simplicial": {
+          "eager": {
+            "batch_size": 16,
+            "seq_len": 512,
+            "tokens_per_step": 8192,
+            "compiled": false,
+            "tok_per_sec": 25488.6942018813,
+            "ms_per_step": 321.39739819999704,
+            "peak_vram_gb": 21.21739912033081
+          },
+          "compiled": {
+            "batch_size": 16,
+            "seq_len": 512,
+            "tokens_per_step": 8192,
+            "compiled": true,
+            "tok_per_sec": 88422.71638388778,
+            "ms_per_step": 92.6458757999967,
+            "peak_vram_gb": 13.449903011322021
+          },
+          "compiled_speedup": 3.4690955795358622,
+          "rel_vs_compiled_rope": 0.3740009676718118
+        }
+      }
+    },
+    "1024": {
+      "batch_size": 8,
+      "archs": {
+        "rope_mhsa": {
+          "eager": {
+            "batch_size": 8,
+            "seq_len": 1024,
+            "tokens_per_step": 8192,
+            "compiled": false,
+            "tok_per_sec": 141923.98154118803,
+            "ms_per_step": 57.72104130000457,
+            "peak_vram_gb": 7.675200939178467
+          },
+          "compiled": {
+            "batch_size": 8,
+            "seq_len": 1024,
+            "tokens_per_step": 8192,
+            "compiled": true,
+            "tok_per_sec": 225118.94562906527,
+            "ms_per_step": 36.38965159999543,
+            "peak_vram_gb": 6.924590587615967
+          },
+          "compiled_speedup": 1.5861938425376905,
+          "rel_vs_compiled_rope": 1.0
+        },
+        "hybrid_dilated_1to3": {
+          "eager": {
+            "batch_size": 8,
+            "seq_len": 1024,
+            "tokens_per_step": 8192,
+            "compiled": false,
+            "tok_per_sec": 102005.91709777745,
+            "ms_per_step": 80.30906669999922,
+            "peak_vram_gb": 9.077403545379639
+          },
+          "compiled": {
+            "batch_size": 8,
+            "seq_len": 1024,
+            "tokens_per_step": 8192,
+            "compiled": true,
+            "tok_per_sec": 194984.47193364982,
+            "ms_per_step": 42.01360199999726,
+            "peak_vram_gb": 7.730042934417725
+          },
+          "compiled_speedup": 1.9115015822733898,
+          "rel_vs_compiled_rope": 0.8661397706389898
+        },
+        "hybrid_schr_cp_1to3": {
+          "eager": {
+            "batch_size": 8,
+            "seq_len": 1024,
+            "tokens_per_step": 8192,
+            "compiled": false,
+            "tok_per_sec": 101175.78788996584,
+            "ms_per_step": 80.96798819999549,
+            "peak_vram_gb": 9.08437967300415
+          },
+          "compiled": {
+            "batch_size": 8,
+            "seq_len": 1024,
+            "tokens_per_step": 8192,
+            "compiled": true,
+            "tok_per_sec": 189461.37871538312,
+            "ms_per_step": 43.238363700004356,
+            "peak_vram_gb": 7.734736919403076
+          },
+          "compiled_speedup": 1.872596029807375,
+          "rel_vs_compiled_rope": 0.841605659559031
+        },
+        "hybrid_schr_simplicial_1to3": {
+          "eager": {
+            "batch_size": 8,
+            "seq_len": 1024,
+            "tokens_per_step": 8192,
+            "compiled": false,
+            "tok_per_sec": 63980.429286403785,
+            "ms_per_step": 128.03915340000458,
+            "peak_vram_gb": 11.052778720855713
+          },
+          "compiled": {
+            "batch_size": 8,
+            "seq_len": 1024,
+            "tokens_per_step": 8192,
+            "compiled": true,
+            "tok_per_sec": 160818.8812627222,
+            "ms_per_step": 50.93929229999503,
+            "peak_vram_gb": 8.602273941040039
+          },
+          "compiled_speedup": 2.5135636483904795,
+          "rel_vs_compiled_rope": 0.7143729321107781
+        },
+        "pure_schr_simplicial": {
+          "eager": {
+            "batch_size": 8,
+            "seq_len": 1024,
+            "tokens_per_step": 8192,
+            "compiled": false,
+            "tok_per_sec": 25644.17995350004,
+            "ms_per_step": 319.4487019999997,
+            "peak_vram_gb": 21.21739912033081
+          },
+          "compiled": {
+            "batch_size": 8,
+            "seq_len": 1024,
+            "tokens_per_step": 8192,
+            "compiled": true,
+            "tok_per_sec": 88260.5303208357,
+            "ms_per_step": 92.81612029999451,
+            "peak_vram_gb": 13.449903011322021
+          },
+          "compiled_speedup": 3.4417372862332254,
+          "rel_vs_compiled_rope": 0.3920617612800347
+        }
+      }
+    },
+    "2048": {
+      "batch_size": 4,
+      "archs": {
+        "rope_mhsa": {
+          "eager": {
+            "batch_size": 4,
+            "seq_len": 2048,
+            "tokens_per_step": 8192,
+            "compiled": false,
+            "tok_per_sec": 135767.8666340026,
+            "ms_per_step": 60.33828330000688,
+            "peak_vram_gb": 7.675200939178467
+          },
+          "compiled": {
+            "batch_size": 4,
+            "seq_len": 2048,
+            "tokens_per_step": 8192,
+            "compiled": true,
+            "tok_per_sec": 203736.33892445284,
+            "ms_per_step": 40.2088309000078,
+            "peak_vram_gb": 6.924590587615967
+          },
+          "compiled_speedup": 1.500622672916242,
+          "rel_vs_compiled_rope": 1.0
+        },
+        "hybrid_dilated_1to3": {
+          "eager": {
+            "batch_size": 4,
+            "seq_len": 2048,
+            "tokens_per_step": 8192,
+            "compiled": false,
+            "tok_per_sec": 99915.14798752096,
+            "ms_per_step": 81.98956979999821,
+            "peak_vram_gb": 9.077403545379639
+          },
+          "compiled": {
+            "batch_size": 4,
+            "seq_len": 2048,
+            "tokens_per_step": 8192,
+            "compiled": true,
+            "tok_per_sec": 185965.16791589465,
+            "ms_per_step": 44.05126020000125,
+            "peak_vram_gb": 7.730042934417725
+          },
+          "compiled_speedup": 1.8612309710948036,
+          "rel_vs_compiled_rope": 0.9127736804225784
+        },
+        "hybrid_schr_cp_1to3": {
+          "eager": {
+            "batch_size": 4,
+            "seq_len": 2048,
+            "tokens_per_step": 8192,
+            "compiled": false,
+            "tok_per_sec": 98751.70313085389,
+            "ms_per_step": 82.95553130000144,
+            "peak_vram_gb": 9.08437967300415
+          },
+          "compiled": {
+            "batch_size": 4,
+            "seq_len": 2048,
+            "tokens_per_step": 8192,
+            "compiled": true,
+            "tok_per_sec": 181048.43144333636,
+            "ms_per_step": 45.24756129999332,
+            "peak_vram_gb": 7.734736919403076
+          },
+          "compiled_speedup": 1.833370217457746,
+          "rel_vs_compiled_rope": 0.88864084040732
+        },
+        "hybrid_schr_simplicial_1to3": {
+          "eager": {
+            "batch_size": 4,
+            "seq_len": 2048,
+            "tokens_per_step": 8192,
+            "compiled": false,
+            "tok_per_sec": 63827.47085571055,
+            "ms_per_step": 128.34599100000332,
+            "peak_vram_gb": 11.052778720855713
+          },
+          "compiled": {
+            "batch_size": 4,
+            "seq_len": 2048,
+            "tokens_per_step": 8192,
+            "compiled": true,
+            "tok_per_sec": 154424.1411802615,
+            "ms_per_step": 53.04870040000651,
+            "peak_vram_gb": 8.602273941040039
+          },
+          "compiled_speedup": 2.419399344983531,
+          "rel_vs_compiled_rope": 0.7579607152827228
+        },
+        "pure_schr_simplicial": {
+          "eager": {
+            "batch_size": 4,
+            "seq_len": 2048,
+            "tokens_per_step": 8192,
+            "compiled": false,
+            "tok_per_sec": 25495.38465271018,
+            "ms_per_step": 321.31305770000154,
+            "peak_vram_gb": 21.21739912033081
+          },
+          "compiled": {
+            "batch_size": 4,
+            "seq_len": 2048,
+            "tokens_per_step": 8192,
+            "compiled": true,
+            "tok_per_sec": 87654.36344549277,
+            "ms_per_step": 93.45798290000857,
+            "peak_vram_gb": 13.449903011322021
+          },
+          "compiled_speedup": 3.438048283620425,
+          "rel_vs_compiled_rope": 0.4302343112094291
+        }
+      }
+    }
+  }
+}

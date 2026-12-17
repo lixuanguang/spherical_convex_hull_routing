@@ -280,7 +280,7 @@ Let $A$, $B$ and $C$ stand for signals from the three earlier tokens in our exam
 \]
 Set $C$ to zero again. Now $A+B+AB$ survives. The simpler router (CP) uses the triple alone. The newer router (Simplicial) keeps all seven terms.
 
-\lesson{Reading the bars.}{Perplexity measures how surprised a model is by the actual next tokens. Lower is better. In the study with 38 million learned parameters outside the word table, the newer pure router scored 93.4 versus 236.6. It also changed how partners and positions were handled, so the formula alone cannot explain the whole gain.}
+\lesson{Reading the bars.}{Perplexity measures how surprised a model is by the actual next tokens. Lower is better. In the study with 38 million learned parameters outside the word table, the newer pure router scored 93.4 versus 236.6. It also changed how partners and positions were handled, so the formula alone cannot explain the whole gain. In the 1:3 hybrid at four words, pricing groups by average shadow width or by the average of the six pair distances gave nearly identical scores (62.2 versus 62.3).}
 
 \newpage
 \section{How much work does routing save?}
@@ -351,50 +351,95 @@ A fixed window puts a ceiling on the router's work per token. At 70.2 million op
 A graphics processor (GPU) spends time moving numbers as well as multiplying them. Imagine looking up three books. You could carry every candidate to your desk before deciding, or check a catalog first and fetch only the books you chose.
 
 \topic{The cost of copying every candidate}
-The first version copied 512 numbers per candidate into a temporary workspace. The revised version searched four numbers per token---shrinking that workspace $128\times$, from 1,070 to 8.4 megabytes---and read 512 numbers only for the 12 selected partners ($\approx 101$ megabytes) instead of all 127 past candidates, matching the forward-pass check.
+The first version copied an $N \times W$ two-dimensional grid of 512-number rows into a temporary workspace---taking 1,070 megabytes per layer. The revised version scans a tiny 4-number catalog per token (8.4 megabytes, $128\times$ smaller) and jumps directly to the 12 chosen rows ($\approx 101$ megabytes) instead of copying all 127 past candidates, matching the forward-pass check.
 
 \begin{figure}[H]
 \centering
 \begin{tikzpicture}[guide]
-  \node[heading] at (0,10.42) {(a) Temporary storage for partner selection};
-  \draw[ruleline] (0,10)--(18,10);
-  \foreach \y/\col/\method/\source/\size/\result in {
-    9/schrorange/{Window copy}/{512 values per token}/{1,070 MB}/{Copy every candidate},
-    7.65/schrgreen/{Direct jump}/{4 values per token}/{8.4 MB}/{Read only selected vectors}}{
-    \node[anchor=west,strong,text=\col!85!black] at (.2,\y) {\method};
-    \node[fill=\col!9,minimum width=4.3cm,minimum height=.92cm] (src) at (5.45,\y) {\source};
-    \node[strong,fill=\col!17,minimum width=2.65cm,minimum height=.92cm] (size) at (10.1,\y) {\size};
-    \node[anchor=west] (dest) at (12.55,\y) {\result};
-    \draw[->,thick,\col] (src)--(size);
-    \draw[->,thick,\col] (size)--(dest);
-  }
-  \node[heading] at (0,6.32) {(b) Training throughput on NVIDIA A100};
-  \node[labeltext,anchor=east] at (18,6.32) {Thousands of tokens per second};
-  \draw[ruleline] (0,5.9)--(18,5.9);
-  \foreach \v in {0,50,100,150,200}
-    \draw[ruleline] (4.58+.05*\v,5.56)--++(0,-4.87) node[below,labeltext] {\v};
+  \node[heading] at (0,10.75) {(a) Temporary storage for partner selection: 2D grid copy vs.\ direct jump};
+  \draw[ruleline] (0,10.32)--(18,10.32);
+
+  % Row 1: 2D Grid copy
+  \node[anchor=west,strong,text=schrorange!85!black] at (.15,9.32) {Window copy};
+  \begin{scope}[shift={(2.88,8.85)}]
+    \foreach \r in {0,1,2}{
+      \foreach \c in {0,1,2,3}{
+        \filldraw[fill=schrorange!22,draw=schrorange!75,line width=.5pt] (\c*.28,\r*.28) rectangle ++(.24,.24);
+      }
+    }
+    \node[font=\sffamily\tiny,text=schrorange!85!black] at (.54,-.18) {$N\times W$ 2D grid};
+  \end{scope}
+  \node[fill=schrorange!9,minimum width=4.15cm,minimum height=.92cm] (src1) at (6.42,9.32) {$N{\times}W$ grid (512-num rows)};
+  \node[strong,fill=schrorange!17,minimum width=2.55cm,minimum height=.92cm] (size1) at (10.42,9.32) {1,070 MB};
+  \node[anchor=west] (dest1) at (12.42,9.32) {Copies all 127 past candidates};
+  \draw[->,thick,schrorange] (src1)--(size1);
+  \draw[->,thick,schrorange] (size1)--(dest1);
+
+  % Row 2: Direct jump
+  \node[anchor=west,strong,text=schrgreen!85!black] at (.15,7.60) {Direct jump};
+  \begin{scope}[shift={(2.92,7.12)}]
+    \foreach \r in {0,1,2}{
+      \filldraw[fill=schrgreen!25,draw=schrgreen,line width=.5pt] (0,\r*.28) rectangle ++(.24,.24);
+    }
+    \filldraw[fill=schrgreen!32,draw=schrgreen,line width=.5pt] (.78,0) rectangle ++(.24,.24);
+    \filldraw[fill=schrslate!8,draw=schrslate!40,line width=.5pt] (.78,.28) rectangle ++(.24,.24);
+    \filldraw[fill=schrgreen!32,draw=schrgreen,line width=.5pt] (.78,.56) rectangle ++(.24,.24);
+    \draw[->,thick,schrgreen] (.26,.68)--(.76,.68);
+    \draw[->,thick,schrgreen] (.26,.12)--(.76,.12);
+    \node[font=\sffamily\tiny,text=schrgreen!85!black] at (.52,-.18) {1D catalog $\rightarrow$ rows};
+  \end{scope}
+  \node[fill=schrgreen!9,minimum width=4.15cm,minimum height=.92cm] (src2) at (6.42,7.60) {4-num catalog $\rightarrow$ 12 rows};
+  \node[strong,fill=schrgreen!17,minimum width=2.55cm,minimum height=.92cm] (size2) at (10.42,7.60) {8.4 MB};
+  \node[anchor=west] (dest2) at (12.42,7.60) {Jumps straight to 12 chosen rows};
+  \draw[->,thick,schrgreen] (src2)--(size2);
+  \draw[->,thick,schrgreen] (size2)--(dest2);
+
+  \node[heading] at (0,6.22) {(b) Apples-to-apples compiled speed on NVIDIA A100};
+  \node[labeltext,anchor=east] at (18,6.22) {Thousands of tokens per second (512 tokens)};
+  \draw[ruleline] (0,5.80)--(18,5.80);
+  \foreach \v in {0,50,100,150,200,250}
+    \draw[ruleline] (4.72+.044*\v,5.46)--++(0,-4.77) node[below,labeltext] {\v};
   \foreach \y/\name/\v/\col/\delta in {
-    5.11/{CP window copy}/79.6/schrorange/{},
-    4.11/{CP direct (eager)}/106.4/schrslate/{},
-    3.11/FlashAttention/157.4/schrnavy/{},
-    2.11/{Simplicial (compiled)}/181.5/schrgreen/{+15\%},
-    1.11/{CP (compiled)}/213.3/schrgreen/{+36\%}}{
-    \node[anchor=east] at (4.42,\y) {\name};
-    \fill[\col] (4.58,\y-.26) rectangle ++(.05*\v,.52);
-    \node[anchor=west,strong] at (4.67+.05*\v,\y) {\v\quad\textcolor{schrgreen}{\delta}};
+    5.01/{Pure Simplicial (eager)}/25.5/schrorange/{},
+    4.01/{Pure Simplicial (compiled)}/88.4/schrslate/{3.5$\times$},
+    3.01/{Simplicial 1:3 (compiled)}/164.6/schrgreen/{70\%},
+    2.01/{CP 1:3 (compiled)}/194.0/schrgreen/{82\%},
+    1.01/{Standard (compiled)}/236.4/schrnavy/{100\%}}{
+    \node[anchor=east] at (4.56,\y) {\name};
+    \fill[\col] (4.72,\y-.26) rectangle ++(.044*\v,.52);
+    \node[anchor=west,strong] at (4.81+.044*\v,\y) {\v\quad\textcolor{schrslate}{\delta}};
   }
-  \draw[dashed,schrnavy] (4.58+.05*157.4,2.85)--++(0,-2.16);
+  \draw[dashed,schrnavy] (4.72+.044*236.4,5.35)--++(0,-4.55);
 \end{tikzpicture}
-\caption{\textbf{Training speed on one NVIDIA A100 GPU.} Each batch contained 16 passages of 512 tokens each. All models had 12 layers. The first two bars compare ways to move data in the CP hybrid. The last two show the hybrids after an additional software optimization using PyTorch's compiler.}
+\caption{\textbf{Memory footprint and training speed when both sides use PyTorch's compiler.} Copying an $N\times W$ 2D grid of 512-number rows takes 1,070~MB per layer, whereas scanning a 4-number catalog (8.4~MB) and jumping directly to 12 chosen rows avoids the grid copy. Each batch contained 16 passages of 512 tokens on one A100-40GB GPU; compiling standard FlashAttention as well as the routers keeps standard attention fastest at short lengths, while compilation speeds up Pure Simplicial $3.5\times$ and cuts its peak memory from 21.2 to 13.5 gigabytes.}
 \label{fig:g_speed}
 \end{figure}
 
 \topic{Which version was fastest?}
-Reading full vectors only for the 12 selected partners instead of all 127 past candidates cut value copying by a factor of 10.6. On its own, this brought the simpler hybrid to 106,400 tokens per second, still behind the standard model using FlashAttention~\cite{dao2022flashattention} at 157,400.
+Reading full vectors only for the 12 selected partners instead of all 127 past candidates cut value copying by a factor of 10.6. An earlier test compared compiled hybrids against an \emph{uncompiled} standard model, making the hybrids look faster. Compiling both sides gives a fair test: at 512 tokens, standard attention reached \textbf{236,400 tokens per second}, ahead of the compiled CP hybrid (\textbf{194,000}, 82\%) and Simplicial hybrid (\textbf{164,600}, 70\%).
 
-After compilation the simpler hybrid (CP) reached \textbf{213,300 tokens per second}. The hybrid that keeps all seven combinations (Simplicial) reached \textbf{181,500}. Both trained faster than the standard model in this test.
+\topic{Remembering less while generating long text}
+Because the router uses relative distances inside a fixed 128-token window, it never needs to store older tokens beyond that window when generating word by word. During text generation on an 8,192-token passage, a pure router only needs to remember the last 127 words---\textbf{1.5~MiB} of cache memory versus \textbf{192~MiB} for standard attention (a 99\% reduction, or \textbf{$-25\%$} in the 1:3 hybrid).
 
-\lesson{What the benchmark covers.}{The chart measures training at 512 tokens. It leaves open how fast the models would generate an answer or train on the 8,192-token passages from the previous page.}
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[guide]
+  \node[heading] at (0,3.25) {Memory cache kept during text generation (8,192-token passage)};
+  \draw[ruleline] (0,2.85)--(18,2.85);
+  \foreach \y/\name/\v/\col/\note in {
+    2.25/{Standard attention}/192.0/schrnavy/{All 8,192 words},
+    1.35/{1:3 hybrid}/144.4/schrorange/{$-25\%$ cache},
+    0.45/{Pure SCHR}/1.5/schrgreen/{Last 127 words ($-99\%$)}}{
+    \node[anchor=east] at (4.20,\y) {\name};
+    \fill[\col] (4.35,\y-.23) rectangle ++({max(.10,.038*\v)},.46);
+    \node[anchor=west,strong] at ({4.50+max(.10,.038*\v)},\y) {\v\ MiB\quad\textcolor{schrslate}{\note}};
+  }
+\end{tikzpicture}
+\caption{\textbf{Decoding cache on an 8,192-token passage (12 layers).} Standard attention keeps keys and values for every past word (192~MiB). A pure router keeps only the trailing 127-word window (1.5~MiB).}
+\label{fig:g_cache}
+\end{figure}
+
+\lesson{What happens as passages grow.}{Holding tokens per step fixed while quadrupling length from 512 to 2,048 slowed compiled standard attention by 14\%, while Pure Simplicial stayed near 88,000 tokens per second. Relative compiled speed rose from 70\% to 76\% for the Simplicial hybrid and from 82\% to 89\% for CP, with no crossover yet at 2,048 tokens.}
 
 \newpage
 \section{What if the passage is twice as long?}
@@ -413,33 +458,35 @@ Suppose the model is reading token 512 and the clue appears at token 500. The CP
   \node[heading] at (9.2,8.9) {(b) One cycle of the 1:3 hybrid};
   \draw[ruleline] (0,8.45)--(18,8.45) (9,.2)--(9,8.45);
   \foreach \v in {0,30,60,90,120}
-    \draw[ruleline] (1,2.25+.045*\v) node[left,labeltext] {\v}--++(7.5,0);
+    \draw[ruleline] (.95,2.25+.045*\v) node[left,labeltext] {\v}--++(7.65,0);
   \foreach \x/\name/\v/\col in {
-    2.25/{CP hybrid\\Fixed position}/106.8/schrorange,
-    4.75/{Standard\\attention}/74.9/schrnavy,
-    7.25/{Simplicial hybrid\\Relative position}/52.6/schrgreen}{
-    \fill[\col] (\x-.68,2.25) rectangle ++(1.36,.045*\v);
+    1.75/{CP\\hybrid}/106.8/schrorange,
+    3.28/{Dilated\\1:3}/85.0/schrslate,
+    4.81/{Standard\\attention}/74.9/schrnavy,
+    6.34/{Window\\attention}/53.3/schrslate,
+    7.87/{Simplicial\\hybrid}/52.6/schrgreen}{
+    \fill[\col] (\x-.44,2.25) rectangle ++(.88,.045*\v);
     \node[above,strong] at (\x,2.25+.045*\v) {\v};
     \node[below,labeltext,align=center] at (\x,2.13) {\name};
   }
-  \node[strong,text=schrgreen] at (4.55,.55) {29.7\% lower than standard attention};
+  \node[strong,text=schrgreen] at (4.75,.55) {Bounded relative windows drive the double-length drop};
   \draw[->,thick,schrslate] (10,2.15) node[below,labeltext] {Input}--(10,7.3) node[above,labeltext] {Output};
   \foreach \i in {1,2,3}{
     \node[fill=schrnavy,text=white,minimum width=6.65cm,minimum height=1.22cm]
       at (14.3,1.48+1.22*\i) {\i\quad Standard attention};
   }
   \node[fill=schrgreen,text=white,strong,minimum width=6.65cm,minimum height=1.22cm]
-    at (14.3,6.68) {4\quad Geometric group routing};
-  \node[labeltext,align=center] at (13.75,.82) {Three layers compare pairs.\\The fourth combines groups.};
+    at (14.3,6.68) {4\quad Local window or group router};
+  \node[labeltext,align=center] at (13.75,.82) {Three layers compare all pairs.\\The fourth uses a 128-token window.};
 \end{tikzpicture}
-\caption{\textbf{Results at GPT-2 Small scale, with about 124 million parameters.} Both routing models use the four-layer pattern on the right. The relative-position hybrid also changes how it combines clues. Scores come from a single training run per model at this scale.}
+\caption{\textbf{Results at GPT-2 Small scale, with about 124 million parameters.} All four 1:3 hybrids use the cycle on the right. Window attention restricts every fourth layer to a 128-token pairwise window; Dilated 1:3 uses fixed four-token strides. Scores come from one training seed at this scale.}
 \label{fig:g_extrap}
 \end{figure}
 
-\topic{How big was the difference?}
-On ordinary-length text the standard model and newer hybrid were close, at 47.72 and 47.58 perplexity. On the longer passages, the gap widened to 74.9 versus 52.6. On a different collection of text, WikiText-2, the gap was smaller again, at 150.4 versus 148.6.
+\topic{What caused the improvement?}
+On ordinary 512-token text, all models except CP clustered tightly between 47.41 and 47.72 perplexity. On tokens 513--1,024, both relative-window hybrids dropped sharply---to \textbf{52.6} (Simplicial) and \textbf{53.3} (128-token sliding-window attention) versus 74.9 for standard attention and 85.0 for fixed-stride Dilated 1:3. Limiting every fourth layer to a shift-invariant local window therefore explains most of the double-length stability.
 
-\lesson{An everyday way to count success.}{In the LAMBADA test, the model has to guess the exact final word of a story. Out of 5,153 passages, the newer hybrid got 411 right (7.98\%) and the standard model got 354 (6.87\%). That is 57 more correct endings, a gain of 1.11 percentage points.}
+\lesson{Where group mixing still separates.}{In the 5,153-story LAMBADA final-word test, sliding-window attention stayed near standard attention (6.93\% versus 6.87\%, or 357 versus 354 exact words) and tied it on WikiText-2 (150.4). Both four-token hybrids scored higher on LAMBADA---411 words (7.98\%) for Simplicial and 441 (8.56\%) for Dilated 1:3---and lower on WikiText-2 (148.6 and 148.4), making Simplicial 1:3 the only model combining both gains.}
 
 \newpage
 \section{Which model would you choose?}
@@ -449,8 +496,8 @@ Alice's sentence needed both a specific link and a condition. A hybrid gives the
 \topic{For prediction, keep standard attention in the mix}
 In the smaller study on page 3, standard attention scored \textbf{64.3} perplexity. The newer pure router scored \textbf{93.4}. Combining them in a 1:3 hybrid brought the score to \textbf{62.2}, averaged over three training runs. A simpler hybrid using fixed groups was close at 62.3, so this study leaves open how much the learned map itself contributed.
 
-\topic{For speed, check which hybrid was timed}
-The simpler CP hybrid trained fastest on the A100. That same design struggled on double-length passages in the larger study. The newer Simplicial hybrid gave the best long-passage predictions of the three models tested there.
+\topic{For speed, compile both sides}
+When both standard attention and the hybrids use PyTorch's compiler, standard FlashAttention remains fastest through 2,048 tokens, while the hybrids close part of the gap as passages lengthen (reaching 76\%--89\% of compiled standard speed at 2,048 tokens). Turning arithmetic savings into faster short-context training will require dedicated GPU kernels.
 
 \topic{For exact lookup, try a direct test}
 In a separate task, the model had to follow two linked clues to retrieve a value. Standard attention reached 100\% accuracy. The newer hybrid reached 25.6\%. A lower average perplexity on prose can coexist with poor recall on a specific task.

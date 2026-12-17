@@ -1,0 +1,242 @@
+{
+  "schema_name": "schr_followup_scaling_controls",
+  "tiers": {
+    "small_14M": {
+      "meta": {
+        "tier": "small_14M",
+        "label": "Small (~14.2M non-emb / 33.5M total)",
+        "d_model": 384,
+        "n_layers": 8,
+        "n_heads": 6,
+        "seq_len": 512,
+        "batch_size": 32,
+        "grad_accum": 4,
+        "lm_steps": 1500,
+        "eval_every": 300,
+        "lr": 0.0005
+      },
+      "models": {
+        "hybrid_dilated_1to3": {
+          "non_emb_params": 14167716,
+          "total_params": 33484452,
+          "pricing_mode": "hull",
+          "compiled": true,
+          "tokens_M": [
+            19.6608,
+            39.3216,
+            58.9824,
+            78.6432,
+            98.304
+          ],
+          "val_nll": [
+            5.783314645290375,
+            5.2205342054367065,
+            4.969711482524872,
+            4.833744466304779,
+            4.766836106777191
+          ],
+          "wire_ratio_curve": [
+            3.310994490981102,
+            3.3076207786798477,
+            3.308371528983116,
+            3.3073962181806564,
+            3.3064013570547104
+          ],
+          "final_nll": 4.766836106777191,
+          "final_ppl": 117.54674764703888,
+          "final_wire_ratio": 3.3064013570547104,
+          "hull_cost": 4.042258843779564,
+          "pairwise_cost": 13.365412294864655,
+          "tok_per_sec": 287186.21384309424,
+          "ood": {
+            "wikitext_nll": 6.318999205011621,
+            "wikitext_ppl": 555.0172559204312,
+            "cloze_acc": 0.2910925674364448,
+            "cloze_word_ppl": 9200.2972309342,
+            "extrap_first_half_nll": 4.787398993968964,
+            "extrap_second_half_nll": 4.900742173194885
+          },
+          "cloze_source": "LAMBADA (OpenAI)",
+          "seed": 42
+        },
+        "hybrid_sliding_window_rope_1to3": {
+          "non_emb_params": 14162304,
+          "total_params": 33479040,
+          "pricing_mode": "hull",
+          "compiled": true,
+          "tokens_M": [
+            19.6608,
+            39.3216,
+            58.9824,
+            78.6432,
+            98.304
+          ],
+          "val_nll": [
+            5.734758973121643,
+            5.184927761554718,
+            4.934548556804657,
+            4.802789926528931,
+            4.738289177417755
+          ],
+          "wire_ratio_curve": [
+            1.0,
+            1.0,
+            1.0,
+            1.0,
+            1.0
+          ],
+          "final_nll": 4.738289177417755,
+          "final_ppl": 114.2385924378086,
+          "final_wire_ratio": 1.0,
+          "hull_cost": 0.0,
+          "pairwise_cost": 0.0,
+          "tok_per_sec": 326865.1064556383,
+          "ood": {
+            "wikitext_nll": 6.2667001567006535,
+            "wikitext_ppl": 526.7363594672333,
+            "cloze_acc": 0.21346788278672618,
+            "cloze_word_ppl": 9146.341306327377,
+            "extrap_first_half_nll": 4.761062741279602,
+            "extrap_second_half_nll": 4.79840624332428
+          },
+          "cloze_source": "LAMBADA (OpenAI)",
+          "seed": 42
+        }
+      }
+    },
+    "large_85M_gpt2small": {
+      "meta": {
+        "tier": "large_85M_gpt2small",
+        "label": "Large / GPT-2 Small (~85.0M non-emb / 123.6M total)",
+        "d_model": 768,
+        "n_layers": 12,
+        "n_heads": 12,
+        "seq_len": 512,
+        "batch_size": 16,
+        "grad_accum": 8,
+        "lm_steps": 4000,
+        "eval_every": 400,
+        "lr": 0.0003
+      },
+      "models": {
+        "hybrid_dilated_1to3": {
+          "non_emb_params": 84970038,
+          "total_params": 123603510,
+          "pricing_mode": "hull",
+          "compiled": true,
+          "tokens_M": [
+            26.2144,
+            52.4288,
+            78.6432,
+            104.8576,
+            131.072,
+            157.2864,
+            183.5008,
+            209.7152,
+            235.9296,
+            262.144
+          ],
+          "val_nll": [
+            5.558401048183441,
+            4.856527864933014,
+            4.4964439868927,
+            4.283354580402374,
+            4.14701434969902,
+            4.048558175563812,
+            3.9674207270145416,
+            3.9170802235603333,
+            3.880608558654785,
+            3.85887411236763
+          ],
+          "wire_ratio_curve": [
+            3.3125290671984353,
+            3.311573455731074,
+            3.312092125415802,
+            3.3116853336493173,
+            3.311146636803945,
+            3.3114873667558036,
+            3.3111289044221244,
+            3.310888330141703,
+            3.310851663351059,
+            3.310638725757599
+          ],
+          "final_nll": 3.85887411236763,
+          "final_ppl": 47.4119407895786,
+          "final_wire_ratio": 3.310638725757599,
+          "hull_cost": 4.28077964981397,
+          "pairwise_cost": 14.17358648777008,
+          "tok_per_sec": 134022.6205282496,
+          "ood": {
+            "wikitext_nll": 4.99960201359137,
+            "wikitext_ppl": 148.35410443464903,
+            "cloze_acc": 8.558121482631478,
+            "cloze_word_ppl": 686.2316896475955,
+            "extrap_first_half_nll": 3.8622764945030212,
+            "extrap_second_half_nll": 4.442032337188721
+          },
+          "cloze_source": "LAMBADA (OpenAI)",
+          "seed": 42
+        },
+        "hybrid_sliding_window_rope_1to3": {
+          "non_emb_params": 84953856,
+          "total_params": 123587328,
+          "pricing_mode": "hull",
+          "compiled": true,
+          "tokens_M": [
+            26.2144,
+            52.4288,
+            78.6432,
+            104.8576,
+            131.072,
+            157.2864,
+            183.5008,
+            209.7152,
+            235.9296,
+            262.144
+          ],
+          "val_nll": [
+            5.4825193881988525,
+            4.837225615978241,
+            4.507960379123688,
+            4.296241939067841,
+            4.151724249124527,
+            4.049385994672775,
+            3.970247834920883,
+            3.916677236557007,
+            3.8809323012828827,
+            3.8604474663734436
+          ],
+          "wire_ratio_curve": [
+            1.0,
+            1.0,
+            1.0,
+            1.0,
+            1.0,
+            1.0,
+            1.0,
+            1.0,
+            1.0,
+            1.0
+          ],
+          "final_nll": 3.8604474663734436,
+          "final_ppl": 47.48659527010604,
+          "final_wire_ratio": 1.0,
+          "hull_cost": 0.0,
+          "pairwise_cost": 0.0,
+          "tok_per_sec": 151503.0657556464,
+          "ood": {
+            "wikitext_nll": 5.013438426465544,
+            "wikitext_ppl": 150.42105972275417,
+            "cloze_acc": 6.928003104987386,
+            "cloze_word_ppl": 799.1485740594536,
+            "extrap_first_half_nll": 3.8638526797294617,
+            "extrap_second_half_nll": 3.9755062758922577
+          },
+          "cloze_source": "LAMBADA (OpenAI)",
+          "seed": 42
+        }
+      }
+    }
+  },
+  "multiseed_123M": {}
+}

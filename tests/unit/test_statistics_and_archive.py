@@ -15,11 +15,14 @@ import unittest
 from schr import (
     ArchitectureSummaryRecord,
     BenchmarkArchiveReader,
+    CompiledSystemsRecord,
     PairedExperimentEvaluator,
+    PricingAblationRecord,
     RoutingArchitecture,
     ScalingEvaluationRecord,
     SchemaValidationError,
 )
+from schr.applications.reproduce_tables import BenchmarkTableReporter
 from schr.applications.reproduce_tables import main as run_reproduce_cli
 
 
@@ -92,6 +95,15 @@ class TestBenchmarkArchiveReader(unittest.TestCase):
             / "schr_master_summary_whitepaper_a100.json"
         )
 
+    @staticmethod
+    def _followup_archive_path() -> Path:
+        """Locate the repository follow-up master summary JSON archive."""
+        return (
+            Path(__file__).resolve().parents[2]
+            / "results"
+            / "schr_followup_master_summary_a100.json"
+        )
+
     def test_summarize_main_track_returns_eight_architectures(self) -> None:
         """Verify main-track summary returns all 8 canonical architectures with statistics."""
         records = BenchmarkArchiveReader.summarize_main_track(self._archive_path())
@@ -147,15 +159,84 @@ class TestBenchmarkArchiveReader(unittest.TestCase):
             with self.assertRaises(SchemaValidationError):
                 BenchmarkArchiveReader.load_validated_archive(missing_path)
 
+            bad_followup = Path(tmp_dir) / "bad_followup.json"
+            bad_followup.write_text(
+                json.dumps({"schema_name": "schr_benchmark_summary"}),
+                encoding="utf-8",
+            )
+            with self.assertRaises(SchemaValidationError):
+                BenchmarkArchiveReader.load_validated_followup_archive(bad_followup)
+
+    def test_load_followup_systems_scaling_and_pricing_archive(self) -> None:
+        """Verify follow-up systems, scaling controls, and pricing ablation ingestion."""
+        followup_path = self._followup_archive_path()
+        systems = BenchmarkArchiveReader.load_followup_systems_records(followup_path)
+        self.assertEqual(len(systems), 15)
+        by_sys: dict[tuple[int, RoutingArchitecture], CompiledSystemsRecord] = {
+            (rec.seq_len, rec.architecture): rec for rec in systems
+        }
+        simplicial_2048 = by_sys[(2048, RoutingArchitecture.HYBRID_SCHR_SIMPLICIAL)]
+        self.assertEqual(simplicial_2048.batch_size, 4)
+        self.assertAlmostEqual(simplicial_2048.compiled_tok_per_sec, 154424.14, places=1)
+        self.assertAlmostEqual(simplicial_2048.rel_vs_compiled_rope_pct, 75.80, places=1)
+
+        controls = BenchmarkArchiveReader.load_followup_scaling_controls(followup_path)
+        self.assertEqual(len(controls), 10)
+        BenchmarkTableReporter.verify_followup_controls(controls)
+        by_ctrl: dict[tuple[str, RoutingArchitecture], ScalingEvaluationRecord] = {
+            (rec.tier, rec.architecture): rec for rec in controls
+        }
+        sw_85m = by_ctrl[
+            ("large_85M_gpt2small", RoutingArchitecture.HYBRID_SLIDING_WINDOW_ROPE)
+        ]
+        self.assertEqual(sw_85m.non_emb_params, 84_953_856)
+        self.assertEqual(sw_85m.total_params, 123_587_328)
+        self.assertIsNotNone(sw_85m.extrap_second_half_nll)
+        assert sw_85m.extrap_second_half_nll is not None
+        self.assertAlmostEqual(sw_85m.extrap_second_half_nll, 3.9755, places=4)
+
+        pricing = BenchmarkArchiveReader.load_followup_pricing_ablation(followup_path)
+        self.assertIsInstance(pricing, PricingAblationRecord)
+        self.assertAlmostEqual(pricing.hull_nll_mean, 4.1299, places=4)
+        self.assertAlmostEqual(pricing.pairwise_nll_mean, 4.1320, places=4)
+        self.assertAlmostEqual(pricing.pairwise_minus_hull_dnll, 0.0021, places=4)
+        self.assertAlmostEqual(pricing.pairwise_minus_hull_p, 0.3696, places=4)
+        self.assertAlmostEqual(pricing.pairwise_compiled_tok_per_sec, 165334.47, places=1)
+
+        with self.assertRaises(ValueError):
+            PricingAblationRecord(
+                hull_nll_mean=4.1,
+                hull_nll_sd=0.01,
+                pairwise_nll_mean=4.1,
+                pairwise_nll_sd=0.01,
+                pairwise_minus_hull_dnll=0.0,
+                pairwise_minus_hull_sd=0.01,
+                pairwise_minus_hull_t=0.0,
+                pairwise_minus_hull_p=1.5,
+                hull_compiled_tok_per_sec=100.0,
+                pairwise_compiled_tok_per_sec=100.0,
+            )
+
     def test_reproduce_tables_cli_runs_cleanly(self) -> None:
         """Verify CLI table reproduction entrypoint exits 0 and prints verified summaries."""
         buffer = io.StringIO()
         with redirect_stdout(buffer):
-            exit_code = run_reproduce_cli(["--archive", str(self._archive_path())])
+            exit_code = run_reproduce_cli(
+                [
+                    "--archive",
+                    str(self._archive_path()),
+                    "--followup-archive",
+                    str(self._followup_archive_path()),
+                ]
+            )
         output = buffer.getvalue()
         self.assertEqual(exit_code, 0)
         self.assertIn("38,073,551", output)
         self.assertIn("LAMBADA Cloze (N=5153, 85M Tier)", output)
+        self.assertIn("Autoregressive KV-cache/seq (N=8192, L=12, d=512, bf16)", output)
+        self.assertIn("Follow-Up Apples-to-Apples Compiled Systems", output)
+        self.assertIn("p=0.370", output)
+        self.assertIn("Hybrid Sliding-Window RoPE 1:3", output)
 
 
 if __name__ == "__main__":

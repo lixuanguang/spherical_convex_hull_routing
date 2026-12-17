@@ -80,6 +80,49 @@ class TestSudakovFerniqueCalibrator(unittest.TestCase):
             0.0,
         )
 
+    def test_exact_mean_pairwise_distance_and_validation(self) -> None:
+        """Verify exact unordered pairwise Euclidean distance across k>=2 vertices."""
+        self.assertAlmostEqual(
+            SudakovFerniqueCalibrator.exact_mean_pairwise_distance(((0.0, 0.0), (3.0, 4.0))),
+            5.0,
+            places=12,
+        )
+        equilateral = (
+            (0.0, 0.0),
+            (1.0, 0.0),
+            (0.5, 0.5 * math.sqrt(3.0)),
+        )
+        self.assertAlmostEqual(
+            SudakovFerniqueCalibrator.exact_mean_pairwise_distance(equilateral),
+            1.0,
+            places=12,
+        )
+        regular_tetrahedron = (
+            (1.0, 1.0, 1.0, 1.0),
+            (1.0, -1.0, -1.0, 1.0),
+            (-1.0, 1.0, -1.0, 1.0),
+            (-1.0, -1.0, 1.0, 1.0),
+        )
+        self.assertAlmostEqual(
+            SudakovFerniqueCalibrator.exact_mean_pairwise_distance(regular_tetrahedron),
+            2.0 * math.sqrt(2.0),
+            places=12,
+        )
+        self.assertEqual(
+            SudakovFerniqueCalibrator.exact_mean_pairwise_distance(((1.0, 2.0), (1.0, 2.0))),
+            0.0,
+        )
+
+        for bad_vertices in (
+            (),
+            ((1.0, 2.0),),
+            ((), ()),
+            ((1.0, 2.0), (1.0,)),
+            ((float("nan"), 0.0), (1.0, 0.0)),
+        ):
+            with self.assertRaises(ValueError):
+                SudakovFerniqueCalibrator.exact_mean_pairwise_distance(bad_vertices)
+
 
 class TestCayleyOrthogonalProjector(unittest.TestCase):
     """Tests for SO(m) Cayley rotations, RoPE equivalence, and simplicial invariance."""

@@ -146,6 +146,46 @@ class SudakovFerniqueCalibrator:
         cosine_clamped = max(-1.0, min(1.0, cosine))
         return math.degrees(math.acos(cosine_clamped))
 
+    @staticmethod
+    def exact_mean_pairwise_distance(vertices: Sequence[Sequence[float]]) -> float:
+        """Compute exact mean Euclidean distance across all k*(k-1)/2 unordered vertex pairs.
+
+        Args:
+            vertices: Sequence of ``k >= 2`` coordinate vectors of equal non-zero dimension.
+
+        Returns:
+            Arithmetic mean of pairwise Euclidean distances across all unordered pairs.
+
+        Raises:
+            ValueError: If fewer than 2 vertices are provided, coordinates are empty,
+                dimensions are inconsistent, or any coordinate is non-finite.
+        """
+        num_vertices = len(vertices)
+        if num_vertices < 2:
+            raise ValueError(f"vertices must contain at least 2 points, got {num_vertices}.")
+        dim = len(vertices[0])
+        if dim == 0:
+            raise ValueError("vertex coordinates must not be empty.")
+
+        validated: list[tuple[float, ...]] = []
+        for v_idx, vertex in enumerate(vertices):
+            if len(vertex) != dim:
+                raise ValueError(
+                    f"vertices[{v_idx}] length ({len(vertex)}) != expected dimension ({dim})."
+                )
+            coords: list[float] = []
+            for c_idx, val in enumerate(vertex):
+                RangeValidator.require_finite_float(val, f"vertices[{v_idx}][{c_idx}]")
+                coords.append(float(val))
+            validated.append(tuple(coords))
+
+        total_dist = 0.0
+        for i in range(num_vertices):
+            for j in range(i + 1, num_vertices):
+                total_dist += math.dist(validated[i], validated[j])
+        num_pairs = (num_vertices * (num_vertices - 1)) // 2
+        return total_dist / num_pairs
+
 
 class CayleyOrthogonalProjector:
     """Pure-Python SO(m) Cayley rotations, RoPE equivalence, and simplicial contractions."""

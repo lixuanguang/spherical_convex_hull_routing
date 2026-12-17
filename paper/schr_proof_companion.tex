@@ -36,6 +36,7 @@
 \definecolor{schrorange}{HTML}{AF5905}
 \definecolor{schrslate}{HTML}{4A5568}
 \definecolor{schrbg}{HTML}{F7F9FC}
+\definecolor{schrcrimson}{HTML}{C0292B}
 
 
 \tikzset{
@@ -64,7 +65,7 @@
   urlcolor=schrnavy,
   pdftitle={Spherical Convex-Hull Routing | A companion to the proofs},
   pdfauthor={\ifanonymous Anonymous Authors\else Xuanguang Li\fi},
-  pdfsubject={A Step-by-Step Mathematical Companion to Propositions 1-4 of SCHR},
+  pdfsubject={A Step-by-Step Mathematical Companion to Propositions 1-5 of SCHR},
   pdfkeywords={Spherical Convex-Hull Routing, SCHR, Sudakov-Fernique, Mean Width, Simplicial Complex, Cayley Transform, SO(m), Relative-Lag RoPE, 3SUM}
 ]{hyperref}
 
@@ -105,10 +106,10 @@
 \begin{document}
 \thispagestyle{empty}
 \phantomsection\label{map}\pdfbookmark[1]{Proof map}{overview}
-{\sffamily\bfseries\color{schrgreen}MATHEMATICAL COMPANION \quad / \quad PROPOSITIONS 1--4\par}
+{\sffamily\bfseries\color{schrgreen}MATHEMATICAL COMPANION \quad / \quad PROPOSITIONS 1--5\par}
 \bigskip
 {\sffamily\bfseries\fontsize{28}{32}\selectfont\color{schrnavy}Spherical Convex-Hull Routing\par}
-{\LARGE\sffamily\color{schrblue}A guide to the four proofs\par}
+{\LARGE\sffamily\color{schrblue}A guide to the five proofs\par}
 \medskip
 {\small\sffamily
 \ifanonymous Anonymous Authors
@@ -124,8 +125,8 @@ Imagine a query that needs three earlier tokens to answer a question. Once it ha
 them, it can use a single token, a pair, or all three together. But if it misses the
 only useful pair, even a perfect calculation on the retrieved tokens may tell it nothing.
 
-That distinction between \emph{finding} tokens and \emph{combining} them runs through
-the four propositions in \emph{Spherical Convex-Hull Routing for Simplicial Tensor Contractions}.
+That distinction between \emph{finding} tokens, \emph{combining} them, and \emph{storing} their windows runs through
+the five propositions in \emph{Spherical Convex-Hull Routing for Simplicial Tensor Contractions}.
 Each chapter below starts with a question about the same router.
 
 \medskip
@@ -137,9 +138,10 @@ Each chapter below starts with a question about the same router.
 \textbf{Proposition} & \textbf{What the argument establishes} & \textbf{Page}\\
 \midrule
 \hyperref[p1]{1\quad Hull width} & A segment costs its length and a triangle costs half its perimeter. Larger tuples need a shape-dependent bound. & \pageref{p1}\\[6pt]
-\hyperref[p2]{2\quad Messages} & One product sums the contributions of every nonempty subset. Relative rotations preserve a shifted window. & \pageref{p2}\\[6pt]
+\hyperref[p2]{2\quad Messages} & One product sums every nonempty subset and keeps gradients alive. Relative rotations preserve a shifted window. & \pageref{p2}\\[6pt]
 \hyperref[p3]{3\quad Rotations} & Each slot can change direction while preserving length. A separate rescaling removes the sphere's radius. & \pageref{p3}\\[6pt]
-\hyperref[p4]{4\quad Retrieval} & A modular sum can hide a useful pair from individual scores. Counting pairs gives a baseline for blind search. & \pageref{p4}\\
+\hyperref[p4]{4\quad Retrieval} & A modular sum can hide a useful pair from individual scores. Counting pairs gives a baseline for blind search. & \pageref{p4}\\[6pt]
+\hyperref[p5]{5\quad Workspace} & Scanning $m$-dimensional sphere coordinates avoids unfolding $d$-dimensional windows and bounds decoding cache to $\mathcal O(W(d+m))$. & \pageref{p5}\\
 \bottomrule
 \end{tabularx}
 \caption{Select a proposition to open its proof. The \hyperref[checks]{verification guide on page~\pageref*{checks}} connects the results to tests and experiments.}\label{tab:roadmap}
@@ -341,7 +343,9 @@ middle gap contributes even after fixing the range.
 \claim{A check on the line}{
 The tuples $(0,1,2,4)$ and $(0,1,3,4)$ both have normalized width $4$.
 Their pairwise sums are $13$ and $14$. Moving an interior point changed the
-pairwise cost without moving either endpoint.}
+pairwise cost without moving either endpoint. In the 3-seed $k=4$ ablation
+(Main paper, Table~5), pricing tuples by $\W(S)$ ($Q=64$) or exact $\bar d(S)$
+($6$ pairs) yielded statistically indistinguishable NLL ($4.1299$ vs.\ $4.1320$, $p=0.370$).}
 We therefore need a bound that can accommodate different shapes at the same diameter.
 
 \clearpage
@@ -488,7 +492,9 @@ The implementation approximates the directional average using $Q=64$ projections
 Uniform marginal directions give an unbiased width estimate over random draws, even
 within a random orthogonal frame. Freezing a frame leaves a numerical approximation.
 The reported $k=4$ ratios of $3.25$--$3.31$ are measurements, with $3.29$ as a
-reference for equal chords.}
+reference for equal chords. In a 3-seed $38\text{M}$ ablation at $k=4$, pricing directly
+by exact mean pairwise distance $\bar{d}(S)$ across all $\binom{4}{2}=6$ pairs matched
+$Q=64$ hull width ($4.1320$ vs.\ $4.1299$ validation NLL, $p=0.370$).}
 Width prices a tuple as a whole. The next question is how to use information from
 smaller subsets of the same tuple.
 
@@ -665,7 +671,60 @@ arithmetic on matched inputs, with no guarantee of predictive accuracy.}
 In the $38$M comparison, perplexity fell from $236.60$ to $93.44$ ($60.5\%$)
 between Pure SCHR-CP and Pure SCHR-Simplicial. At $123.6$M and twice the training
 context, second-half perplexity was $52.63$ for Hybrid SCHR-Simplicial and $74.88$
-for RoPE-MHSA ($29.7\%$ lower). These comparisons change several design choices.
+for RoPE-MHSA ($29.7\%$ lower), while a 1:3 sliding-window RoPE control ($W=128$)
+reached $53.28$, confirming that bounded-window relative-lag equivariance drives most
+of the extrapolation stability. These comparisons change several design choices.
+
+\begin{figure}[H]
+\centering
+\resizebox{\textwidth}{!}{%
+\begin{tikzpicture}[proof diagram]
+  \path (0,0) rectangle (18,4.95);
+  \node[proof title] at (0.18,4.68) {\textcolor{schrgreen}{(a)}\quad Context shift $t\mapsto t{+}\Delta$ ($N=512\to 1024$)};
+  \draw[guide] (9.0,.1) -- (9.0,4.85);
+  \node[proof title] at (9.18,4.68) {\textcolor{schrgreen}{(b)}\quad Zero third slot ($u_{j_3}=\mathbf 0$, boundary faces)};
+
+  % (a) SCHR-Simplicial
+  \draw[rounded corners=3pt,draw=schrgreen,dashed,fill=schrgreen!5] (0.20,2.45) rectangle (8.75,4.28);
+  \node[anchor=west,font=\sffamily\bfseries\footnotesize,text=schrgreen] at (0.40,3.95) {SCHR-Simplicial};
+  \node[anchor=west,font=\sffamily\scriptsize,text=schrnavy] at (0.40,3.42) {$p_{t+\Delta}=p_t,\;\; \mathbf R_\Theta((t_{j_s}{+}\Delta)-(t_i{+}\Delta))=\mathbf R_\Theta(t_{j_s}-t_i)$};
+  \node[anchor=west,font=\sffamily\scriptsize,text=schrnavy] at (0.40,2.82) {$\mathrm{msg}_{i+\Delta,a}^{\mathrm{Simp}} = \mathrm{msg}_{i,a}^{\mathrm{Simp}}$};
+  \draw[draw=schrgreen,fill=schrgreen!14] (8.20,3.84) circle (0.23) node[text=schrgreen,font=\sffamily\small\bfseries] {$\checkmark$};
+  \node[draw=schrgreen!60,fill=white,rounded corners=2pt,inner sep=2.5pt,font=\sffamily\scriptsize\bfseries,text=schrgreen] at (7.40,2.82) {2x-Ctx NLL 3.9633};
+
+  % (a) SCHR-CP
+  \draw[rounded corners=3pt,draw=schrcrimson,dashed,fill=schrcrimson!5] (0.20,0.22) rectangle (8.75,2.15);
+  \node[anchor=west,font=\sffamily\bfseries\footnotesize,text=schrcrimson] at (0.40,1.82) {SCHR-CP};
+  \node[anchor=west,font=\sffamily\scriptsize,text=schrnavy] at (0.40,1.34) {$p_{i+\Delta}^{\mathrm{CP}} = \sqrt m\,\frac{W_{\mathrm{pos}}x_i+\alpha\,\mathrm{PE}_{i+\Delta}}{\|\cdot\|_2} \ne p_i^{\mathrm{CP}}$};
+  \draw[draw=schrcrimson,fill=schrcrimson!10,rounded corners=2pt] (0.40,0.40) rectangle (8.55,0.96);
+  \node[anchor=west,font=\sffamily\scriptsize,text=schrnavy] at (0.56,0.68) {$d(i{+}\Delta,j{+}\Delta)\ne d(i,j)$};
+  \node[font=\sffamily\scriptsize\bfseries,text=schrcrimson] at (6.50,0.68) {NLL 4.6712};
+  \node[font=\sffamily\bfseries\large,text=schrcrimson] at (8.20,0.68) {!};
+
+  % (b) SCHR-Simplicial
+  \draw[rounded corners=3pt,draw=schrgreen,dashed,fill=schrgreen!5] (9.25,2.45) rectangle (17.80,4.28);
+  \node[anchor=west,font=\sffamily\bfseries\footnotesize,text=schrgreen] at (9.45,3.95) {SCHR-Simplicial};
+  \node[anchor=west,font=\sffamily\scriptsize,text=schrnavy] at (9.45,3.42) {$\prod_{s=1}^3(\mathbf 1+z_s)-\mathbf 1 = z_1+z_2+z_1\odot z_2 \ne \mathbf 0$};
+  \node[anchor=west,font=\sffamily\scriptsize,text=schrnavy] at (9.45,2.82) {$\partial\,\mathrm{msg}/\partial z_1 = \mathbf 1+z_2 \ne \mathbf 0$};
+  \draw[draw=schrgreen,fill=schrgreen!14] (17.25,3.84) circle (0.23) node[text=schrgreen,font=\sffamily\small\bfseries] {$\checkmark$};
+  \node[draw=schrgreen!60,fill=white,rounded corners=2pt,inner sep=2.5pt,font=\sffamily\scriptsize\bfseries,text=schrgreen] at (16.45,2.82) {Pure PPL 93.44};
+
+  % (b) SCHR-CP
+  \draw[rounded corners=3pt,draw=schrcrimson,dashed,fill=schrcrimson!5] (9.25,0.22) rectangle (17.80,2.15);
+  \node[anchor=west,font=\sffamily\bfseries\footnotesize,text=schrcrimson] at (9.45,1.82) {SCHR-CP};
+  \node[anchor=west,font=\sffamily\scriptsize,text=schrnavy] at (9.45,1.34) {$\mathrm{msg}_{i,a}^{\mathrm{CP}} = w_{\mathrm{cp}}\odot u_{j_1}\odot u_{j_2}\odot \mathbf 0$};
+  \draw[draw=schrcrimson,fill=schrcrimson!10,rounded corners=2pt] (9.45,0.40) rectangle (17.60,0.96);
+  \node[anchor=west,font=\sffamily\scriptsize,text=schrnavy] at (9.61,0.68) {$\mathrm{msg}=\mathbf 0,\;\; \partial\,\mathrm{msg}/\partial u_{j_1}=\mathbf 0$};
+  \node[font=\sffamily\scriptsize\bfseries,text=schrcrimson] at (15.65,0.68) {PPL 236.60};
+  \node[font=\sffamily\bfseries\large,text=schrcrimson] at (17.25,0.68) {!};
+\end{tikzpicture}%
+}
+\caption{\textbf{Shift and zero-slot invariance contrast (Main paper \S3.2, Figure~2).} Content-only placement with relative-lag RoPE and the full simplicial product preserves shift equivariance and nonzero slot gradients ($\checkmark$), whereas global sinusoidal anchors and top-face monomials suffer shift drift and zero-factor collapse ($!$).}
+\label{fig:prop2_invariance}
+\end{figure}
+
+\claim{Space-Complexity \& Ring-Buffer Cache Note \quad / \quad Main paper \S4 (Proposition 5)}{
+Because candidate selection runs under \texttt{torch.no\_grad()} solely over $m=4$ spherical coordinates instead of materializing a 4D value-unfold grid ($B\times N\times W\times d$), Zero-Unfold Spherical Scan + Direct Gather shrinks scan workspace $128\times$ ($1.07\text{ GB}\to 8.4\text{ MB}$ at $B=16,N=512,W=128,d=512$ in \texttt{bf16}) and gathers only $A(k-1)=12$ sparse neighbor vectors ($100.7\text{ MB}$). At autoregressive decoding time over $N=8192$ tokens ($L=12,d=512,W=128$), relative-lag locality means a Pure SCHR-Simplicial model needs only a rolling $(u_t,p_t)$ ring buffer of the last $W-1=127$ tokens: $1.5\text{ MiB}$ versus $192.0\text{ MiB}$ for global RoPE-MHSA KV caches ($-99.2\%$), or $144.4\text{ MiB}$ ($-24.8\%$) in the 1:3 hybrid.}
 
 \chapterstart{p3}{Proposition 3}{How can slots look in different directions?}
 If every slot uses the same metric on the same candidates, all slots start with the
@@ -943,6 +1002,83 @@ reported $68.3\%$ for Pure SCHR-CP and $56.6\%$ for RoPE-MHSA. Compositional two
 retrieval instead tests sequential binding. The different outcomes in
 Figure~\ref{fig:prop4} illustrate why task structure matters.
 
+\chapterstart{p5}{Proposition 5}{How much memory do windows and caches need?}
+Unfolding a causal window of length $W$ across $N$ tokens in dimension $d$ copies every
+candidate vector $W$ times. Scanning $m$-dimensional sphere coordinates first and
+gathering only the $A(k-1)$ selected indices avoids duplicating the $d$-dimensional
+feature table, while relative-lag routing bounds autoregressive decoding state to the
+trailing $W-1$ positions.
+
+\claim{Proposition 5 \quad / \quad Main paper \S4}{
+For batch size $B$, sequence length $N$, window $W$, width $d$, sphere dimension $m\le d$,
+arity $k$, and $A$ sweeps:
+\begin{enumerate}[leftmargin=1.4em,itemsep=2pt]
+  \item[(i)] Naive 4D value unfolding allocates $BNWd=\Theta(BNWd)$ elements per layer,
+  whereas Zero-Unfold Spherical Scan + Direct Gather scans $BNWm$ coordinates under
+  \texttt{no\_grad} and gathers $BNA(k-1)d$ values, using $\Theta(BN(Wm+Akd))$ elements.
+  \item[(ii)] For autoregressive decoding at $N\ge W$ ($W_{\mathrm{eff}}=\min(W,N)$),
+  global RoPE-MHSA caches $2Nd=\Theta(Nd)$ elements per layer, whereas an SCHR layer
+  retains a ring buffer of $(u_t\in\mathbb R^d,p_t\in\mathbb R^m)$ over $W_{\mathrm{eff}}-1$
+  steps of constant size $(W_{\mathrm{eff}}-1)(d+m)=\Theta(W(d+m))$.
+\end{enumerate}}
+
+\topic{Counting elements exactly}
+\step{Parallel training workspace ($B=16, N=512, W=128, d=512, m=4, A=4, k=4$, \texttt{bf16})}
+At $2$ bytes per element, the 4D value unfold allocates
+$2\cdot 16\cdot 512\cdot 128\cdot 512 = 1{,}073{,}741{,}824\text{ B}$ ($1.074\text{ GB}$).
+The sphere scan allocates $2\cdot 16\cdot 512\cdot 128\cdot 4 = 8{,}388{,}608\text{ B}$
+($8.39\text{ MB}$, smaller by $d/m=128\times$), and direct value gather allocates
+$2\cdot 16\cdot 512\cdot 12\cdot 512 = 100{,}663{,}296\text{ B}$ ($100.66\text{ MB}$,
+$\frac{W-1}{A(k-1)}=\frac{127}{12}\approx 10.58\times$ fewer elements than $W-1$ history slots).
+
+\step{Autoregressive decoding ring buffer ($L=12, N=8192$, \texttt{bf16})}
+Global RoPE-MHSA stores $(K_{1:N},V_{1:N})$ across $12$ layers:
+$12\cdot 2\cdot 8192\cdot 512\cdot 2 = 201{,}326{,}592\text{ B}$ ($192.00\text{ MiB}$).
+Because both spacetime distances and Relative-Lag RoPE depend only on lags
+$t_i-t_j\in\{1,\dots,W-1\}$, Pure SCHR-Simplicial stores only the last $127$ pairs
+$(u_t,p_t)$: $12\cdot 127\cdot (512+4)\cdot 2 = 1{,}572{,}768\text{ B}$ ($1.50\text{ MiB}$,
+$-99.22\%$ or $128.0\times$ smaller). Interleaving $9$ RoPE-MHSA and $3$ SCHR layers in
+the 1:3 Hybrid requires $9(16\text{ MiB})+3(0.125\text{ MiB}) = 151{,}388{,}136\text{ B}$
+($144.37\text{ MiB}$, $-24.80\%$).
+
+\begin{figure}[H]
+\centering
+\resizebox{\textwidth}{!}{%
+\begin{tikzpicture}[proof diagram]
+  \path (0,0) rectangle (18,3.85);
+  \node[proof title] at (0.18,3.6) {\textcolor{schrgreen}{(a)}\quad Parallel workspace per layer ($N=512$)};
+  \draw[guide] (9.0,.1) -- (9.0,3.8);
+  \node[proof title] at (9.18,3.6) {\textcolor{schrgreen}{(b)}\quad 12-layer decoding cache ($N=8192$)};
+
+  \fill[schrorange!28] (2.6,2.42) rectangle ++(5.6,0.52);
+  \node[left] at (2.48,2.68) {4D Unfold};
+  \node[right,font=\sffamily\bfseries\scriptsize] at (8.25,2.68) {1.07 GB};
+
+  \fill[schrgreen] (2.6,1.52) rectangle ++(0.08,0.52);
+  \node[left] at (2.48,1.78) {Sphere scan};
+  \node[right,font=\sffamily\bfseries\scriptsize,text=schrgreen] at (2.78,1.78) {8.39 MB ($128\times$ smaller)};
+
+  \fill[schrnavy!75] (2.6,0.62) rectangle ++(0.53,0.52);
+  \node[left] at (2.48,0.88) {12-link gather};
+  \node[right,font=\sffamily\bfseries\scriptsize] at (3.23,0.88) {100.7 MB};
+
+  \fill[schrnavy!75] (11.6,2.42) rectangle ++(4.8,0.52);
+  \node[left] at (11.48,2.68) {RoPE-MHSA};
+  \node[right,font=\sffamily\bfseries\scriptsize] at (16.48,2.68) {192.0 MiB};
+
+  \fill[schrorange!70] (11.6,1.52) rectangle ++(3.61,0.52);
+  \node[left] at (11.48,1.78) {1:3 Hybrid};
+  \node[right,font=\sffamily\bfseries\scriptsize] at (15.29,1.78) {144.4 MiB ($-24.8\%$)};
+
+  \fill[schrgreen] (11.6,0.62) rectangle ++(0.08,0.52);
+  \node[left] at (11.48,0.88) {Pure SCHR};
+  \node[right,font=\sffamily\bfseries\scriptsize,text=schrgreen] at (11.78,0.88) {1.50 MiB ($-99.2\%$)};
+\end{tikzpicture}%
+}
+\caption{\textbf{Proposition 5.} Left: scanning $m=4$ coordinates avoids materializing the $1.07\text{ GB}$ 4D value window. Right: at $N=8192$, Pure SCHR keeps a fixed $127$-token ring buffer ($1.50\text{ MiB}$) regardless of total generated length.}
+\label{fig:prop5}
+\end{figure}
+
 \chapterstart{checks}{Reference}{How to check the arguments}
 Start with the mathematical identity in each row. The corresponding test checks
 a finite example or numerical implementation. The general statements rely on the
@@ -960,18 +1096,19 @@ proofs and their assumptions.
 \hyperref[p2]{2(i, iii)} & Three neighbors yield seven terms. Match window inputs and valid masks before shifting. & \texttt{simplicial\_contraction\_\allowbreak translation\_invariance\_\allowbreak and\_subfaces}\\[8pt]
 \hyperref[p2]{2(ii)} & The isolated singleton uses the signed lag $t_j-t_i$. & \texttt{rotary\_phase\_dot\_product\_\allowbreak equivalence}\\[8pt]
 \hyperref[p3]{3(i)} & Check $R_s^\top R_s=I$ and $\det R_s=1$. Start from a real skew-symmetric matrix. & \texttt{cayley\_transform\_preserves\_\allowbreak orthogonality\_and\_norm}\\[8pt]
-\hyperref[p3]{3(ii)} & Compare normalized shapes after removing the radius with $\sqrt{4/m}$. & Main paper, Table~3\newline Geometric ablation\\[8pt]
-\hyperref[p4]{4} & Compare marginal distributions first. Verify independence before interpreting pair coverage as a hit rate. & Main paper, Table~2\newline Reasoning experiments\\
+\hyperref[p3]{3(ii)} & Compare normalized shapes after removing the radius with $\sqrt{4/m}$. & Main paper, Table~4\newline Geometric ablation\\[8pt]
+\hyperref[p4]{4} & Compare marginal distributions first. Verify independence before interpreting pair coverage as a hit rate. & Main paper, Table~3\newline Reasoning experiments\\[8pt]
+\hyperref[p5]{5(i--ii)} & Check $d/m=128\times$ scan savings at $N=512$ and $\mathcal O(1)$ ring-buffer size for $N\ge W$. & \texttt{routing\_workspace\_and\_\allowbreak value\_window\_bytes}\newline\texttt{kv\_cache\_bytes\_per\_\allowbreak sequence\_scaling\_\allowbreak and\_boundaries}\\
 \bottomrule
 \end{tabularx}
-\caption{Test names omit the common \texttt{test\_} prefix. Find them in \texttt{tests/unit/test\_geometry.py}. Table numbers refer to the main paper.}
+\caption{Test names omit the common \texttt{test\_} prefix. Find geometry tests in \texttt{tests/unit/test\_geometry.py} and workspace/cache tests in \texttt{tests/unit/test\_complexity.py}. Table numbers refer to the main paper.}
 \label{tab:summary_invariants}
 \end{table}
 
 \topic{Reading the experimental comparisons}
-The language-model comparisons in \S5.1 and Table~4 of the main paper report
+The language-model comparisons in \S5.1 and Table~6 of the main paper report
 perplexity under different model and context settings. The geometric ratios in
-Table~3 compare costs. The reasoning tasks in Table~2 report accuracy.
+Table~4 compare costs. The reasoning tasks in Table~3 report accuracy.
 A change in any one of these quantities need not imply a change in the others.
 
 \step{Related result}

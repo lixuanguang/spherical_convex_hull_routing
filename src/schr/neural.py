@@ -37,6 +37,7 @@ else:
 # project library imports
 from schr.complexity import ArchitectureCostAnalyzer
 from schr.config import (
+    GeometricPricingMode,
     MissingDependencyError,
     ModelConfig,
     RangeValidator,
@@ -202,16 +203,69 @@ class RoPECausalAttention(_ModuleBase):
         emb = torch.repeat_interleave(freqs, repeats=2, dim=-1)
         return emb.cos()[None, None, :, :], emb.sin()[None, None, :, :]
 
-    def _ensure_rotary_cache(self, seq_len: int, device: torch.device) -> None:
-        """Extend cached rotary tables dynamically for zero-shot context extrapolation."""
-        if self.cos_cached.size(2) < seq_len or self.cos_cached.device != device:
-            cos_table, sin_table = self._build_rotary_tables(
+    @classmethod
+    def ensure_rotary_cache(
+        cls,
+        cos_cached: torch.Tensor,
+        sin_cached: torch.Tensor,
+        seq_len: int,
+        head_dim: int,
+        device: torch.device,
+    ) -> tuple[torch.Tensor, torch.Tensor]:
+        """Extend cached rotary tables dynamically when sequence length or device changes.
+
+        Args:
+            cos_cached: Cached cosine rotary tensor of shape ``(1, 1, cache_len, head_dim)``.
+            sin_cached: Cached sine rotary tensor of shape ``(1, 1, cache_len, head_dim)``.
+            seq_len: Required minimum sequence length in tokens.
+            head_dim: Per-head feature dimension (must be even).
+            device: Target PyTorch device.
+
+        Returns:
+            Tuple ``(cos_table, sin_table)`` covering at least ``seq_len`` tokens on ``device``.
+        """
+        if cos_cached.size(2) < seq_len or cos_cached.device != device:
+            return cls._build_rotary_tables(
                 seq_len=seq_len,
-                head_dim=self.head_dim,
+                head_dim=head_dim,
                 device=device,
             )
-            self.cos_cached = cos_table
-            self.sin_cached = sin_table
+        return cos_cached, sin_cached
+
+    @classmethod
+    def project_rotary_qkv(
+        cls,
+        qkv_layer: nn.Linear,
+        n_heads: int,
+        head_dim: int,
+        cos_cached: torch.Tensor,
+        sin_cached: torch.Tensor,
+        x: torch.Tensor,
+    ) -> tuple[torch.Tensor, torch.Tensor, torch.Tensor]:
+        """Project QKV heads and apply rotary embeddings for causal self-attention.
+
+        Args:
+            qkv_layer: Combined linear QKV projection layer.
+            n_heads: Number of attention heads.
+            head_dim: Per-head feature dimension.
+            cos_cached: Cached cosine rotary table of shape ``(1, 1, cache_len, head_dim)``.
+            sin_cached: Cached sine rotary table of shape ``(1, 1, cache_len, head_dim)``.
+            x: Input hidden states of shape ``(batch, seq_len, d_model)``.
+
+        Returns:
+            Tuple ``(q, k, v)`` of shape ``(batch, n_heads, seq_len, head_dim)``.
+        """
+        batch_size, seq_len, _ = x.shape
+        q, k, v = qkv_layer(x).chunk(3, dim=-1)
+        q = q.view(batch_size, seq_len, n_heads, head_dim).transpose(1, 2)
+        k = k.view(batch_size, seq_len, n_heads, head_dim).transpose(1, 2)
+        v = v.view(batch_size, seq_len, n_heads, head_dim).transpose(1, 2)
+
+        cos = cos_cached[:, :, :seq_len, :].to(x.dtype)
+        sin = sin_cached[:, :, :seq_len, :].to(x.dtype)
+        q = cls.apply_rotary_embedding(q, cos, sin)
+        k = cls.apply_rotary_embedding(k, cos, sin)
+        return q, k, v
 
     @staticmethod
     def apply_rotary_embedding(
@@ -243,18 +297,148 @@ class RoPECausalAttention(_ModuleBase):
             Attention output tensor of shape ``(batch, seq_len, d_model)``.
         """
         batch_size, seq_len, d_model = x.shape
-        q, k, v = self.qkv(x).chunk(3, dim=-1)
-        q = q.view(batch_size, seq_len, self.n_heads, self.head_dim).transpose(1, 2)
-        k = k.view(batch_size, seq_len, self.n_heads, self.head_dim).transpose(1, 2)
-        v = v.view(batch_size, seq_len, self.n_heads, self.head_dim).transpose(1, 2)
-
-        self._ensure_rotary_cache(seq_len=seq_len, device=x.device)
-        cos = self.cos_cached[:, :, :seq_len, :].to(x.dtype)
-        sin = self.sin_cached[:, :, :seq_len, :].to(x.dtype)
-        q = self.apply_rotary_embedding(q, cos, sin)
-        k = self.apply_rotary_embedding(k, cos, sin)
+        self.cos_cached, self.sin_cached = self.ensure_rotary_cache(
+            cos_cached=self.cos_cached,
+            sin_cached=self.sin_cached,
+            seq_len=seq_len,
+            head_dim=self.head_dim,
+            device=x.device,
+        )
+        q, k, v = self.project_rotary_qkv(
+            qkv_layer=self.qkv,
+            n_heads=self.n_heads,
+            head_dim=self.head_dim,
+            cos_cached=self.cos_cached,
+            sin_cached=self.sin_cached,
+            x=x,
+        )
 
         y = nn_functional.scaled_dot_product_attention(q, k, v, is_causal=True)
+        return self.w_o(y.transpose(1, 2).contiguous().view(batch_size, seq_len, d_model))
+
+
+class SlidingWindowRoPECausalAttention(_ModuleBase):
+    """Strictly causal sliding-window multi-head self-attention with RoPE.
+
+    Enforces point-in-time causality ``0 <= i - j < window_size`` so query position ``i``
+    attends exclusively to key positions ``j`` with ``j <= i`` and ``i - j < window_size``.
+    """
+
+    MAX_PREBUILT_MASK_LEN: int = 4096
+
+    def __init__(
+        self,
+        d_model: int,
+        n_heads: int,
+        window_size: int = 128,
+        max_seq_len: int = 4096,
+    ) -> None:
+        """Initialize QKV/O projections, rotary caches, and causal sliding-window mask.
+
+        Args:
+            d_model: Hidden dimension divisible by ``n_heads``.
+            n_heads: Number of attention heads.
+            window_size: Inclusive causal lookback span ``W >= 1`` (``0 <= i - j < W``).
+            max_seq_len: Maximum precomputed rotary sequence cache length.
+
+        Raises:
+            MissingDependencyError: If PyTorch is not installed.
+            ValueError: If dimensions or window bounds are invalid.
+        """
+        NeuralDependencyGuard.require_torch()
+        RangeValidator.require_positive_int(d_model, "d_model", minimum=2)
+        RangeValidator.require_positive_int(n_heads, "n_heads", minimum=1)
+        RangeValidator.require_positive_int(window_size, "window_size", minimum=1)
+        RangeValidator.require_positive_int(max_seq_len, "max_seq_len", minimum=1)
+        if d_model % n_heads != 0:
+            raise ValueError(f"d_model ({d_model}) must be divisible by n_heads ({n_heads}).")
+        head_dim = d_model // n_heads
+        if head_dim % 2 != 0:
+            raise ValueError(f"head_dim ({head_dim}) must be even for RoPE.")
+
+        super().__init__()
+        self.n_heads = n_heads
+        self.head_dim = head_dim
+        self.window_size = window_size
+        self.qkv = nn.Linear(d_model, 3 * d_model, bias=False)
+        self.w_o = nn.Linear(d_model, d_model, bias=False)
+
+        cos_table, sin_table = RoPECausalAttention._build_rotary_tables(
+            seq_len=max_seq_len,
+            head_dim=self.head_dim,
+            device=self.qkv.weight.device,
+        )
+        self.register_buffer("cos_cached", cos_table, persistent=False)
+        self.register_buffer("sin_cached", sin_table, persistent=False)
+
+        init_mask_len = min(max_seq_len, self.MAX_PREBUILT_MASK_LEN)
+        mask_table = self._build_window_mask(
+            seq_len=init_mask_len,
+            window_size=self.window_size,
+            device=self.qkv.weight.device,
+        )
+        self.register_buffer("window_mask_cached", mask_table, persistent=False)
+
+    @staticmethod
+    def _build_window_mask(
+        seq_len: int,
+        window_size: int,
+        device: torch.device,
+    ) -> torch.Tensor:
+        """Construct boolean causal sliding-window mask enforcing ``0 <= i - j < window_size``."""
+        positions = torch.arange(seq_len, device=device)
+        rel_dist = positions.unsqueeze(1) - positions.unsqueeze(0)
+        return (rel_dist >= 0) & (rel_dist < window_size)
+
+    def _ensure_window_mask(self, seq_len: int, device: torch.device) -> None:
+        """Extend cached causal sliding-window mask when extrapolating past cached length."""
+        if (
+            self.window_mask_cached.size(0) < seq_len
+            or self.window_mask_cached.device != device
+        ):
+            self.window_mask_cached = self._build_window_mask(
+                seq_len=seq_len,
+                window_size=self.window_size,
+                device=device,
+            )
+
+    def forward(self, x: torch.Tensor) -> torch.Tensor:
+        """Compute strictly causal sliding-window SDPA multi-head attention with RoPE.
+
+        Args:
+            x: Input tensor of shape ``(batch, seq_len, d_model)``.
+
+        Returns:
+            Attention output tensor of shape ``(batch, seq_len, d_model)``.
+        """
+        batch_size, seq_len, d_model = x.shape
+        self.cos_cached, self.sin_cached = RoPECausalAttention.ensure_rotary_cache(
+            cos_cached=self.cos_cached,
+            sin_cached=self.sin_cached,
+            seq_len=seq_len,
+            head_dim=self.head_dim,
+            device=x.device,
+        )
+        q, k, v = RoPECausalAttention.project_rotary_qkv(
+            qkv_layer=self.qkv,
+            n_heads=self.n_heads,
+            head_dim=self.head_dim,
+            cos_cached=self.cos_cached,
+            sin_cached=self.sin_cached,
+            x=x,
+        )
+        if seq_len <= self.window_size:
+            y = nn_functional.scaled_dot_product_attention(q, k, v, is_causal=True)
+        else:
+            self._ensure_window_mask(seq_len=seq_len, device=x.device)
+            attn_mask = self.window_mask_cached[:seq_len, :seq_len]
+            y = nn_functional.scaled_dot_product_attention(
+                q,
+                k,
+                v,
+                attn_mask=attn_mask,
+                is_causal=False,
+            )
         return self.w_o(y.transpose(1, 2).contiguous().view(batch_size, seq_len, d_model))
 
 
@@ -287,6 +471,7 @@ class SphericalHullRouter(_ModuleBase):
         self.place_dim = router_cfg.place_dim
         self.num_sweeps = router_cfg.num_sweeps
         self.causal_window = router_cfg.causal_window
+        self.pricing_mode = router_cfg.pricing_mode
         self.is_fixed_dilated = router_cfg.is_fixed_dilated
         self.is_zero_tau = router_cfg.is_zero_tau
         self.is_naive_unfold = router_cfg.is_naive_unfold
@@ -602,6 +787,7 @@ class RoleRotatedSimplicialRouter(_ModuleBase):
         self.place_dim = router_cfg.place_dim
         self.num_sweeps = router_cfg.num_sweeps
         self.causal_window = router_cfg.causal_window
+        self.pricing_mode = router_cfg.pricing_mode
 
         self.w_pos = nn.Linear(d_model, self.place_dim, bias=False)
         self.w_u = nn.Linear(d_model, self.rank, bias=False)
@@ -657,6 +843,10 @@ class RoleRotatedSimplicialRouter(_ModuleBase):
         self.register_buffer("rel_cos_cached", emb.cos(), persistent=False)
         self.register_buffer("rel_sin_cached", emb.sin(), persistent=False)
 
+        pair_indices = torch.triu_indices(self.arity, self.arity, offset=1)
+        self.register_buffer("pair_i", pair_indices[0], persistent=False)
+        self.register_buffer("pair_j", pair_indices[1], persistent=False)
+
         self.is_recording_wire_telemetry = False
         self.last_wire_telemetry: WireTelemetry | None = None
 
@@ -699,6 +889,21 @@ class RoleRotatedSimplicialRouter(_ModuleBase):
         proj = torch.matmul(coords, self.unit_dirs)
         widths = proj.amax(dim=-2) - proj.amin(dim=-2)
         return widths.mean(dim=-1) / self.c_m
+
+    def exact_mean_pairwise_distance(self, coords: torch.Tensor) -> torch.Tensor:
+        """Compute exact NaN-safe mean Euclidean distance across k*(k-1)/2 pairs.
+
+        Clamps squared pair differences at ``1e-12`` before taking square roots so
+        coincident boundary vertices yield finite zero gradients during backpropagation.
+
+        Args:
+            coords: Vertex coordinates of shape ``(..., arity, place_dim)``.
+
+        Returns:
+            Mean pairwise Euclidean distance tensor of shape ``(...,)``.
+        """
+        diff = coords[..., self.pair_i, :] - coords[..., self.pair_j, :]
+        return diff.pow(2).sum(dim=-1).clamp_min(1e-12).sqrt().mean(dim=-1)
 
     def forward(self, x: torch.Tensor) -> torch.Tensor:
         """Execute role-rotated causal spacetime full-simplicial routing.
@@ -817,7 +1022,11 @@ class RoleRotatedSimplicialRouter(_ModuleBase):
             [c_self_exp.expand(batch_size, num_sweeps, seq_len, 1, m_dim), nbr_coords_rot],
             dim=-2,
         )
-        mw_role = self.normalized_mean_width(simplex_role * sqrt_scales)
+        scaled_simplex = simplex_role * sqrt_scales
+        if self.pricing_mode == GeometricPricingMode.EXACT_MEAN_PAIRWISE:
+            pricing_cost = self.exact_mean_pairwise_distance(scaled_simplex)
+        else:
+            pricing_cost = self.normalized_mean_width(scaled_simplex)
 
         role_u = tilde_u * self.role_gates.float().view(1, 1, 1, num_roles, rank)
         all_faces = torch.prod(1.0 + role_u, dim=-2) - 1.0
@@ -830,7 +1039,7 @@ class RoleRotatedSimplicialRouter(_ModuleBase):
 
         tau_eff = nn_functional.softplus(self.raw_tau) * math.sqrt(4.0 / m_dim)
         logits = (q.float().unsqueeze(1) * summary).sum(dim=-1) / math.sqrt(rank) - (
-            tau_eff * mw_role
+            tau_eff * pricing_cost
         )
         gamma = nn_functional.softmax(logits, dim=1)
 
@@ -905,7 +1114,7 @@ class SimplicialTransformerBlock(_ModuleBase):
 
 
 class SimplicialLanguageModel(_ModuleBase):
-    """Unified Transformer language/sequence model across all eight routing architectures."""
+    """Unified iso-parameter Transformer across pairwise, window, spherical, and simplicial."""
 
     def __init__(self, config: ModelConfig) -> None:
         """Construct an iso-parameter Transformer language or classifier model.
@@ -931,6 +1140,7 @@ class SimplicialLanguageModel(_ModuleBase):
             causal_window=config.router.causal_window,
             num_width_dirs=config.router.num_width_dirs,
             init_tau=config.router.init_tau,
+            pricing_mode=config.router.pricing_mode,
             is_fixed_dilated=config.architecture.uses_fixed_dilated_window(),
             is_zero_tau=config.architecture.uses_zero_tau_control(),
             is_naive_unfold=config.router.is_naive_unfold,
@@ -939,9 +1149,16 @@ class SimplicialLanguageModel(_ModuleBase):
 
         blocks = []
         for layer_idx in range(config.n_layers):
-            if config.is_higher_order_layer(layer_idx):
+            if config.is_sliding_window_layer(layer_idx):
+                mixer: _ModuleBase = SlidingWindowRoPECausalAttention(
+                    d_model=config.d_model,
+                    n_heads=config.n_heads,
+                    window_size=config.router.causal_window,
+                    max_seq_len=config.max_seq_len,
+                )
+            elif config.is_higher_order_layer(layer_idx):
                 if config.architecture.uses_simplicial_spacetime():
-                    mixer: _ModuleBase = RoleRotatedSimplicialRouter(
+                    mixer = RoleRotatedSimplicialRouter(
                         d_model=config.d_model,
                         config=router_cfg,
                     )
@@ -1020,7 +1237,7 @@ class IsoParameterModelFactory:
     @classmethod
     def build(
         cls,
-        architecture: RoutingArchitecture = RoutingArchitecture.HYBRID_SCHR_SIMPLICIAL,
+        architecture: RoutingArchitecture | str = RoutingArchitecture.HYBRID_SCHR_SIMPLICIAL,
         vocab_size: int = 50304,
         d_model: int = 512,
         n_layers: int = 12,
@@ -1030,13 +1247,14 @@ class IsoParameterModelFactory:
         num_sweeps: int = 4,
         causal_window: int = 128,
         init_tau: float = 0.15,
+        pricing_mode: GeometricPricingMode | str = GeometricPricingMode.CONVEX_HULL_WIDTH,
         max_seq_len: int = 4096,
         out_classes: int | None = None,
     ) -> SimplicialLanguageModel:
         """Instantiate an iso-parameter SimplicialLanguageModel for the given architecture.
 
         Args:
-            architecture: Target RoutingArchitecture variant.
+            architecture: Target RoutingArchitecture variant or canonical string.
             vocab_size: Vocabulary size for token embedding table.
             d_model: Model hidden width.
             n_layers: Number of transformer blocks.
@@ -1046,6 +1264,7 @@ class IsoParameterModelFactory:
             num_sweeps: Number of causal routing sweeps A.
             causal_window: Causal lookback window W.
             init_tau: Initial convex-hull width penalty temperature tau.
+            pricing_mode: Geometric pricing regularization mode (hull or pairwise).
             max_seq_len: Maximum supported rotary position cache length.
             out_classes: Optional classification head size; None ties head to embeddings.
 
@@ -1056,18 +1275,24 @@ class IsoParameterModelFactory:
             MissingDependencyError: If PyTorch is not installed.
         """
         NeuralDependencyGuard.require_torch()
+        resolved_arch = (
+            architecture
+            if isinstance(architecture, RoutingArchitecture)
+            else RoutingArchitecture.from_name(architecture)
+        )
         router_cfg = SphericalRouterConfig(
             arity=arity,
             place_dim=place_dim,
             num_sweeps=num_sweeps,
             causal_window=causal_window,
             init_tau=init_tau,
-            is_fixed_dilated=architecture.uses_fixed_dilated_window(),
-            is_zero_tau=architecture.uses_zero_tau_control(),
+            pricing_mode=pricing_mode,
+            is_fixed_dilated=resolved_arch.uses_fixed_dilated_window(),
+            is_zero_tau=resolved_arch.uses_zero_tau_control(),
             max_seq_len=max_seq_len,
         )
         config = ModelConfig(
-            architecture=architecture,
+            architecture=resolved_arch,
             vocab_size=vocab_size,
             d_model=d_model,
             n_layers=n_layers,

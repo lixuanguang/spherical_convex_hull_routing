@@ -11,7 +11,10 @@ from pathlib import Path
 from schr.complexity import ArchitectureCostAnalyzer
 from schr.config import (
     ArchitectureSummaryRecord,
+    CompiledSystemsRecord,
+    GeometricPricingMode,
     ModelConfig,
+    PricingAblationRecord,
     RoutingArchitecture,
     ScalingEvaluationRecord,
     SchemaValidationError,
@@ -46,6 +49,22 @@ class BenchmarkTableReporter:
         raise SchemaValidationError(
             f"Unable to locate {relative}; pass --archive explicitly."
         )
+
+    @staticmethod
+    def resolve_default_followup_archive_path() -> Path | None:
+        """Locate ``results/schr_followup_master_summary_a100.json`` if present.
+
+        Returns:
+            Path to the follow-up master archive when available, otherwise None.
+        """
+        relative = Path("results") / "schr_followup_master_summary_a100.json"
+        cwd_candidate = Path.cwd() / relative
+        if cwd_candidate.exists():
+            return cwd_candidate
+        repo_candidate = Path(__file__).resolve().parents[3] / relative
+        if repo_candidate.exists():
+            return repo_candidate
+        return None
 
     @staticmethod
     def verify_main_track_params(
@@ -120,6 +139,53 @@ class BenchmarkTableReporter:
                     f"Scaling total mismatch ({record.tier}, {record.architecture}): "
                     f"{expected_total} != {record.total_params}."
                 )
+
+    @classmethod
+    def verify_followup_controls(
+        cls,
+        scaling_controls: Sequence[ScalingEvaluationRecord],
+    ) -> None:
+        """Verify parameter counts for follow-up scaling controls and pricing variants.
+
+        Args:
+            scaling_controls: Validated follow-up scaling records across tiers.
+
+        Raises:
+            SchemaValidationError: If any control or iso-parameter invariant fails.
+        """
+        cls.verify_scaling_params(scaling_controls)
+        pairwise_router = SphericalRouterConfig(
+            arity=4,
+            place_dim=4,
+            num_sweeps=4,
+            causal_window=128,
+            pricing_mode=GeometricPricingMode.EXACT_MEAN_PAIRWISE,
+        )
+        pairwise_cfg = ModelConfig(
+            architecture=RoutingArchitecture.HYBRID_SCHR_SIMPLICIAL,
+            vocab_size=50304,
+            d_model=512,
+            n_layers=12,
+            n_heads=8,
+            router=pairwise_router,
+        )
+        pairwise_non_emb = ArchitectureCostAnalyzer.non_embedding_params(pairwise_cfg)
+        if pairwise_non_emb != 38_073_551:
+            raise SchemaValidationError(
+                f"Pairwise pricing 38M param mismatch: {pairwise_non_emb} != 38073551."
+            )
+        sliding_cfg = ModelConfig(
+            architecture=RoutingArchitecture.HYBRID_SLIDING_WINDOW_ROPE,
+            vocab_size=50304,
+            d_model=512,
+            n_layers=12,
+            n_heads=8,
+        )
+        sliding_non_emb = ArchitectureCostAnalyzer.non_embedding_params(sliding_cfg)
+        if sliding_non_emb != 37_958_144:
+            raise SchemaValidationError(
+                f"Sliding-window RoPE 38M param mismatch: {sliding_non_emb} != 37958144."
+            )
 
     @staticmethod
     def verify_flops_table(
@@ -207,22 +273,10 @@ class BenchmarkTableReporter:
             )
         return "\n".join(lines)
 
-    @classmethod
-    def format_scaling_table(
-        cls,
-        records: Sequence[ScalingEvaluationRecord],
-    ) -> str:
-        """Render the 3-tier scaling law and zero-shot OOD table with LAMBADA z-test.
-
-        Args:
-            records: Validated scaling evaluation records.
-
-        Returns:
-            Formatted multi-line scaling and OOD summary string.
-        """
+    @staticmethod
+    def _format_scaling_rows(records: Sequence[ScalingEvaluationRecord]) -> list[str]:
+        """Format shared scaling-law and OOD evaluation table header and rows."""
         lines = [
-            "",
-            "=== 3-Tier Iso-Parameter Scaling Law & Zero-Shot OOD Evaluation ===",
             (
                 f"{'Tier':<19} | {'Architecture':<52} | {'Non-Emb':>10} | "
                 f"{'Total':>11} | {'FW NLL':>7} | {'FW PPL':>6} | "
@@ -230,8 +284,6 @@ class BenchmarkTableReporter:
             ),
             "-" * 151,
         ]
-
-        large_cloze: dict[RoutingArchitecture, float] = {}
         for rec in records:
             wt_str = f"{rec.wikitext_ppl:6.2f}" if rec.wikitext_ppl is not None else "   ---"
             cl_str = f"{rec.cloze_acc:6.2f}" if rec.cloze_acc is not None else "   ---"
@@ -251,6 +303,29 @@ class BenchmarkTableReporter:
                 f"{cl_str:>6} | "
                 f"{ex_str:>7}"
             )
+        return lines
+
+    @classmethod
+    def format_scaling_table(
+        cls,
+        records: Sequence[ScalingEvaluationRecord],
+    ) -> str:
+        """Render the 3-tier scaling law and zero-shot OOD table with LAMBADA z-test.
+
+        Args:
+            records: Validated scaling evaluation records.
+
+        Returns:
+            Formatted multi-line scaling and OOD summary string.
+        """
+        lines = [
+            "",
+            "=== 3-Tier Iso-Parameter Scaling Law & Zero-Shot OOD Evaluation ===",
+            *cls._format_scaling_rows(records),
+        ]
+
+        large_cloze: dict[RoutingArchitecture, float] = {}
+        for rec in records:
             if rec.tier == "large_85M_gpt2small" and rec.cloze_acc is not None:
                 large_cloze[rec.architecture] = rec.cloze_acc
 
@@ -303,6 +378,86 @@ class BenchmarkTableReporter:
             num_sweeps=4,
             arity=4,
         )
+        val_win_mib = (
+            ArchitectureCostAnalyzer.value_window_unfold_bytes(
+                batch_size=16,
+                sequence_length=512,
+                feature_dim=512,
+                causal_window=128,
+                bytes_per_element=2,
+            )
+            / 1_048_576.0
+        )
+        coord_win_mib = (
+            ArchitectureCostAnalyzer.value_window_unfold_bytes(
+                batch_size=16,
+                sequence_length=512,
+                feature_dim=4,
+                causal_window=128,
+                bytes_per_element=2,
+            )
+            / 1_048_576.0
+        )
+        zero_ws_mib = (
+            ArchitectureCostAnalyzer.routing_workspace_bytes(
+                batch_size=16,
+                sequence_length=512,
+                d_model=512,
+                place_dim=4,
+                causal_window=128,
+                num_sweeps=4,
+                arity=4,
+                is_zero_unfold=True,
+                bytes_per_element=2,
+            )
+            / 1_048_576.0
+        )
+        kv_router = SphericalRouterConfig(arity=4, place_dim=4, num_sweeps=4, causal_window=128)
+        rope_kv_bytes = ArchitectureCostAnalyzer.kv_cache_bytes_per_sequence(
+            ModelConfig(
+                architecture=RoutingArchitecture.PAIRWISE_ROPE,
+                d_model=512,
+                n_layers=12,
+                n_heads=8,
+                router=kv_router,
+            ),
+            sequence_length=8192,
+            bytes_per_element=2,
+        )
+        sw_kv_bytes = ArchitectureCostAnalyzer.kv_cache_bytes_per_sequence(
+            ModelConfig(
+                architecture=RoutingArchitecture.HYBRID_SLIDING_WINDOW_ROPE,
+                d_model=512,
+                n_layers=12,
+                n_heads=8,
+                router=kv_router,
+            ),
+            sequence_length=8192,
+            bytes_per_element=2,
+        )
+        hyb_kv_bytes = ArchitectureCostAnalyzer.kv_cache_bytes_per_sequence(
+            ModelConfig(
+                architecture=RoutingArchitecture.HYBRID_SCHR_SIMPLICIAL,
+                d_model=512,
+                n_layers=12,
+                n_heads=8,
+                router=kv_router,
+            ),
+            sequence_length=8192,
+            bytes_per_element=2,
+        )
+        pure_kv_bytes = ArchitectureCostAnalyzer.kv_cache_bytes_per_sequence(
+            ModelConfig(
+                architecture=RoutingArchitecture.PURE_SCHR_SIMPLICIAL,
+                d_model=512,
+                n_layers=12,
+                n_heads=8,
+                router=kv_router,
+            ),
+            sequence_length=8192,
+            bytes_per_element=2,
+        )
+        kv_reduction = rope_kv_bytes / pure_kv_bytes
         lines = [
             "",
             "=== Analytical Calibration & Systems Verification ===",
@@ -315,15 +470,141 @@ class BenchmarkTableReporter:
                 f"Zero-unfold gather traffic reduction (N=512, W=128, A=4, k=4): "
                 f"{gather_ratio:.2f}x | Verified ablation cells: {ablation_count}"
             ),
+            (
+                f"Routing workspace (B=16, N=512, W=128, bf16): "
+                f"4D value window = {val_win_mib:.2f} MiB vs "
+                f"coord window = {coord_win_mib:.2f} MiB "
+                f"| zero-unfold workspace = {zero_ws_mib:.2f} MiB"
+            ),
+            (
+                f"Autoregressive KV-cache/seq (N=8192, L=12, d=512, bf16): "
+                f"RoPE = {rope_kv_bytes / 1_048_576.0:.2f} MiB | "
+                f"Hybrid SW = {sw_kv_bytes / 1_048_576.0:.2f} MiB | "
+                f"Hybrid Simplicial = {hyb_kv_bytes / 1_048_576.0:.2f} MiB | "
+                f"Pure Simplicial = {pure_kv_bytes / 1_048_576.0:.2f} MiB ({kv_reduction:.1f}x)"
+            ),
+        ]
+        return "\n".join(lines)
+
+    @staticmethod
+    def format_followup_systems_table(
+        records: Sequence[CompiledSystemsRecord],
+    ) -> str:
+        """Render the apples-to-apples compiled systems and N-scaling table as ASCII text.
+
+        Args:
+            records: Validated CompiledSystemsRecord entries across N in {512, 1024, 2048}.
+
+        Returns:
+            Formatted multi-line compiled systems table string.
+        """
+        lines = [
+            "",
+            "=== Follow-Up Apples-to-Apples Compiled Systems & Sequence-Length Scaling ===",
+            (
+                f"{'N (B)':<9} | {'Architecture':<56} | {'Eager tok/s':>11} | "
+                f"{'Compiled tok/s':>14} | {'ms/step':>7} | {'VRAM GB':>7} | "
+                f"{'Speedup':>7} | {'vs RoPE':>7}"
+            ),
+            "-" * 136,
+        ]
+        for rec in records:
+            ctx_label = f"{rec.seq_len} ({rec.batch_size})"
+            lines.append(
+                f"{ctx_label:<9} | "
+                f"{rec.architecture.display_label():<56} | "
+                f"{rec.eager_tok_per_sec:>11,.0f} | "
+                f"{rec.compiled_tok_per_sec:>14,.0f} | "
+                f"{rec.compiled_ms_per_step:>7.1f} | "
+                f"{rec.compiled_peak_vram_gb:>7.2f} | "
+                f"{rec.compiled_speedup:>6.2f}x | "
+                f"{rec.rel_vs_compiled_rope_pct:>6.1f}%"
+            )
+        return "\n".join(lines)
+
+    @staticmethod
+    def format_followup_pricing_table(record: PricingAblationRecord) -> str:
+        """Render the 3-seed 38M geometric pricing ablation (hull vs pairwise) table.
+
+        Args:
+            record: Validated PricingAblationRecord summary.
+
+        Returns:
+            Formatted multi-line pricing ablation table string.
+        """
+        lines = [
+            "",
+            "=== Follow-Up 3-Seed 38M Geometric Pricing Ablation (Hull vs Pairwise) ===",
+            (
+                f"{'Pricing Mode':<36} | {'Val NLL':>15} | "
+                f"{'Paired dNLL vs Hull':>28} | {'Compiled tok/s':>14} | {'VRAM GB':>7}"
+            ),
+            "-" * 112,
+        ]
+        hull_nll_str = f"{record.hull_nll_mean:.4f}+/-{record.hull_nll_sd:.4f}"
+        pair_nll_str = f"{record.pairwise_nll_mean:.4f}+/-{record.pairwise_nll_sd:.4f}"
+        delta_str = (
+            f"{record.pairwise_minus_hull_dnll:+.4f} "
+            f"(t={record.pairwise_minus_hull_t:+.3f}, p={record.pairwise_minus_hull_p:.3f})"
+        )
+        hull_vram = (
+            f"{record.hull_compiled_peak_vram_gb:>7.2f}"
+            if record.hull_compiled_peak_vram_gb is not None
+            else "    ---"
+        )
+        pair_vram = (
+            f"{record.pairwise_compiled_peak_vram_gb:>7.2f}"
+            if record.pairwise_compiled_peak_vram_gb is not None
+            else "    ---"
+        )
+        lines.append(
+            f"{'Convex-Hull Width W(S) (Q=64)':<36} | "
+            f"{hull_nll_str:>15} | "
+            f"{'Reference':>28} | "
+            f"{record.hull_compiled_tok_per_sec:>14,.0f} | "
+            f"{hull_vram}"
+        )
+        lines.append(
+            f"{'Exact Mean Pairwise d(S) (6 pairs)':<36} | "
+            f"{pair_nll_str:>15} | "
+            f"{delta_str:>28} | "
+            f"{record.pairwise_compiled_tok_per_sec:>14,.0f} | "
+            f"{pair_vram}"
+        )
+        return "\n".join(lines)
+
+    @classmethod
+    def format_followup_scaling_controls_table(
+        cls,
+        records: Sequence[ScalingEvaluationRecord],
+    ) -> str:
+        """Render the 14.2M and 85.0M/123.6M follow-up local-window scaling control table.
+
+        Args:
+            records: Validated ScalingEvaluationRecord entries for follow-up controls.
+
+        Returns:
+            Formatted multi-line local-window scaling controls table string.
+        """
+        lines = [
+            "",
+            "=== Follow-Up Local-Window & Scaling Controls (14.2M & 85.0M / 123.6M) ===",
+            *cls._format_scaling_rows(records),
         ]
         return "\n".join(lines)
 
     @classmethod
-    def run(cls, archive_path: Path) -> str:
-        """Load archive, verify all analytical invariants, and render the full report.
+    def run(
+        cls,
+        archive_path: Path,
+        followup_archive_path: Path | None = None,
+    ) -> str:
+        """Load archives, verify all analytical invariants, and render the full report.
 
         Args:
             archive_path: Filesystem path to ``schr_master_summary_whitepaper_a100.json``.
+            followup_archive_path: Optional path to ``schr_followup_master_summary_a100.json``;
+                auto-detected next to ``archive_path`` when omitted.
 
         Returns:
             Complete formatted verification and table report.
@@ -337,11 +618,36 @@ class BenchmarkTableReporter:
         cls.verify_scaling_params(scaling_records)
         cls.verify_flops_table(flops_table)
 
-        sections = (
+        sections: list[str] = [
             cls.format_main_track_table(summary_records),
             cls.format_scaling_table(scaling_records),
             cls.format_calibrator_summary(ablation_count),
-        )
+        ]
+
+        resolved_followup = followup_archive_path
+        if resolved_followup is None:
+            sibling = archive_path.parent / "schr_followup_master_summary_a100.json"
+            if sibling.exists():
+                resolved_followup = sibling
+
+        if resolved_followup is not None:
+            followup_systems = BenchmarkArchiveReader.load_followup_systems_records(
+                resolved_followup
+            )
+            followup_scaling = BenchmarkArchiveReader.load_followup_scaling_controls(
+                resolved_followup
+            )
+            followup_pricing = BenchmarkArchiveReader.load_followup_pricing_ablation(
+                resolved_followup
+            )
+            cls.verify_followup_controls(followup_scaling)
+            sections.extend(
+                [
+                    cls.format_followup_systems_table(followup_systems),
+                    cls.format_followup_pricing_table(followup_pricing),
+                    cls.format_followup_scaling_controls_table(followup_scaling),
+                ]
+            )
         return "\n".join(sections)
 
 
@@ -363,13 +669,22 @@ def main(argv: Sequence[str] | None = None) -> int:
         default=None,
         help="Path to schr_master_summary_whitepaper_a100.json.",
     )
+    parser.add_argument(
+        "--followup-archive",
+        type=Path,
+        default=None,
+        help="Optional path to schr_followup_master_summary_a100.json.",
+    )
     parsed = parser.parse_args(list(argv) if argv is not None else None)
     archive_path = (
         parsed.archive
         if parsed.archive is not None
         else BenchmarkTableReporter.resolve_default_archive_path()
     )
-    report = BenchmarkTableReporter.run(archive_path)
+    followup_path = parsed.followup_archive
+    if followup_path is None and parsed.archive is None:
+        followup_path = BenchmarkTableReporter.resolve_default_followup_archive_path()
+    report = BenchmarkTableReporter.run(archive_path, followup_archive_path=followup_path)
     print(report)
     return 0
 

@@ -42,6 +42,7 @@ superseded/
 *.bak
 *.orig
 Untitled*.ipynb
+[a]tg_*.ipynb
 
 # Superseded pilot runs & partial single-seed checkpoint (replaced by 3-seed master summary)
 results/*fast_pilot*

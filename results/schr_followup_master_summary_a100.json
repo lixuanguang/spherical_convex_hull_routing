@@ -1,0 +1,280 @@
+{
+  "schema_name": "schr_followup_summary",
+  "preset": "whitepaper_a100",
+  "results_dir": "results",
+  "vulnerability_1_systems_compiled": {
+    "512": {
+      "rope_mhsa": {
+        "eager_tok_per_sec": 142896.05277650815,
+        "compiled_tok_per_sec": 236423.76364512317,
+        "compiled_ms_per_step": 34.649647200001255,
+        "compiled_peak_vram_gb": 6.926330089569092,
+        "compiled_speedup": 1.654515706006897,
+        "rel_vs_compiled_rope_pct": 100.0
+      },
+      "hybrid_dilated_1to3": {
+        "eager_tok_per_sec": 103274.25074212924,
+        "compiled_tok_per_sec": 199561.50208880313,
+        "compiled_ms_per_step": 41.050001700000394,
+        "compiled_peak_vram_gb": 7.729051113128662,
+        "compiled_speedup": 1.9323451940319418,
+        "rel_vs_compiled_rope_pct": 84.40839406835133
+      },
+      "hybrid_schr_cp_1to3": {
+        "eager_tok_per_sec": 102404.3987809465,
+        "compiled_tok_per_sec": 193968.63893640655,
+        "compiled_ms_per_step": 42.233631400000604,
+        "compiled_peak_vram_gb": 7.735591411590576,
+        "compiled_speedup": 1.8941436231789743,
+        "rel_vs_compiled_rope_pct": 82.04278450941057
+      },
+      "hybrid_schr_simplicial_1to3": {
+        "eager_tok_per_sec": 67508.26787156046,
+        "compiled_tok_per_sec": 164562.83534260065,
+        "compiled_ms_per_step": 49.780377100000806,
+        "compiled_peak_vram_gb": 8.605203628540039,
+        "compiled_speedup": 2.437669348229965,
+        "rel_vs_compiled_rope_pct": 69.60503157779553
+      },
+      "pure_schr_simplicial": {
+        "eager_tok_per_sec": 25488.6942018813,
+        "compiled_tok_per_sec": 88422.71638388778,
+        "compiled_ms_per_step": 92.6458757999967,
+        "compiled_peak_vram_gb": 13.449903011322021,
+        "compiled_speedup": 3.4690955795358622,
+        "rel_vs_compiled_rope_pct": 37.40009676718118
+      }
+    },
+    "1024": {
+      "rope_mhsa": {
+        "eager_tok_per_sec": 141923.98154118803,
+        "compiled_tok_per_sec": 225118.94562906527,
+        "compiled_ms_per_step": 36.38965159999543,
+        "compiled_peak_vram_gb": 6.924590587615967,
+        "compiled_speedup": 1.5861938425376905,
+        "rel_vs_compiled_rope_pct": 100.0
+      },
+      "hybrid_dilated_1to3": {
+        "eager_tok_per_sec": 102005.91709777745,
+        "compiled_tok_per_sec": 194984.47193364982,
+        "compiled_ms_per_step": 42.01360199999726,
+        "compiled_peak_vram_gb": 7.730042934417725,
+        "compiled_speedup": 1.9115015822733898,
+        "rel_vs_compiled_rope_pct": 86.61397706389899
+      },
+      "hybrid_schr_cp_1to3": {
+        "eager_tok_per_sec": 101175.78788996584,
+        "compiled_tok_per_sec": 189461.37871538312,
+        "compiled_ms_per_step": 43.238363700004356,
+        "compiled_peak_vram_gb": 7.734736919403076,
+        "compiled_speedup": 1.872596029807375,
+        "rel_vs_compiled_rope_pct": 84.1605659559031
+      },
+      "hybrid_schr_simplicial_1to3": {
+        "eager_tok_per_sec": 63980.429286403785,
+        "compiled_tok_per_sec": 160818.8812627222,
+        "compiled_ms_per_step": 50.93929229999503,
+        "compiled_peak_vram_gb": 8.602273941040039,
+        "compiled_speedup": 2.5135636483904795,
+        "rel_vs_compiled_rope_pct": 71.43729321107782
+      },
+      "pure_schr_simplicial": {
+        "eager_tok_per_sec": 25644.17995350004,
+        "compiled_tok_per_sec": 88260.5303208357,
+        "compiled_ms_per_step": 92.81612029999451,
+        "compiled_peak_vram_gb": 13.449903011322021,
+        "compiled_speedup": 3.4417372862332254,
+        "rel_vs_compiled_rope_pct": 39.20617612800347
+      }
+    },
+    "2048": {
+      "rope_mhsa": {
+        "eager_tok_per_sec": 135767.8666340026,
+        "compiled_tok_per_sec": 203736.33892445284,
+        "compiled_ms_per_step": 40.2088309000078,
+        "compiled_peak_vram_gb": 6.924590587615967,
+        "compiled_speedup": 1.500622672916242,
+        "rel_vs_compiled_rope_pct": 100.0
+      },
+      "hybrid_dilated_1to3": {
+        "eager_tok_per_sec": 99915.14798752096,
+        "compiled_tok_per_sec": 185965.16791589465,
+        "compiled_ms_per_step": 44.05126020000125,
+        "compiled_peak_vram_gb": 7.730042934417725,
+        "compiled_speedup": 1.8612309710948036,
+        "rel_vs_compiled_rope_pct": 91.27736804225785
+      },
+      "hybrid_schr_cp_1to3": {
+        "eager_tok_per_sec": 98751.70313085389,
+        "compiled_tok_per_sec": 181048.43144333636,
+        "compiled_ms_per_step": 45.24756129999332,
+        "compiled_peak_vram_gb": 7.734736919403076,
+        "compiled_speedup": 1.833370217457746,
+        "rel_vs_compiled_rope_pct": 88.86408404073201
+      },
+      "hybrid_schr_simplicial_1to3": {
+        "eager_tok_per_sec": 63827.47085571055,
+        "compiled_tok_per_sec": 154424.1411802615,
+        "compiled_ms_per_step": 53.04870040000651,
+        "compiled_peak_vram_gb": 8.602273941040039,
+        "compiled_speedup": 2.419399344983531,
+        "rel_vs_compiled_rope_pct": 75.79607152827228
+      },
+      "pure_schr_simplicial": {
+        "eager_tok_per_sec": 25495.38465271018,
+        "compiled_tok_per_sec": 87654.36344549277,
+        "compiled_ms_per_step": 93.45798290000857,
+        "compiled_peak_vram_gb": 13.449903011322021,
+        "compiled_speedup": 3.438048283620425,
+        "rel_vs_compiled_rope_pct": 43.02343112094291
+      }
+    }
+  },
+  "vulnerability_2_scaling_controls": {
+    "small_14M": {
+      "rope_mhsa": {
+        "non_emb_params": 14162304,
+        "final_nll": 4.769944787025452,
+        "final_ppl": 117.91273146829901,
+        "wikitext_ppl": 551.6484413935264,
+        "cloze_acc": 0.19406171162429653,
+        "extrap_second_half_nll": 5.049682855606079
+      },
+      "hybrid_dilated_1to3": {
+        "non_emb_params": 14167716,
+        "final_nll": 4.766836106777191,
+        "final_ppl": 117.54674764703888,
+        "wikitext_ppl": 555.0172559204312,
+        "cloze_acc": 0.2910925674364448,
+        "extrap_second_half_nll": 4.900742173194885
+      },
+      "hybrid_sliding_window_rope_1to3": {
+        "non_emb_params": 14162304,
+        "final_nll": 4.738289177417755,
+        "final_ppl": 114.2385924378086,
+        "wikitext_ppl": 526.7363594672333,
+        "cloze_acc": 0.21346788278672618,
+        "extrap_second_half_nll": 4.79840624332428
+      },
+      "hybrid_schr_cp_1to3": {
+        "non_emb_params": 14167716,
+        "final_nll": 4.754207730293274,
+        "final_ppl": 116.07165666880475,
+        "wikitext_ppl": 548.4787818496072,
+        "cloze_acc": 0.2910925674364448,
+        "extrap_second_half_nll": 5.004420101642609
+      },
+      "hybrid_schr_simplicial_1to3": {
+        "non_emb_params": 14170890,
+        "final_nll": 4.726665377616882,
+        "final_ppl": 112.91839363765746,
+        "wikitext_ppl": 492.9032387413987,
+        "cloze_acc": 0.34931108092373375,
+        "extrap_second_half_nll": 4.725510537624359
+      }
+    },
+    "large_85M_gpt2small": {
+      "rope_mhsa": {
+        "non_emb_params": 84953856,
+        "final_nll": 3.865328311920166,
+        "final_ppl": 47.71893655687793,
+        "wikitext_ppl": 150.4151325178843,
+        "cloze_acc": 6.869784591500097,
+        "extrap_second_half_nll": 4.315829157829285
+      },
+      "hybrid_dilated_1to3": {
+        "non_emb_params": 84970038,
+        "final_nll": 3.85887411236763,
+        "final_ppl": 47.4119407895786,
+        "wikitext_ppl": 148.35410443464903,
+        "cloze_acc": 8.558121482631478,
+        "extrap_second_half_nll": 4.442032337188721
+      },
+      "hybrid_sliding_window_rope_1to3": {
+        "non_emb_params": 84953856,
+        "final_nll": 3.8604474663734436,
+        "final_ppl": 47.48659527010604,
+        "wikitext_ppl": 150.42105972275417,
+        "cloze_acc": 6.928003104987386,
+        "extrap_second_half_nll": 3.9755062758922577
+      },
+      "hybrid_schr_cp_1to3": {
+        "non_emb_params": 84970038,
+        "final_nll": 3.913063883781433,
+        "final_ppl": 50.05207101275809,
+        "wikitext_ppl": 160.608072303357,
+        "cloze_acc": 5.938288375703474,
+        "extrap_second_half_nll": 4.671163976192474
+      },
+      "hybrid_schr_simplicial_1to3": {
+        "non_emb_params": 84979407,
+        "final_nll": 3.8623594641685486,
+        "final_ppl": 47.57747639012362,
+        "wikitext_ppl": 148.57161582663178,
+        "cloze_acc": 7.975936347758587,
+        "extrap_second_half_nll": 3.9633401334285736
+      }
+    }
+  },
+  "vulnerability_3_pricing_ablation": {
+    "summary": {
+      "hull_nll_mean": 4.129898508389791,
+      "hull_nll_sd": 0.004373102214035266,
+      "pairwise_nll_mean": 4.13198905189832,
+      "pairwise_nll_sd": 0.0022222665124259603,
+      "pairwise_minus_hull_dnll": 0.002090543508529663,
+      "pairwise_minus_hull_sd": 0.003152974407232939,
+      "pairwise_minus_hull_t": 1.1484164171774598,
+      "pairwise_minus_hull_p": 0.3696163966156629
+    },
+    "microbench": {
+      "hull": {
+        "eager": {
+          "batch_size": 16,
+          "seq_len": 512,
+          "tokens_per_step": 8192,
+          "compiled": false,
+          "tok_per_sec": 66494.83687599777,
+          "ms_per_step": 123.19753510000737,
+          "peak_vram_gb": 11.052778720855713
+        },
+        "compiled": {
+          "batch_size": 16,
+          "seq_len": 512,
+          "tokens_per_step": 8192,
+          "compiled": true,
+          "tok_per_sec": 162372.7227874937,
+          "ms_per_step": 50.4518237999946,
+          "peak_vram_gb": 8.606180191040039
+        }
+      },
+      "pairwise": {
+        "eager": {
+          "batch_size": 16,
+          "seq_len": 512,
+          "tokens_per_step": 8192,
+          "compiled": false,
+          "tok_per_sec": 67406.99603651871,
+          "ms_per_step": 121.5304119999928,
+          "peak_vram_gb": 10.9992036819458
+        },
+        "compiled": {
+          "batch_size": 16,
+          "seq_len": 512,
+          "tokens_per_step": 8192,
+          "compiled": true,
+          "tok_per_sec": 165334.4721821586,
+          "ms_per_step": 49.54804579999745,
+          "peak_vram_gb": 8.553627490997314
+        }
+      }
+    }
+  },
+  "vulnerability_4_multiseed_123M": {},
+  "main_track_files_found": {
+    "cell2": true,
+    "cell5": true,
+    "cell6": true,
+    "cell7": true
+  }
+}

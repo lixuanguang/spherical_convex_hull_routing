@@ -1,4 +1,4 @@
-"""Export the whitepaper's results figures with pdfLaTeX and Poppler."""
+"""Export the whitepaper's results figures with pdfLaTeX and Poppler or Ghostscript."""
 
 import re
 import shutil
@@ -11,6 +11,9 @@ FIGURES = {
     "master_38m": "schr_maintrack_master_figure_whitepaper_a100",
     "ablations": "schr_ablation_heatmaps_whitepaper_a100",
     "scaling_ood": "schr_maintrack_scaling_ood_whitepaper_a100",
+    "systems_crossover": "schr_followup_systems_crossover",
+    "space_complexity": "schr_space_complexity_architecture",
+    "invariance_comparison": "schr_invariance_comparison",
 }
 
 
@@ -49,11 +52,30 @@ def main() -> None:
             )
             if build.returncode:
                 raise RuntimeError(build.stdout[-2000:])
-            subprocess.run(
-                ["pdftoppm", "-singlefile", "-png", "-r", "300", f"{stem}.pdf", stem],
-                cwd=directory,
-                check=True,
-            )
+            if shutil.which("pdftoppm") is not None:
+                subprocess.run(
+                    ["pdftoppm", "-singlefile", "-png", "-r", "300", f"{stem}.pdf", stem],
+                    cwd=directory,
+                    check=True,
+                )
+            else:
+                subprocess.run(
+                    [
+                        "gs",
+                        "-q",
+                        "-dNOPAUSE",
+                        "-dBATCH",
+                        "-dSAFER",
+                        "-sDEVICE=png16m",
+                        "-r300",
+                        "-dTextAlphaBits=4",
+                        "-dGraphicsAlphaBits=4",
+                        f"-sOutputFile={stem}.png",
+                        f"{stem}.pdf",
+                    ],
+                    cwd=directory,
+                    check=True,
+                )
             for suffix in (".pdf", ".png"):
                 shutil.copyfile(path.with_suffix(suffix), results / (stem + suffix))
 
