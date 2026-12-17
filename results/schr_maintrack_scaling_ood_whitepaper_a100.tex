@@ -1,22 +1,24 @@
 \begin{table*}[t]
 \centering
 \small
-\caption{Multi-scale token-efficiency scaling law ($14.2\text{M} \to 85.0\text{M}$ non-embedding / $123.6\text{M}$ total parameters) and zero-shot out-of-distribution generalization.}
-\begin{tabular}{llcccccc}
+\setlength{\tabcolsep}{4pt}
+\caption{Scaling study (seed 42). Dashes indicate missing evaluations. Parameters exclude embeddings, with totals in parentheses. NLL and perplexity (PPL) use FineWeb-Edu. Wiki PPL uses WikiText-2, cloze accuracy uses LAMBADA, and $2\times$ NLL covers the second half of double-length sequences.}
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{@{}lrrrrrr@{}}
 \toprule
-Scale Tier & Architecture & Non-Emb (Total) & FineWeb NLL $\downarrow$ & FineWeb PPL $\downarrow$ & WikiText PPL $\downarrow$ & Cloze Acc (\%) $\uparrow$ & $2\times$-Ctx NLL $\downarrow$ \\
+Model & Params (M) & NLL & PPL & Wiki PPL & Cloze (\%) & $2\times$ NLL \\
 \midrule
-small\_14M & RoPE-MHSA (Pairwise Baseline) & 14.2M (33.5M) & 4.7699 & 117.91 & 551.65 & 0.19 & 5.0497 \\
-small\_14M & Hybrid SCHR-CP 1:3 (Convex-Hull Priced) & 14.2M (33.5M) & 4.7542 & 116.07 & 548.48 & 0.29 & 5.0044 \\
-small\_14M & Hybrid SCHR-Simplicial 1:3 (Role-Rotated Spacetime) & 14.2M (33.5M) & 4.7267 & 112.92 & 492.90 & 0.35 & 4.7255 \\
+RoPE-MHSA & 14.2 (33.5) & 4.7699 & 117.91 & 551.65 & 0.19 & 5.0497 \\
+SCHR-CP 1:3 & 14.2 (33.5) & 4.7542 & 116.07 & 548.48 & 0.29 & 5.0044 \\
+Simplicial 1:3 & 14.2 (33.5) & 4.7267 & 112.92 & 492.90 & 0.35 & 4.7255 \\
 \midrule
-medium\_38M & RoPE-MHSA (Pairwise Baseline) & 38.0M (63.7M) & 4.1590 & 64.01 & --- & --- & --- \\
-medium\_38M & Hybrid SCHR-CP 1:3 (Convex-Hull Priced) & 38.1M (63.8M) & 4.1363 & 62.57 & --- & --- & --- \\
-medium\_38M & Hybrid SCHR-Simplicial 1:3 (Role-Rotated Spacetime) & 38.1M (63.8M) & 4.1276 & 62.03 & --- & --- & --- \\
+RoPE-MHSA & 38.0 (63.7) & 4.1590 & 64.01 & --- & --- & --- \\
+SCHR-CP 1:3 & 38.1 (63.8) & 4.1363 & 62.57 & --- & --- & --- \\
+Simplicial 1:3 & 38.1 (63.8) & 4.1276 & 62.03 & --- & --- & --- \\
 \midrule
-large\_85M\_gpt2small & RoPE-MHSA (Pairwise Baseline) & 85.0M (123.6M) & 3.8653 & 47.72 & 150.42 & 6.87 & 4.3158 \\
-large\_85M\_gpt2small & Hybrid SCHR-CP 1:3 (Convex-Hull Priced) & 85.0M (123.6M) & 3.9131 & 50.05 & 160.61 & 5.94 & 4.6712 \\
-large\_85M\_gpt2small & Hybrid SCHR-Simplicial 1:3 (Role-Rotated Spacetime) & 85.0M (123.6M) & 3.8624 & 47.58 & 148.57 & 7.98 & 3.9633 \\
+RoPE-MHSA & 85.0 (123.6) & 3.8653 & 47.72 & 150.42 & 6.87 & 4.3158 \\
+SCHR-CP 1:3 & 85.0 (123.6) & 3.9131 & 50.05 & 160.61 & 5.94 & 4.6712 \\
+Simplicial 1:3 & 85.0 (123.6) & 3.8624 & 47.58 & 148.57 & 7.98 & 3.9633 \\
 \bottomrule
-\end{tabular}
+\end{tabular}}
 \end{table*}

@@ -6,7 +6,15 @@
 
 **Spherical Convex-Hull Routing (SCHR)** lets a token combine several earlier tokens in one operation. The router selects a few candidate groups from a causal window and uses each group’s geometric spread to adjust its weight.
 
-The strongest language model in the three-seed study used **one SCHR-Simplicial layer for every three attention layers**. At roughly 38M non-embedding parameters, it reached 4.1299 validation nats per token. A fixed-stride hybrid was close at 4.1314. Attention alone reached 4.1630, while replacing all attention layers with SCHR-Simplicial gave 4.5373. Follow-up A100 experiments evaluate exact pairwise pricing at 38M, local-window controls at 33.5M and 123.6M parameters, and compiled training throughput against compiled attention up to 2,048 tokens.
+**What changed when routing replaced every fourth attention layer?** At 38M non-embedding parameters, the SCHR-Simplicial hybrid had the lowest mean validation loss across three seeds. The fixed-stride hybrid came close and trained faster in a separate A100 benchmark.
+
+| Model | Validation loss ↓ (nats/token) | Compiled training ↑ (tokens/s at length 512) |
+| --- | ---: | ---: |
+| SCHR-Simplicial hybrid | **4.1299** | 164,563 |
+| Fixed-stride hybrid | 4.1314 | 199,562 |
+| Global attention (RoPE-MHSA) | 4.1630 | **236,424** |
+
+[Global attention stayed fastest](#training-speed-and-memory) through 2,048 tokens. In a [single-seed test at 123.6M total parameters](#transfer-and-longer-sequences), sliding-window attention reproduced about 96.5% of the SCHR hybrid’s loss reduction at twice the training length.
 
 [Quickstart](#quickstart) · [In Plain English](#in-plain-english) · [Results](#results) · [Theory](#theory) · [Citation](#citation) · [Licensing](#licensing)
 
@@ -84,7 +92,7 @@ model = IsoParameterModelFactory.build(
 
 Consider a query token and three earlier tokens. The model can use each neighbor alone, combine any two, or combine all three. Finding useful groups and combining their values are separate problems.
 
-1. **Select neighbors.** Map tokens to points on a sphere. In each sweep, SCHR-Simplicial learns a rotation for each role and accounts for time lag when ranking candidates. The main experiment uses four sweeps and a 128-token window.
+1. **Select neighbors.** Map tokens to points on a sphere. SCHR-Simplicial learns a rotation for each role. Each sweep also penalizes older candidates. The lag penalty runs inside `torch.no_grad()`, so its coefficient receives no training gradient. The main experiment uses four sweeps and a 128-token window.
 2. **Measure spread.** Project the selected points and query onto a line and measure the distance between the two extremes. Average over directions and normalize so that two points give their Euclidean distance. The implementation estimates this mean width with 64 directions. A wider group incurs a larger penalty at a positive price.
 3. **Combine values.** SCHR-CP multiplies all three neighbor values elementwise. If one channel is zero in any neighbor, that product vanishes. SCHR-Simplicial encodes relative lags and also keeps contributions from the other subsets. For three gated channel values, $(1+x)(1+y)(1+z)-1$ gives three single terms, three pair products and one triple product.
 
@@ -123,22 +131,29 @@ The hybrid SCHR-Simplicial comparison with RoPE-MHSA gave *p* = 0.026 in a two-s
 
 </details>
 
-**Geometric pricing ablation (38M, 3 seeds).** On `Hybrid SCHR-Simplicial 1:3` (38,073,551 non-embedding parameters; seeds 42, 137 and 2026; 196.6M FineWeb-Edu tokens per seed), replacing the $Q=64$ spherical quadrature convex-hull mean width $\overline{W}(S)$ with exact mean pairwise Euclidean distance $\bar{d}(S)$ across all $\binom{4}{2}=6$ pairs (zero projections) gave statistically indistinguishable validation NLL at $k=4$ (`+0.0021 ± 0.0032` nats, $t = 1.15$, two-sided *p* = 0.370) and ran 1.8% faster compiled. The three hull runs reused the eager main-track checkpoints, whereas the pairwise runs trained with `torch.compile` on the same seed batch orders; compiled throughput and peak VRAM below come from the matched A100-40GB microbenchmark (`results/schr_followup_pricing_ablation_a100.json`).
+### Does the choice of geometric penalty matter?
 
-| Pricing mode | Non-Emb Params | Val NLL ↓ | Paired ΔNLL vs. Hull | Val PPL ↓ | Hull $\overline{W}(S)$ | Pair / width | Compiled tok/s (VRAM) |
-| :--- | ---: | :---: | :---: | :---: | :---: | :---: | :---: |
-| Convex-hull width $\overline{W}(S)$ ($Q=64$) | 38,073,551 | 4.1299 ± 0.0044 | Reference | 62.17 ± 0.27 | 3.453 | 3.25× | 162,373 (8.61 GB) |
-| Exact mean pairwise $\bar{d}(S)$ (6 pairs) | 38,073,551 | 4.1320 ± 0.0022 | +0.0021 (*p*=0.370) | 62.30 ± 0.14 | 3.491 | 3.38× | 165,334 (8.55 GB) |
+At four points, the router can average six Euclidean distances exactly or estimate hull width using 64 projections. In the [pricing experiment](results/schr_followup_pricing_ablation_a100.json), the SCHR-Simplicial hybrid used 38,073,551 non-embedding parameters and the same three seeds and batch orders as the main study.
+
+| Penalty | Validation NLL ↓ | Validation PPL ↓ | Compiled tokens/s ↑ | Peak VRAM |
+| --- | ---: | ---: | ---: | ---: |
+| Hull width | 4.1299 ± 0.0044 | 62.17 ± 0.27 | 162,373 | 8.61 GiB |
+| Mean pairwise distance | 4.1320 ± 0.0022 | 62.30 ± 0.14 | 165,334 | 8.55 GiB |
+
+The paired difference (pairwise minus hull) was +0.0021 ± 0.0032 nats (*t* = 1.15, two-sided *p* = 0.370). Three seeds leave the small difference unresolved. Both penalties used τ = 0.15, but hull width and mean distance have different scales, so the comparison changes both the geometric measure and the penalty strength. The pairwise runs used `torch.compile`. The archive does not record whether the original training runs for the reused hull checkpoints used compilation.
+
+A separate A100-40GB timing run compiled **both** variants at length 512. Pairwise pricing processed 1.8% more tokens per second in that run.
 
 ### Transfer and longer sequences
 
-The [scaling study](results/schr_maintrack_scaling_ood_whitepaper_a100.pdf) and its [follow-up local-window controls](results/schr_followup_scaling_controls_a100.json) used only seed 42 (multi-seed variance at 123.6M was not run). Routing stayed at four sweeps in four dimensions as attention heads increased from six to twelve. Alongside `RoPE-MHSA` and `Hybrid SCHR-CP 1:3`, the controls test `Hybrid Dilated 1:3` ($\tau=0$, fixed strides) and `Hybrid Sliding-Window RoPE 1:3` ($W=128$, strictly causal pairwise sliding-window attention in every fourth layer; 14,162,304 and 84,953,856 non-embedding parameters, matching `RoPE-MHSA`).
+The [scaling study](results/schr_maintrack_scaling_ood_whitepaper_a100.pdf) and [local controls](results/schr_followup_scaling_controls_a100.json) used **seed 42 only**. The archive records compiled training for both local controls at both sizes. It omits the compilation setting for the original scaling runs. Each hybrid replaces every fourth global attention layer. Dilated uses fixed strides without a geometric penalty. SW-RoPE uses causal attention in a 128-token window. The router kept four sweeps in four dimensions as attention heads grew from six to twelve.
 
-- **At 33.5M total (14.2M non-embedding, 98.3M FineWeb-Edu tokens):** `Hybrid SCHR-Simplicial 1:3` led every baseline and local control on FineWeb-Edu NLL (4.7267 vs 4.7383 SW-RoPE, 4.7542 SCHR-CP, 4.7668 Dilated, 4.7699 RoPE-MHSA), WikiText-2 PPL (492.90 vs 526.74 SW-RoPE), LAMBADA (0.35%, target-word PPL 7,065.45), and $2\times$-context second-half NLL (4.7255 vs 4.7984 SW-RoPE).
-- **At 123.6M total (85.0M non-embedding, 262.1M FineWeb-Edu tokens):** Local controls slightly led FineWeb-Edu in-distribution PPL (47.41 / 3.8589 NLL for `Hybrid Dilated 1:3`; 47.49 / 3.8604 for `Hybrid SW-RoPE 1:3`; 47.58 / 3.8624 for `Hybrid SCHR-Simplicial 1:3`; 47.72 / 3.8653 for `RoPE-MHSA`), a 0.0064-nat spread comparable to three-seed noise at 38M. The controls separated the two generalization effects:
-  - `Hybrid Sliding-Window RoPE 1:3` ($W=128$) reached 3.9755 second-half NLL (53.28 PPL) on 1,024-token sequences, nearly matching 3.9633 (52.63 PPL) for `Hybrid SCHR-Simplicial 1:3` (vs 4.3158 / 74.88 PPL for global `RoPE-MHSA` and 4.4420 / 84.95 PPL for `Hybrid Dilated 1:3`). Bounded-window relative-lag equivariance in every fourth layer therefore accounts for most (~96.5%) of the $2\times$-length gain, without helping WikiText-2 (150.42 PPL) or LAMBADA (357/5,153 = 6.93%, target-word PPL 799.15).
-  - `Hybrid Dilated 1:3` reached 148.35 WikiText-2 PPL and 441/5,153 (8.56%, target-word PPL 686.23) on LAMBADA, but degraded on $2\times$-context extrapolation (4.4420 NLL).
-  - `Hybrid SCHR-Simplicial 1:3` was the only 123.6M variant that combined OOD and LAMBADA gains (148.57 WikiText-2 PPL; 411/5,153 = 7.98%, target-word PPL 721.13) with $2\times$-context stability (3.9633 NLL).
+**33.5M total parameters** (14.2M non-embedding, 98.3M training tokens). The SCHR-Simplicial hybrid led on all four evaluations, including FineWeb-Edu loss (4.7267 vs 4.7383 for SW-RoPE). Even the best LAMBADA accuracy was just 0.35%.
+
+**123.6M total parameters** (85.0M non-embedding, 262.1M training tokens). The four models below spanned only 0.0064 nats on FineWeb-Edu. Without repeat runs at this size, the ordering could change with the seed.
+
+- **Longer sequences.** After training at length 512, the models scored positions 512–1023 of 1,024-token sequences. SW-RoPE recovered 96.5% of the SCHR hybrid’s loss reduction relative to global attention, calculated as (4.3158 − 3.9755) / (4.3158 − 3.9633).
+- **Transfer.** Dilated led on WikiText-2 and LAMBADA but had the highest long-context loss. The SCHR hybrid improved on global attention in all three tests.
 
 | Evaluation (123.6M, seed 42) | Hybrid SCHR-Simplicial 1:3 | Hybrid SW-RoPE 1:3 ($W=128$) | Hybrid Dilated 1:3 ($\tau=0$) | RoPE-MHSA |
 | --- | ---: | ---: | ---: | ---: |
@@ -173,32 +188,46 @@ Between `Hybrid SCHR-Simplicial 1:3` and `RoPE-MHSA`, the longer-context NLL dif
 
 ### Retrieval and reasoning
 
-**Main comparison (Table 1).** On scattered three-bit XOR, pure SCHR-CP reached 68.3%, pure SCHR-Simplicial 61.0% and RoPE-MHSA 56.6%.
+**Main comparison (Table 2).** On scattered three-bit XOR, pure SCHR-CP reached 68.3%, pure SCHR-Simplicial 61.0% and RoPE-MHSA 56.6%.
 
-**Separate two-layer experiments (Table 2).** In the fixed three-bit XOR sweep at $k=4$ and $m=4$, pure SCHR-CP reached 62.03% and pure SCHR-Simplicial 59.08%. On two-key associative recall (MQAR), RoPE-MHSA reached 100%, hybrid SCHR-Simplicial 25.6% and pure SCHR-Simplicial 23.4%. All models were near chance on modular Match3 (49.8–50.9%).
+**Separate two-layer experiments (Table 3).** In the fixed three-bit XOR sweep at $k=4$ and $m=4$, pure SCHR-CP reached 62.03% and pure SCHR-Simplicial 59.08%. On two-key associative recall (MQAR), RoPE-MHSA reached 100%, hybrid SCHR-Simplicial 25.6% and pure SCHR-Simplicial 23.4%. All models were near chance on modular Match3 (49.8–50.9%).
 
 ### Training speed and memory
 
-The initial A100-80GB measurement (batch size 16, sequence length 512, 12 layers, hidden size 512, bfloat16) compared `torch.compile` hybrids using direct gathers (181,480 tok/s for `Hybrid SCHR-Simplicial` at 8.70 GB and 213,312 tok/s for `Hybrid SCHR-CP` at 7.83 GB) against *uncompiled* Flash `RoPE-MHSA` (157,420 tok/s, 7.68 GB). Direct gathering reads selected neighbors without materializing the full sliding-window tensor, with zero maximum forward difference and a maximum backward difference of $1.86\times10^{-9}$.
+**Global attention was fastest at every measured length.** In the [compiled sweep](results/schr_followup_systems_crossover.pdf), the SCHR-Simplicial hybrid rose from 69.6% to 75.8% of global attention throughput as sequences grew longer. Both models processed fewer tokens per second at longer lengths.
 
-In the follow-up apples-to-apples [compiled systems scaling](results/schr_followup_systems_crossover.pdf) sweep on an A100-SXM4-40GB (`bfloat16` forward+backward, constant 8,192 tokens/step across $N \in \{512, 1024, 2048\}$ with $B \in \{16, 8, 4\}$, `results/schr_followup_systems_compiled_a100.json`), compiling `RoPE-MHSA` also fused its surrounding projections, norms, and rotary operations (142,896 → 236,424 tok/s, 1.65× speedup, 6.93 GB at $N=512$). Under `torch.compile` on both sides, `RoPE-MHSA` remained fastest through $N=2048$ (236,424 → 225,119 → 203,736 tok/s), while relative compiled throughput climbed monotonically with sequence length:
+The [A100-SXM4-40GB measurements](results/schr_followup_systems_compiled_a100.json) cover forward and backward passes with 12 layers, width 512 and 8,192 tokens per step. Each length column reports tokens/s and the share of compiled RoPE-MHSA throughput at that length. The earlier A100-80GB run compared compiled hybrids with uncompiled attention, so it cannot establish a speed advantage.
 
 | Architecture | Compiled $N=512$ ($B=16$) | Compiled $N=1024$ ($B=8$) | Compiled $N=2048$ ($B=4$) | Compile speedup | Peak VRAM (eager → compiled) |
 | :--- | ---: | ---: | ---: | ---: | ---: |
-| `RoPE-MHSA` | 236,424 (100.0%) | 225,119 (100.0%) | 203,736 (100.0%) | 1.50–1.65× | 7.68 → 6.92–6.93 GB |
-| `Hybrid Dilated 1:3` | 199,562 (84.4%) | 194,984 (86.6%) | 185,965 (91.3%) | 1.86–1.93× | 9.08 → 7.73 GB |
-| `Hybrid SCHR-CP 1:3` | 193,969 (82.0%) | 189,461 (84.2%) | 181,048 (88.9%) | 1.83–1.89× | 9.08 → 7.73–7.74 GB |
-| `Hybrid SCHR-Simplicial 1:3` | 164,563 (69.6%) | 160,819 (71.4%) | 154,424 (75.8%) | 2.42–2.51× | 11.05 → 8.60–8.61 GB |
-| `Pure SCHR-Simplicial` | 88,423 (37.4%) | 88,261 (39.2%) | 87,654 (43.0%) | 3.44–3.47× | 21.22 → 13.45 GB |
+| `RoPE-MHSA` | 236,424 (100.0%) | 225,119 (100.0%) | 203,736 (100.0%) | 1.50–1.65× | 7.68 → 6.92–6.93 GiB |
+| `Hybrid Dilated 1:3` | 199,562 (84.4%) | 194,984 (86.6%) | 185,965 (91.3%) | 1.86–1.93× | 9.08 → 7.73 GiB |
+| `Hybrid SCHR-CP 1:3` | 193,969 (82.0%) | 189,461 (84.2%) | 181,048 (88.9%) | 1.83–1.89× | 9.08 → 7.73–7.74 GiB |
+| `Hybrid SCHR-Simplicial 1:3` | 164,563 (69.6%) | 160,819 (71.4%) | 154,424 (75.8%) | 2.42–2.51× | 11.05 → 8.60–8.61 GiB |
+| `Pure SCHR-Simplicial` | 88,423 (37.4%) | 88,261 (39.2%) | 87,654 (43.0%) | 3.44–3.47× | 21.22 → 13.45 GiB |
 
-For `Pure SCHR-Simplicial`, `torch.compile` kept throughput nearly flat across $N=512\text{–}2048$ (88,423 → 87,654 tok/s, 3.44–3.47× compile speedup) and cut peak VRAM from 21.22 GB eager to 13.45 GB compiled. At 8,192 tokens, **analytical forward costs** were 175.96 MFLOPs/token for `RoPE-MHSA`, 149.53 for `Hybrid SCHR-Simplicial` and 70.24 for `Pure SCHR-Simplicial`; empirical throughput measurements above cover $N \le 2048$. For **analytical inference cache size** at sequence length 8,192 (12 layers, width 512, window 128, `bfloat16`; distinct from measured training VRAM, since causal autoregressive decoding with cached ring buffers was not separately timed), global `RoPE-MHSA` stores `K` and `V` for all 8,192 tokens (`192.00 MiB` per sequence), whereas an `SCHR` layer only buffers `(u_t, p_t)` across the 127 preceding tokens ($d + m = 516$ values per token), reducing analytical per-sequence inference cache to `144.37 MiB` (−24.8%) for `Hybrid SCHR-Simplicial 1:3` (`144.75 MiB` for `Hybrid Sliding-Window RoPE 1:3`) and a constant `1.50 MiB` (−99.2%, independent of $N \ge 127$) for `Pure SCHR-Simplicial`.
+At length 512, compiling RoPE-MHSA raised throughput from 142,896 to 236,424 tokens/s. For pure SCHR-Simplicial, compilation reduced peak training memory from 21.22 to 13.45 GiB, still nearly twice the compiled attention baseline.
+
+### Estimated decoding cache and forward work
+
+At **8,192 tokens**, the [memory model](results/schr_space_complexity_architecture.pdf) estimates the state retained per sequence for decoding. These estimates exclude weights and training activations. The study did not time cached decoding or measure training speed at this length.
+
+| Model | Decoding cache (MiB) | Forward MFLOPs/token |
+| --- | ---: | ---: |
+| Global RoPE-MHSA | 192.00 | 175.96 |
+| Hybrid SCHR-Simplicial 1:3 | 144.37 | 149.53 |
+| Pure SCHR-Simplicial | 1.50 | 70.24 |
+
+Each global layer keeps keys and values for the entire sequence. Each SCHR layer keeps 516 bfloat16 values per token for the previous 127 tokens. With 12 layers of width 512, the pure model’s cache stops growing once the window fills. The hybrid retains nine global layers, so its cache still grows with sequence length. The 144.75 MiB estimate for the SW-RoPE hybrid allocates 128 key/value slots per local layer, including the current token. Only 127 slots hold past tokens.
 
 <details>
 <summary>Full A100-40GB eager vs. compiled sweep and initial A100-80GB microbenchmark</summary>
 
-A100-SXM4-40GB (`bfloat16` forward+backward, 8,192 tokens/step, 12 layers, width 512):
+Direct gathering reads selected neighbors without materializing the full sliding-window tensor. Against explicit unfolding, the maximum forward difference was zero and the maximum backward difference was $1.86\times10^{-9}$.
 
-| $N$ ($B$) | Architecture | Eager tok/s | Compiled tok/s | Compiled ms/step | Peak VRAM (GB) | Compile speedup | Rel. vs. compiled RoPE |
+A100-SXM4-40GB (forward and backward passes, 8,192 tokens/step, 12 layers, width 512):
+
+| $N$ ($B$) | Architecture | Eager tok/s | Compiled tok/s | Compiled ms/step | Peak VRAM (GiB) | Compile speedup | Rel. vs. compiled RoPE |
 | :--- | :--- | ---: | ---: | ---: | ---: | ---: | ---: |
 | 512 (16) | `RoPE-MHSA` | 142,896 | 236,424 | 34.6 | 6.93 | 1.65× | 100.0% |
 | 512 (16) | `Hybrid Dilated 1:3` | 103,274 | 199,562 | 41.1 | 7.73 | 1.93× | 84.4% |
@@ -216,9 +245,9 @@ A100-SXM4-40GB (`bfloat16` forward+backward, 8,192 tokens/step, 12 layers, width
 | 2048 (4) | `Hybrid SCHR-Simplicial 1:3` | 63,827 | 154,424 | 53.0 | 8.60 | 2.42× | 75.8% |
 | 2048 (4) | `Pure SCHR-Simplicial` | 25,495 | 87,654 | 93.5 | 13.45 | 3.44× | 43.0% |
 
-Initial A100-80GB microbenchmark ($B=16$, $N=512$, `bfloat16`; Flash `RoPE-MHSA` uncompiled):
+Initial A100-80GB microbenchmark ($B=16$, $N=512$) used uncompiled Flash `RoPE-MHSA`.
 
-| Training configuration | Tokens/s | Peak allocated GB |
+| Training configuration | Tokens/s | Peak allocated GiB |
 | --- | ---: | ---: |
 | RoPE-MHSA, Flash SDPA (uncompiled) | 157,420 | 7.68 |
 | Hybrid SCHR-CP, eager unfold | 79,599 | 9.14 |
@@ -258,6 +287,8 @@ Let $C$ contain all context pairs inspected together within any of $A$ sweeps, e
 For $L=16$, $A=4$ and $k=4$, there are 120 possible pairs. Each sweep can inspect all three pairs among three neighbors. Under the uniformity condition, coverage is at most 12/120 = 10%, or 4/120 ≈ 3.3% if each sweep tests only one pair. Repeated pairs reduce coverage.
 
 Lag-only selection with independent randomness satisfies this condition. Equal endpoint marginals alone do not establish it. Other pairs may also solve the query, so designated-pair coverage cannot bound classification accuracy. Discrete neighbor indices block gradients through selection, but differentiable width penalties still provide a gradient path.
+
+**5. Workspace and rolling cache.** Direct gathers avoid materializing full value windows during training. For decoding, the [cache estimates](#estimated-decoding-cache-and-forward-work) exclude weights and temporary workspace. Per layer and sequence, a full SCHR window stores $(W-1)(d+m)$ scalars for values and coordinates. Global attention stores $2Nd$ scalars for keys and values over $N$ tokens.
 
 ## Citation
 

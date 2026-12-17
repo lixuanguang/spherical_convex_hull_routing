@@ -1,21 +1,23 @@
 \begin{table*}[t]
 \centering
 \small
-\caption{Unified iso-parameter main-track comparison across 3 random seeds ($196.6\text{M}$ FineWeb-Edu tokens/seed; sample SD $\text{ddof}=1$ and paired per-seed $\Delta\text{NLL}$ vs.\ RoPE-MHSA).}
-\begin{tabular}{lccccccc}
+\setlength{\tabcolsep}{4pt}
+\caption{Main comparison. Means and sample SD across 3 seeds with paired NLL differences against RoPE-MHSA. Ratio is summed pair distance divided by hull width.}
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{@{}lrrrrrrr@{}}
 \toprule
-Architecture & Non-Emb Params & Scattered XOR (\%) & Val NLL $\downarrow$ & Paired $\Delta$NLL ($p$-val) & Val PPL $\downarrow$ & Hull $\overline{W}(S) \downarrow$ & $\mathcal{C}_{\text{pair}}/\mathcal{C}_{\text{hull}}$ \\
+Model & Non-emb. & XOR (\%) & NLL & $\Delta$NLL ($p$) & PPL & $\overline W$ & Ratio \\
 \midrule
-RoPE-MHSA (Pairwise Baseline) & 37,958,144 & $56.6 \pm 3.9$ & $4.1630 \pm 0.0064$ & Baseline & $64.26 \pm 0.41$ & --- & --- \\
-Dilated Fixed-Window k-Way (All Layers, tau=0) & 38,099,672 & $49.9 \pm 0.9$ & $4.7351 \pm 0.0132$ & $+0.5722$ ($p=0.000$) & $113.89 \pm 1.50$ & $4.348$ & $3.31\times$ \\
+RoPE-MHSA & 37,958,144 & $56.6 \pm 3.9$ & $4.1630 \pm 0.0064$ & Baseline & $64.26 \pm 0.41$ & --- & --- \\
+Dilated (all) & 38,099,672 & $49.9 \pm 0.9$ & $4.7351 \pm 0.0132$ & $+0.5722$ ($p<0.001$) & $113.89 \pm 1.50$ & $4.348$ & $3.31\times$ \\
 \midrule
-Hybrid Dilated Fixed-Window 1:3 (tau=0) & 38,067,254 & $50.1 \pm 0.6$ & $4.1314 \pm 0.0070$ & $-0.0316$ ($p=0.016$) & $62.26 \pm 0.43$ & $4.182$ & $3.31\times$ \\
-Hybrid Unpriced Spherical 1:3 (tau=0) & 38,067,254 & $56.6 \pm 8.8$ & $4.1469 \pm 0.0153$ & $-0.0161$ ($p=0.265$) & $63.24 \pm 0.97$ & $1.553$ & $3.29\times$ \\
-Hybrid SCHR-CP 1:3 (Convex-Hull Priced) & 38,067,254 & $52.8 \pm 2.9$ & $4.1394 \pm 0.0063$ & $-0.0236$ ($p=0.067$) & $62.76 \pm 0.40$ & $1.437$ & $3.29\times$ \\
-Pure SCHR-CP (All Layers) & 38,099,672 & $68.3 \pm 2.4$ & $5.4663 \pm 0.0115$ & $+1.3033$ ($p=0.000$) & $236.60 \pm 2.73$ & $1.301$ & $3.29\times$ \\
+Dilated 1:3 & 38,067,254 & $50.1 \pm 0.6$ & $4.1314 \pm 0.0070$ & $-0.0316$ ($p=0.016$) & $62.26 \pm 0.43$ & $4.182$ & $3.31\times$ \\
+Unpriced 1:3 & 38,067,254 & $56.6 \pm 8.8$ & $4.1469 \pm 0.0153$ & $-0.0161$ ($p=0.265$) & $63.24 \pm 0.97$ & $1.553$ & $3.29\times$ \\
+SCHR-CP 1:3 & 38,067,254 & $52.8 \pm 2.9$ & $4.1394 \pm 0.0063$ & $-0.0236$ ($p=0.067$) & $62.76 \pm 0.40$ & $1.437$ & $3.29\times$ \\
+Pure SCHR-CP & 38,099,672 & $68.3 \pm 2.4$ & $5.4663 \pm 0.0115$ & $+1.3033$ ($p<0.001$) & $236.60 \pm 2.73$ & $1.301$ & $3.29\times$ \\
 \midrule
-Hybrid SCHR-Simplicial 1:3 (Role-Rotated Spacetime) & 38,073,551 & $56.8 \pm 3.8$ & $4.1299 \pm 0.0044$ & $-0.0331$ ($p=0.026$) & $62.17 \pm 0.27$ & $3.453$ & $3.25\times$ \\
-Pure SCHR-Simplicial (All Layers, Role-Rotated Spacetime) & 37,829,948 & $61.0 \pm 4.2$ & $4.5373 \pm 0.0063$ & $+0.3744$ ($p=0.000$) & $93.44 \pm 0.59$ & $2.259$ & $3.27\times$ \\
+Simplicial 1:3 & 38,073,551 & $56.8 \pm 3.8$ & $4.1299 \pm 0.0044$ & $-0.0331$ ($p=0.026$) & $62.17 \pm 0.27$ & $3.453$ & $3.25\times$ \\
+Pure Simplicial & 37,829,948 & $61.0 \pm 4.2$ & $4.5373 \pm 0.0063$ & $+0.3744$ ($p<0.001$) & $93.44 \pm 0.59$ & $2.259$ & $3.27\times$ \\
 \bottomrule
-\end{tabular}
+\end{tabular}}
 \end{table*}

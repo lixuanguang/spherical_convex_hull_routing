@@ -1,28 +1,33 @@
 \begin{table*}[t]
 \centering
 \small
-\caption{Apples-to-apples systems benchmark (Eager vs.\ \texttt{torch.compile}, \texttt{bfloat16} forward+backward) across sequence lengths $N \in \{512, 1024, 2048\}$ at constant tokens/step on NVIDIA A100-SXM4-40GB.}
-\begin{tabular}{llcccccc}
+\setlength{\tabcolsep}{4pt}
+\caption{Forward and backward throughput (tokens/s) on NVIDIA A100-SXM4-40GB without optimizer updates. Time and peak allocated memory refer to compiled runs. Speedup compares each model to its eager run. The last column compares compiled rates.}
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{@{}lrrrrrr@{}}
 \toprule
-$N$ ($B$) & Architecture & Eager (tok/s) & Compiled (tok/s) & Compiled ms/step & Peak VRAM (GB) & Compile Speedup & Rel.\ vs.\ Compiled RoPE \\
+Model & Eager & Compiled & ms/step & GiB & Speedup & vs.\ RoPE \\
 \midrule
-512 (16) & RoPE-MHSA (Global Pairwise Baseline) & 142,896 & 236,424 & 34.6 & 6.93 & 1.65$\times$ & 100.0\% (Ref) \\
-512 (16) & Hybrid Dilated Fixed-Window 1:3 ($\tau=0$) & 103,274 & 199,562 & 41.1 & 7.73 & 1.93$\times$ & 84.4\% \\
-512 (16) & Hybrid SCHR-CP 1:3 (Convex-Hull Priced) & 102,404 & 193,969 & 42.2 & 7.74 & 1.89$\times$ & 82.0\% \\
-512 (16) & Hybrid SCHR-Simplicial 1:3 (Role-Rotated) & 67,508 & 164,563 & 49.8 & 8.61 & 2.44$\times$ & 69.6\% \\
-512 (16) & Pure SCHR-Simplicial (All Layers, Role-Rotated) & 25,489 & 88,423 & 92.6 & 13.45 & 3.47$\times$ & 37.4\% \\
+\multicolumn{7}{@{}l}{\textbf{Length 512, batch 16}} \\
+RoPE-MHSA & 142,896 & 236,424 & 34.6 & 6.93 & 1.65$\times$ & 100.0\% (Ref) \\
+Dilated 1:3 & 103,274 & 199,562 & 41.1 & 7.73 & 1.93$\times$ & 84.4\% \\
+SCHR-CP 1:3 & 102,404 & 193,969 & 42.2 & 7.74 & 1.89$\times$ & 82.0\% \\
+Simplicial 1:3 & 67,508 & 164,563 & 49.8 & 8.61 & 2.44$\times$ & 69.6\% \\
+Pure Simplicial & 25,489 & 88,423 & 92.6 & 13.45 & 3.47$\times$ & 37.4\% \\
 \midrule
-1024 (8) & RoPE-MHSA (Global Pairwise Baseline) & 141,924 & 225,119 & 36.4 & 6.92 & 1.59$\times$ & 100.0\% (Ref) \\
-1024 (8) & Hybrid Dilated Fixed-Window 1:3 ($\tau=0$) & 102,006 & 194,984 & 42.0 & 7.73 & 1.91$\times$ & 86.6\% \\
-1024 (8) & Hybrid SCHR-CP 1:3 (Convex-Hull Priced) & 101,176 & 189,461 & 43.2 & 7.73 & 1.87$\times$ & 84.2\% \\
-1024 (8) & Hybrid SCHR-Simplicial 1:3 (Role-Rotated) & 63,980 & 160,819 & 50.9 & 8.60 & 2.51$\times$ & 71.4\% \\
-1024 (8) & Pure SCHR-Simplicial (All Layers, Role-Rotated) & 25,644 & 88,261 & 92.8 & 13.45 & 3.44$\times$ & 39.2\% \\
+\multicolumn{7}{@{}l}{\textbf{Length 1024, batch 8}} \\
+RoPE-MHSA & 141,924 & 225,119 & 36.4 & 6.92 & 1.59$\times$ & 100.0\% (Ref) \\
+Dilated 1:3 & 102,006 & 194,984 & 42.0 & 7.73 & 1.91$\times$ & 86.6\% \\
+SCHR-CP 1:3 & 101,176 & 189,461 & 43.2 & 7.73 & 1.87$\times$ & 84.2\% \\
+Simplicial 1:3 & 63,980 & 160,819 & 50.9 & 8.60 & 2.51$\times$ & 71.4\% \\
+Pure Simplicial & 25,644 & 88,261 & 92.8 & 13.45 & 3.44$\times$ & 39.2\% \\
 \midrule
-2048 (4) & RoPE-MHSA (Global Pairwise Baseline) & 135,768 & 203,736 & 40.2 & 6.92 & 1.50$\times$ & 100.0\% (Ref) \\
-2048 (4) & Hybrid Dilated Fixed-Window 1:3 ($\tau=0$) & 99,915 & 185,965 & 44.1 & 7.73 & 1.86$\times$ & 91.3\% \\
-2048 (4) & Hybrid SCHR-CP 1:3 (Convex-Hull Priced) & 98,752 & 181,048 & 45.2 & 7.73 & 1.83$\times$ & 88.9\% \\
-2048 (4) & Hybrid SCHR-Simplicial 1:3 (Role-Rotated) & 63,827 & 154,424 & 53.0 & 8.60 & 2.42$\times$ & 75.8\% \\
-2048 (4) & Pure SCHR-Simplicial (All Layers, Role-Rotated) & 25,495 & 87,654 & 93.5 & 13.45 & 3.44$\times$ & 43.0\% \\
+\multicolumn{7}{@{}l}{\textbf{Length 2048, batch 4}} \\
+RoPE-MHSA & 135,768 & 203,736 & 40.2 & 6.92 & 1.50$\times$ & 100.0\% (Ref) \\
+Dilated 1:3 & 99,915 & 185,965 & 44.1 & 7.73 & 1.86$\times$ & 91.3\% \\
+SCHR-CP 1:3 & 98,752 & 181,048 & 45.2 & 7.73 & 1.83$\times$ & 88.9\% \\
+Simplicial 1:3 & 63,827 & 154,424 & 53.0 & 8.60 & 2.42$\times$ & 75.8\% \\
+Pure Simplicial & 25,495 & 87,654 & 93.5 & 13.45 & 3.44$\times$ & 43.0\% \\
 \bottomrule
-\end{tabular}
+\end{tabular}}
 \end{table*}

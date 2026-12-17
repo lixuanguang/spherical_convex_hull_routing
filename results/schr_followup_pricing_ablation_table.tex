@@ -1,13 +1,15 @@
 \begin{table*}[t]
 \centering
 \small
-\caption{Geometric pricing ablation on Hybrid SCHR-Simplicial 1:3 (38M non-embedding, 3 seeds, $196.6\text{M}$ FineWeb-Edu tokens/seed): convex-hull mean width $\overline{W}(S)$ ($Q=64$) vs.\ exact mean pairwise distance $\bar{d}(S)$ (6 pairs, zero projections).}
-\begin{tabular}{lccccccc}
+\setlength{\tabcolsep}{4pt}
+\caption{Hybrid SCHR-Simplicial (1:3), 3 seeds and 38,073,551 non-embedding parameters. Paired NLL differences compare the mean of six distances with hull width at the same initial coefficient. Ratio is summed pair distance divided by width. Speed and peak allocated memory use a separate compiled benchmark.}
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{@{}lrrrrrrr@{}}
 \toprule
-Pricing Mode & Non-Emb Params & Val NLL $\downarrow$ & Paired $\Delta$NLL vs.\ Hull & Val PPL $\downarrow$ & Hull $\overline{W}(S)$ & $\mathcal{C}_{\text{pair}}/\overline{W}$ & Compiled tok/s (VRAM) \\
+Price & NLL & $\Delta$NLL ($p$) & PPL & Width & Ratio & Tokens/s & GiB \\
 \midrule
-Convex-Hull Width $\overline{W}(S)$ ($Q=64$) & 38,073,551 & $4.1299 \pm 0.0044$ & Reference & $62.17 \pm 0.27$ & $3.453$ & $3.25\times$ & 162,373 (8.61 GB) \\
-Exact Mean Pairwise $\bar{d}(S)$ (6 pairs) & 38,073,551 & $4.1320 \pm 0.0022$ & $+0.0021$ ($p=0.370$) & $62.30 \pm 0.14$ & $3.491$ & $3.38\times$ & 165,334 (8.55 GB) \\
+Hull ($Q=64$) & $4.1299 \pm 0.0044$ & Reference & $62.17 \pm 0.27$ & $3.453$ & $3.25\times$ & 162,373 & 8.61 \\
+Pair mean & $4.1320 \pm 0.0022$ & $+0.0021$ ($p=0.370$) & $62.30 \pm 0.14$ & $3.491$ & $3.38\times$ & 165,334 & 8.55 \\
 \bottomrule
-\end{tabular}
+\end{tabular}}
 \end{table*}
