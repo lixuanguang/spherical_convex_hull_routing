@@ -92,12 +92,14 @@ If you use **Spherical Convex-Hull Routing (`SCHR`)**, the `schr` Python library
 | :--- | ---: | :---: | :---: | :---: | :---: | :---: | :---: |
 | `rope_mhsa` — RoPE-MHSA (Pairwise Baseline) | 37,958,144 | 56.6 ± 3.9 | 4.1630 ± 0.0064 | Baseline | 64.26 ± 0.41 | — | — |
 | `dilated_kway` — Dilated Fixed-Window k-Way (All Layers, τ=0) | 38,099,672 | 49.9 ± 0.9 | 4.7351 ± 0.0132 | +0.5722 (*p*=0.000) | 113.89 ± 1.50 | 4.348 | 3.31× |
-| `hybrid_dilated_1to3` — Hybrid Dilated Fixed-Window 1:3 (τ=0) | 38,067,254 | 50.1 ± 0.6 | 4.1314 ± 0.0070 | -0.0316 (*p*=0.016) | 62.26 ± 0.43 | 4.182 | 3.31× |
+| `hybrid_dilated_1to3` — Hybrid Dilated Fixed-Window 1:3 (τ=0) | 38,067,254 | 50.1 ± 0.6 | 4.1314 ± 0.0070 | ![-0.0316 (p=0.016)](https://img.shields.io/static/v1?label=&message=-0.0316%20(p%3D0.016)&color=0969da&style=flat-square) | 62.26 ± 0.43 | 4.182 | 3.31× |
 | `hybrid_unpriced_1to3` — Hybrid Unpriced Spherical 1:3 (τ=0) | 38,067,254 | 56.6 ± 8.8 | 4.1469 ± 0.0153 | -0.0161 (*p*=0.265) | 63.24 ± 0.97 | 1.553 | 3.29× |
 | `hybrid_schr_cp_1to3` — Hybrid SCHR-CP 1:3 (Convex-Hull Priced) | 38,067,254 | 52.8 ± 2.9 | 4.1394 ± 0.0063 | -0.0236 (*p*=0.067) | 62.76 ± 0.40 | 1.437 | 3.29× |
-| `pure_schr_cp` — Pure SCHR-CP (All Layers) | 38,099,672 | 68.3 ± 2.4 | 5.4663 ± 0.0115 | +1.3033 (*p*=0.000) | 236.60 ± 2.73 | 1.301 | 3.29× |
-| `hybrid_schr_simplicial_1to3` — Hybrid SCHR-Simplicial 1:3 (Role-Rotated Spacetime) | 38,073,551 | 56.8 ± 3.8 | **4.1299 ± 0.0044** | **-0.0331 (*p*=0.026)** | **62.17 ± 0.27** | 3.453 | 3.25× |
-| `pure_schr_simplicial` — Pure SCHR-Simplicial (All Layers, Role-Rotated Spacetime) | 37,829,948 | 61.0 ± 4.2 | 4.5373 ± 0.0063 | +0.3744 (*p*=0.000) | 93.44 ± 0.59 | 2.259 | 3.27× |
+| `pure_schr_cp` — Pure SCHR-CP (All Layers) | 38,099,672 | ![68.3 ± 2.4](https://img.shields.io/static/v1?label=&message=68.3%20%C2%B1%202.4&color=1a7f37&style=flat-square) | 5.4663 ± 0.0115 | +1.3033 (*p*=0.000) | 236.60 ± 2.73 | ![1.301](https://img.shields.io/static/v1?label=&message=1.301&color=1a7f37&style=flat-square) | 3.29× |
+| `hybrid_schr_simplicial_1to3` — Hybrid SCHR-Simplicial 1:3 (Role-Rotated Spacetime) | 38,073,551 | 56.8 ± 3.8 | ![4.1299 ± 0.0044](https://img.shields.io/static/v1?label=&message=4.1299%20%C2%B1%200.0044&color=1a7f37&style=flat-square) | ![-0.0331 (p=0.026)](https://img.shields.io/static/v1?label=&message=-0.0331%20(p%3D0.026)&color=1a7f37&style=flat-square) | ![62.17 ± 0.27](https://img.shields.io/static/v1?label=&message=62.17%20%C2%B1%200.27&color=1a7f37&style=flat-square) | 3.453 | 3.25× |
+| `pure_schr_simplicial` — Pure SCHR-Simplicial (All Layers, Role-Rotated Spacetime) | 37,829,948 | ![61.0 ± 4.2](https://img.shields.io/static/v1?label=&message=61.0%20%C2%B1%204.2&color=0969da&style=flat-square) | 4.5373 ± 0.0063 | +0.3744 (*p*=0.000) | 93.44 ± 0.59 | 2.259 | 3.27× |
+
+<sub>Color key: ![Best in Column](https://img.shields.io/static/v1?label=&message=Best%20in%20Column&color=1a7f37&style=flat-square) best result per metric &nbsp;·&nbsp; ![Runner-Up Win](https://img.shields.io/static/v1?label=&message=Runner-Up%20Win&color=0969da&style=flat-square) strong secondary gain over baseline</sub>
 
 ### 3-Tier Multi-Scale Law & Zero-Shot OOD / Extrapolation (`14.2M` → `85.0M` Non-Emb / `123.6M` Total)
 
@@ -105,13 +107,13 @@ If you use **Spherical Convex-Hull Routing (`SCHR`)**, the `schr` Python library
 | :--- | :--- | :---: | :---: | :---: | :---: | :---: | :---: |
 | `small_14M` | `rope_mhsa` | 14.2M (33.5M) | 4.7699 | 117.91 | 551.65 | 0.19 | 5.0497 |
 | `small_14M` | `hybrid_schr_cp_1to3` | 14.2M (33.5M) | 4.7542 | 116.07 | 548.48 | 0.29 | 5.0044 |
-| `small_14M` | `hybrid_schr_simplicial_1to3` | 14.2M (33.5M) | **4.7267** | **112.92** | **492.90** | **0.35** | **4.7255** |
+| `small_14M` | `hybrid_schr_simplicial_1to3` | 14.2M (33.5M) | ![4.7267](https://img.shields.io/static/v1?label=&message=4.7267&color=1a7f37&style=flat-square) | ![112.92](https://img.shields.io/static/v1?label=&message=112.92&color=1a7f37&style=flat-square) | ![492.90](https://img.shields.io/static/v1?label=&message=492.90&color=1a7f37&style=flat-square) | ![0.35](https://img.shields.io/static/v1?label=&message=0.35&color=1a7f37&style=flat-square) | ![4.7255](https://img.shields.io/static/v1?label=&message=4.7255&color=1a7f37&style=flat-square) |
 | `medium_38M` | `rope_mhsa` | 38.0M (63.7M) | 4.1590 | 64.01 | — | — | — |
 | `medium_38M` | `hybrid_schr_cp_1to3` | 38.1M (63.8M) | 4.1363 | 62.57 | — | — | — |
-| `medium_38M` | `hybrid_schr_simplicial_1to3` | 38.1M (63.8M) | **4.1276** | **62.03** | — | — | — |
+| `medium_38M` | `hybrid_schr_simplicial_1to3` | 38.1M (63.8M) | ![4.1276](https://img.shields.io/static/v1?label=&message=4.1276&color=1a7f37&style=flat-square) | ![62.03](https://img.shields.io/static/v1?label=&message=62.03&color=1a7f37&style=flat-square) | — | — | — |
 | `large_85M_gpt2small` | `rope_mhsa` | 85.0M (123.6M) | 3.8653 | 47.72 | 150.42 | 6.87 | 4.3158 |
 | `large_85M_gpt2small` | `hybrid_schr_cp_1to3` | 85.0M (123.6M) | 3.9131 | 50.05 | 160.61 | 5.94 | 4.6712 |
-| `large_85M_gpt2small` | `hybrid_schr_simplicial_1to3` | 85.0M (123.6M) | **3.8624** | **47.58** | **148.57** | **7.98** | **3.9633** |
+| `large_85M_gpt2small` | `hybrid_schr_simplicial_1to3` | 85.0M (123.6M) | ![3.8624](https://img.shields.io/static/v1?label=&message=3.8624&color=1a7f37&style=flat-square) | ![47.58](https://img.shields.io/static/v1?label=&message=47.58&color=1a7f37&style=flat-square) | ![148.57](https://img.shields.io/static/v1?label=&message=148.57&color=1a7f37&style=flat-square) | ![7.98](https://img.shields.io/static/v1?label=&message=7.98&color=1a7f37&style=flat-square) | ![3.9633](https://img.shields.io/static/v1?label=&message=3.9633&color=1a7f37&style=flat-square) |
 
 - **LAMBADA Cloze (`N = 5153`, GPT-2 Small tier):** `7.98%` vs `6.87%` (`+16.2%` relative; Word PPL `721.13` vs `790.21`; two-proportion $z = +2.142, p = 0.0322$ exact / $z = +2.149, p = 0.0316$ rounded).
 - **A100-80GB Systems & FLOPs/Token Scaling:** `Hybrid SCHR-CP` (`torch.compile`) hits `213,312 tok/s` (`7.83 GB` VRAM) and `Hybrid SCHR-Simplicial` (`torch.compile`) hits `181,480 tok/s` (`8.70 GB` VRAM) vs Flash `RoPE-MHSA` (`157,420 tok/s`, `7.68 GB` VRAM). At $N=8192$, theoretical forward MFLOPs/token drop from `175.96` (`RoPE-MHSA`) to `149.53` (`Hybrid SCHR-Simplicial`, `-15.0%`) and `70.24` (`Pure SCHR-Simplicial`, `-60.1%`, $O(1)$ in $N$).
