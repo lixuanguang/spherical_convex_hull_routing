@@ -26,12 +26,19 @@
 \pgfplotsset{compat=1.18}
 \usetikzlibrary{arrows.meta,positioning,calc,shapes.geometric,backgrounds,fit,decorations.pathreplacing,plotmarks}
 
-\definecolor{schrblue}{HTML}{1F77B4}
-\definecolor{schrred}{HTML}{D62728}
-\definecolor{schrgreen}{HTML}{2CA02C}
-\definecolor{schrorange}{HTML}{E67E22}
-\definecolor{schramber}{HTML}{FF9F43}
-\definecolor{schrslate}{HTML}{4A5568}
+\definecolor{schrblue}{HTML}{193C59}
+\definecolor{schrteal}{HTML}{00756D}
+\definecolor{schrcp}{HTML}{AB560F}
+\definecolor{schrslate}{HTML}{475D70}
+\pgfplotsset{schr plot/.style={
+  scale only axis,axis lines*=left,axis line style={schrslate!55},
+  tick style={draw=none},ticklabel style={font=\sffamily\scriptsize},
+  ymajorgrids,grid style={schrslate!20},scaled ticks=false,
+  title style={font=\sffamily\bfseries\footnotesize,at={(0,1)},anchor=south west,xshift=-3pt,yshift=3pt},
+  label style={font=\sffamily\footnotesize},
+  legend style={draw=none,font=\sffamily\scriptsize,cells={anchor=west},inner sep=1pt},
+  every axis plot/.append style={line width=1pt,mark size=2pt}
+}}
 \definecolor{schrlink}{HTML}{0B3C5D}
 
 \usepackage[
@@ -195,112 +202,112 @@ where $u = \mathrm{RMSNorm}(W_u x) \in \mathbb{R}^{B \times N \times d}$ ($r = d
 \begin{figure}[t]
 \centering
 \resizebox{\textwidth}{!}{%
-\begin{tikzpicture}[>=Stealth, font=\small]
+\begin{tikzpicture}[>=Stealth, font=\sffamily\small]
   % ==================== PANEL (a): Clique vs. Spherical Hull ====================
-  \node[anchor=west, font=\bfseries\small] at (0.0, 4.68) {(a) Clique vs.\ Spherical Hull};
+  \node[anchor=west, font=\sffamily\bfseries\small] at (0.0, 4.68) {(a) Clique vs.\ Spherical Hull};
   \draw[rounded corners=4pt, draw=gray!45, fill=gray!4] (0.0, 0.0) rectangle (3.25, 4.35);
-  \node[font=\footnotesize\bfseries, text=schrslate] at (1.625, 3.92) {Pairwise ($k=4$)};
+  \node[font=\sffamily\footnotesize\bfseries, text=schrslate] at (1.625, 3.92) {Pairwise ($k=4$)};
   \coordinate (p0) at (0.85, 2.90);
   \coordinate (p1) at (2.40, 2.82);
   \coordinate (p2) at (2.25, 1.45);
   \coordinate (p3) at (0.95, 1.52);
-  \draw[schrorange, thick, dashed] (p0)--(p1) (p0)--(p2) (p0)--(p3) (p1)--(p2) (p1)--(p3) (p2)--(p3);
+  \draw[schrteal, thick, dashed] (p0)--(p1) (p0)--(p2) (p0)--(p3) (p1)--(p2) (p1)--(p3) (p2)--(p3);
   \foreach \pt/\lbl/\pos in {p0/$p_i$/above left, p1/$p_1$/above right, p2/$p_2$/below right, p3/$p_3$/below left}{
     \fill[schrslate] (\pt) circle (2.2pt);
-    \node[font=\scriptsize, \pos=1pt] at (\pt) {\lbl};
+    \node[font=\sffamily\scriptsize, \pos=1pt] at (\pt) {\lbl};
   }
-  \node[font=\scriptsize, text=schrslate] at (1.625, 0.50) {$6$ chords ($\mathcal{C}_{\mathrm{pair}}$)};
+  \node[font=\sffamily\scriptsize, text=schrslate] at (1.625, 0.50) {$6$ chords ($\mathcal{C}_{\mathrm{pair}}$)};
 
   \draw[->, very thick, schrblue] (3.40, 2.18) -- (4.10, 2.18);
-  \node[font=\scriptsize\bfseries, text=schrblue] at (3.75, 2.58) {$3.29\times$};
+  \node[font=\sffamily\scriptsize\bfseries, text=schrblue] at (3.75, 2.58) {$3.29\times$};
 
   \draw[rounded corners=4pt, draw=schrblue!50, fill=schrblue!4] (4.25, 0.0) rectangle (7.75, 4.35);
-  \node[font=\footnotesize\bfseries, text=schrblue] at (6.00, 3.92) {Hull on $\sqrt{m}\,\mathbb{S}^{m-1}$};
+  \node[font=\sffamily\footnotesize\bfseries, text=schrblue] at (6.00, 3.92) {Hull on $\sqrt{m}\,\mathbb{S}^{m-1}$};
   \draw[draw=schrblue!45, thick] (6.00, 2.48) circle (0.86);
-  \coordinate (h0) at (5.34, 2.82);
-  \coordinate (h1) at (6.64, 2.86);
-  \coordinate (h2) at (6.48, 1.88);
-  \coordinate (h3) at (5.52, 1.82);
+  \coordinate (h0) at (5.312, 2.996);
+  \coordinate (h1) at (6.688, 2.996);
+  \coordinate (h2) at (6.516, 1.792);
+  \coordinate (h3) at (5.484, 1.792);
   \fill[schrblue!20, draw=schrblue, thick] (h0)--(h1)--(h2)--(h3)--cycle;
   \foreach \pt in {h0,h1,h2,h3}{\fill[schrblue] (\pt) circle (2.1pt);}
-  \draw[->, thick, schrred] (4.95, 1.18) -- (6.95, 1.18) node[right, font=\scriptsize, xshift=-2pt] {$\theta$};
-  \draw[dotted, schrred] (h0) -- (5.34, 1.18);
-  \draw[dotted, schrred] (h1) -- (6.64, 1.18);
-  \draw[decorate, decoration={brace, amplitude=3.5pt, mirror}, thick, schrred] (5.34, 1.10) -- (6.64, 1.10)
-    node[midway, below=4pt, font=\scriptsize] {width $\overline{W}(S)$};
+  \draw[->, thick, schrteal] (4.95, 1.18) -- (6.95, 1.18) node[right, font=\sffamily\scriptsize, xshift=-2pt] {$\theta$};
+  \draw[dotted, schrteal] (h0) -- (5.312, 1.18);
+  \draw[dotted, schrteal] (h1) -- (6.688, 1.18);
+  \draw[decorate, decoration={brace, amplitude=3.5pt, mirror}, thick, schrteal] (5.312, 1.10) -- (6.688, 1.10)
+    node[midway, below=4pt, font=\sffamily\scriptsize] {width along $\theta$};
 
   % ==================== PANEL (b): Cayley Roles & Spacetime Sweeps ====================
-  \node[anchor=west, font=\bfseries\small] at (8.15, 4.68) {(b) Cayley Roles \& Spacetime Sweeps};
+  \node[anchor=west, font=\sffamily\bfseries\small] at (8.15, 4.68) {(b) Cayley Roles \& Spacetime Sweeps};
   \draw[rounded corners=4pt, draw=gray!45, fill=gray!4] (8.15, 0.0) rectangle (16.40, 4.35);
   \draw[gray!35] (12.25, 0.30) -- (12.25, 4.05);
 
-  \node[font=\footnotesize\bfseries, text=schrslate] at (10.20, 3.92) {Cayley $R_s \in SO(m)$};
+  \node[font=\sffamily\footnotesize\bfseries, text=schrslate] at (10.20, 3.92) {Cayley $R_s \in SO(m)$};
   \draw[draw=schrslate!55, thick, fill=white] (10.25, 2.15) circle (0.82);
   \coordinate (qi) at (10.25, 2.97);
-  \coordinate (r1) at (9.46, 1.94);
-  \coordinate (r2) at (11.04, 1.94);
+  \coordinate (r1) at (9.458, 1.938);
+  \coordinate (r2) at (11.042, 1.938);
   \coordinate (r3) at (10.25, 1.33);
-  \fill[schrred] (qi) circle (2.3pt) node[above=1pt, font=\scriptsize\bfseries] {$p_i$};
-  \fill[schrblue] (r1) circle (2.1pt) node[left=1pt, font=\tiny] {$R_1 p_{j_1}$};
-  \fill[schrgreen] (r2) circle (2.1pt) node[right=1pt, font=\tiny] {$R_2 p_{j_2}$};
-  \fill[schrorange] (r3) circle (2.1pt) node[below=1pt, font=\tiny] {$R_3 p_{j_3}$};
-  \draw[->, thin, schrblue] (qi) -- (r1);
-  \draw[->, thin, schrgreen] (qi) -- (r2);
-  \draw[->, thin, schrorange] (qi) -- (r3);
-  \node[font=\tiny, text=schrslate] at (10.20, 0.44) {$\|R_s p_j\|_2 = \sqrt{m}$};
+  \fill[schrteal] (qi) circle (2.3pt) node[above=1pt, font=\sffamily\scriptsize\bfseries] {$p_i$};
+  \fill[schrblue] (r1) circle (2.1pt) node[left=0pt, font=\sffamily\scriptsize] {$R_1 p_{j_1}$};
+  \fill[schrcp] (r2) circle (2.1pt) node[right=0pt, font=\sffamily\scriptsize] {$R_2 p_{j_2}$};
+  \fill[schrteal] (r3) circle (2.1pt) node[below=1pt, font=\sffamily\scriptsize] {$R_3 p_{j_3}$};
+  \draw[shorten >=3pt,->, thin, schrblue] (qi) -- (r1);
+  \draw[shorten >=3pt,->, thin, schrcp] (qi) -- (r2);
+  \draw[shorten >=3pt,->, thin, schrteal] (qi) -- (r3);
+  \node[font=\sffamily\scriptsize, text=schrslate] at (10.20, 0.44) {$\|R_s p_j\|_2 = \sqrt{m}$};
 
-  \node[font=\footnotesize\bfseries, text=schrslate] at (14.325, 3.92) {Spacetime Sweeps};
+  \node[font=\sffamily\footnotesize\bfseries, text=schrslate] at (14.325, 3.92) {Spacetime Sweeps};
   \draw[->, thick, schrslate] (12.60, 1.95) -- (16.10, 1.95);
   \coordinate (ti) at (15.80, 1.95);
   \coordinate (tj1) at (14.95, 1.95);
   \coordinate (tj2) at (13.95, 1.95);
   \coordinate (tj3) at (12.90, 1.95);
-  \fill[schrred] (ti) circle (2.4pt) node[below=2pt, font=\tiny\bfseries] {$t_i$};
-  \fill[schrblue] (tj1) circle (2.0pt) node[below=2pt, font=\tiny] {$t_{j_1}$};
-  \fill[schrgreen] (tj2) circle (2.0pt) node[below=2pt, font=\tiny] {$t_{j_2}$};
-  \fill[schrorange] (tj3) circle (2.0pt) node[below=2pt, font=\tiny] {$t_{j_3}$};
+  \fill[schrteal] (ti) circle (2.4pt) node[below=2pt, font=\sffamily\scriptsize\bfseries] {$t_i$};
+  \fill[schrblue] (tj1) circle (2.0pt) node[below=2pt, font=\sffamily\scriptsize] {$t_{j_1}$};
+  \fill[schrcp] (tj2) circle (2.0pt) node[below=2pt, font=\sffamily\scriptsize] {$t_{j_2}$};
+  \fill[schrteal] (tj3) circle (2.0pt) node[below=2pt, font=\sffamily\scriptsize] {$t_{j_3}$};
   \draw[->, thick, schrblue, bend right=48] (15.77, 2.02) to (14.98, 2.02);
-  \draw[->, thick, schrgreen, bend right=45] (15.77, 2.05) to (13.98, 2.05);
-  \draw[->, thick, schrorange, bend right=42] (15.77, 2.08) to (12.93, 2.08);
-  \node[font=\tiny\bfseries, text=schrlink] at (14.325, 3.25) {$\lambda_a \log(1+\Delta t)$};
-  \node[font=\tiny, text=schrslate] at (14.325, 1.15) {Rel-Lag: $\mathbf{R}_\Theta(t_{j_s}{-}t_i)u_{j_s}$};
-  \node[font=\tiny\bfseries, text=schrred] at (14.325, 0.44) {$-\tau\sqrt{4/m}\;\overline{W}(S_{\mathrm{role}})$};
+  \draw[->, thick, schrcp, bend right=45] (15.77, 2.05) to (13.98, 2.05);
+  \draw[->, thick, schrteal, bend right=42] (15.77, 2.08) to (12.93, 2.08);
+  \node[font=\sffamily\scriptsize\bfseries, text=schrlink] at (14.325, 3.25) {$\lambda_a \log(1+\Delta t)$};
+  \node[font=\sffamily\scriptsize, text=schrslate] at (14.325, 1.15) {Rel-Lag: $\mathbf{R}_\Theta(t_{j_s}{-}t_i)u_{j_s}$};
+  \node[font=\sffamily\scriptsize\bfseries, text=schrteal] at (14.325, 0.44) {$-\tau\sqrt{4/m}\;\overline{W}(S_{\mathrm{role}})$};
 
   % ==================== PANEL (c): Exploded Simplicial Complex ====================
-  \node[anchor=west, font=\bfseries\small] at (0.0, -0.48) {(c) Top-Face CP vs.\ Exploded Full Simplicial Complex};
+  \node[anchor=west, font=\sffamily\bfseries\small] at (0.0, -0.48) {(c) Top-Face CP vs.\ All nonempty faces};
 
-  \draw[rounded corners=4pt, draw=schrorange!70, fill=schrorange!5] (0.0, -4.35) rectangle (5.75, -0.85);
-  \node[font=\footnotesize\bfseries, text=schrorange!85!black] at (2.875, -1.25) {SCHR-CP: 3-Face Only};
+  \draw[rounded corners=4pt, draw=schrcp!70, fill=schrcp!5] (0.0, -4.35) rectangle (5.75, -0.85);
+  \node[font=\sffamily\footnotesize\bfseries, text=schrcp!85!black] at (2.875, -1.25) {SCHR-CP: Top face only};
   \coordinate (c1) at (1.15, -2.88);
   \coordinate (c2) at (2.65, -2.88);
   \coordinate (c3) at (1.90, -1.80);
-  \fill[schrorange!30] (c1)--(c2)--(c3)--cycle;
+  \fill[schrcp!30] (c1)--(c2)--(c3)--cycle;
   \draw[gray!55, dashed] (c1)--(c2)--(c3)--cycle;
   \foreach \pt in {c1,c2,c3}{\fill[white, draw=gray!65, thick] (\pt) circle (2.2pt);}
-  \node[font=\scriptsize, text=schrorange!90!black, align=center] at (4.35, -2.35) {\textbf{1 of 7 faces}\\(236.6 PPL)};
-  \node[font=\scriptsize] at (2.875, -3.82) {$\mathrm{msg}^{\mathrm{CP}} = w_{\mathrm{cp}} \odot \bigodot_{s=1}^3 u_{j_s}$};
+  \node[font=\sffamily\scriptsize, text=schrcp!90!black, align=center] at (4.35, -2.35) {\textbf{1 of 7 faces}\\(236.6 PPL)};
+  \node[font=\sffamily\scriptsize] at (2.875, -3.82) {$\mathrm{msg}^{\mathrm{CP}} = w_{\mathrm{cp}} \odot \bigodot_{s=1}^3 u_{j_s}$};
 
-  \draw[->, very thick, schrred] (5.92, -2.60) -- (6.98, -2.60);
-  \node[font=\scriptsize\bfseries, text=schrred, align=center] at (6.45, -2.02) {$-60.5\%$\\PPL};
+  \draw[->, very thick, schrteal] (5.92, -2.60) -- (6.98, -2.60);
+  \node[font=\sffamily\scriptsize\bfseries, text=schrteal, align=center] at (6.45, -2.02) {$-60.5\%$\\PPL};
 
-  \draw[rounded corners=4pt, draw=schrred!60, fill=schrred!4] (7.15, -4.35) rectangle (16.40, -0.85);
-  \node[font=\footnotesize\bfseries, text=schrred] at (11.775, -1.25) {SCHR-Simplicial: All $2^{k-1}-1 = 7$ Faces};
+  \draw[rounded corners=4pt, draw=schrteal!60, fill=schrteal!4] (7.15, -4.35) rectangle (16.40, -0.85);
+  \node[font=\sffamily\footnotesize\bfseries, text=schrteal] at (11.775, -1.25) {SCHR-Simplicial: All $2^{k-1}-1 = 7$ Faces};
 
   \fill[schrblue] (7.75, -2.65) circle (2.6pt);
   \fill[schrblue] (8.85, -2.65) circle (2.6pt);
   \fill[schrblue] (8.30, -1.75) circle (2.6pt);
-  \node[font=\tiny, text=schrblue] at (8.30, -3.08) {1-faces (3)};
-  \node[font=\footnotesize\bfseries, text=schrslate] at (9.35, -2.25) {$+$};
+  \node[font=\sffamily\scriptsize, text=schrblue] at (8.30, -3.08) {3 vertices};
+  \node[font=\sffamily\footnotesize\bfseries, text=schrslate] at (9.35, -2.25) {$+$};
 
-  \draw[schrgreen!85!black, very thick] (9.85, -2.65)--(10.95, -2.65)--(10.40, -1.75)--cycle;
-  \node[font=\tiny, text=schrgreen!80!black] at (10.40, -3.08) {2-faces (3)};
-  \node[font=\footnotesize\bfseries, text=schrslate] at (11.45, -2.25) {$+$};
+  \draw[schrcp!85!black, very thick] (9.85, -2.65)--(10.95, -2.65)--(10.40, -1.75)--cycle;
+  \node[font=\sffamily\scriptsize, text=schrcp!80!black] at (10.40, -3.08) {3 edges};
+  \node[font=\sffamily\footnotesize\bfseries, text=schrslate] at (11.45, -2.25) {$+$};
 
-  \fill[schrred!32, draw=schrred, thick] (11.95, -2.65)--(13.05, -2.65)--(12.50, -1.75)--cycle;
-  \node[font=\tiny, text=schrred] at (12.50, -3.08) {3-face (1)};
+  \fill[schrteal!32, draw=schrteal, thick] (11.95, -2.65)--(13.05, -2.65)--(12.50, -1.75)--cycle;
+  \node[font=\sffamily\scriptsize, text=schrteal] at (12.50, -3.08) {1 triangle};
 
-  \node[font=\scriptsize, text=schrgreen!80!black, align=center] at (14.85, -2.35) {\textbf{All 7 faces}\\(93.4 PPL)};
-  \node[font=\scriptsize] at (11.775, -3.82) {$\mathrm{msg}^{\mathrm{Simp}} = \prod_{s=1}^3(\mathbf{1}+g_s\odot\tilde{u}_{i,j_s}) - \mathbf{1} + \mathbb{I}_{\mathrm{val}}\,w_{\mathrm{cp}}\odot\bigodot_s \tilde{u}_{i,j_s}$};
+  \node[font=\sffamily\scriptsize, text=schrteal, align=center] at (14.85, -2.35) {\textbf{All 7 faces}\\(93.4 PPL)};
+  \node[font=\sffamily\scriptsize] at (11.775, -3.82) {$\mathrm{msg}^{\mathrm{Simp}} = \prod_{s=1}^3(\mathbf{1}+g_s\odot\tilde{u}_{i,j_s}) - \mathbf{1} + \mathbb{I}_{\mathrm{val}}\,w_{\mathrm{cp}}\odot\bigodot_s \tilde{u}_{i,j_s}$};
 \end{tikzpicture}%
 }
 \caption{Conceptual architecture of Spherical Convex-Hull Routing (SCHR). \textbf{(a)} Pricing $k$-tuples via Gaussian convex-hull mean width $\overline{W}(S)$ on $\sqrt{m}\,\mathbb{S}^{m-1}$ compresses routing cost by $3.29\times$ ($k=4$) relative to pairwise cliques (Proposition~\ref{prop:sudakov}). \textbf{(b)} SCHR-Simplicial breaks slot symmetry via isometric Cayley $SO(m)$ rotations, selects across multi-scale causal log-lag horizons $\lambda_a \log(1+\Delta t)$, applies Relative-Lag RoPE, and scales hull temperature as $\tau\sqrt{4/m}$. \textbf{(c)} Expanding $\prod_{s=1}^{k-1}(\mathbf{1}+g_s\odot \tilde{u}_{i,j_s})-\mathbf{1}$ restores all $2^{k-1}-1$ simplicial faces, curing SCHR-CP's lower-face and positional blindness.}
@@ -440,122 +447,42 @@ Pure SCHR-Simplicial (All Layers, Role-Rotated) & 37,829,948 & $61.0 \pm 4.2$ & 
 
 \begin{figure}[t]
 \centering
-\begin{tikzpicture}
-\begin{axis}[
-    name=ax1,
-    width=0.435\textwidth,
-    height=5.2cm,
-    ybar,
-    bar width=14pt,
-    bar shift=0pt,
-    ymin=4.115,
-    ymax=4.178,
-    xmin=0.35,
-    xmax=5.65,
-    ylabel={FineWeb-Edu Val NLL ($\downarrow$)},
-    title={\textbf{(a)} 1:3 Hybrid Causal Isolation ($38\text{M}$)},
-    xtick={1,2,3,4,5},
-    xticklabels={RoPE\\MHSA,Hybrid\\Unpriced,Hybrid\\SCHR-\\CP,Hybrid\\Dilated,Hybrid\\SCHR-\\Simp.},
-    xticklabel style={align=center, font=\fontsize{6.2}{7.2}\selectfont},
-    yticklabel style={font=\scriptsize, /pgf/number format/fixed, /pgf/number format/precision=3},
-    ylabel style={font=\small},
-    title style={font=\small},
-    ymajorgrids=true,
-    grid style={dotted, gray!50},
-]
-\addplot+[
-    fill=schrblue!85, draw=schrblue!95!black,
-    error bars/.cd, y dir=both, y explicit, error bar style={thick, black}
-] coordinates {(1,4.1630) +- (0,0.0064)};
-\addplot+[
-    fill=schrorange!80, draw=schrorange!95!black,
-    error bars/.cd, y dir=both, y explicit, error bar style={thick, black}
-] coordinates {(2,4.1469) +- (0,0.0153)};
-\addplot+[
-    fill=schrgreen!80, draw=schrgreen!95!black,
-    error bars/.cd, y dir=both, y explicit, error bar style={thick, black}
-] coordinates {(3,4.1394) +- (0,0.0063)};
-\addplot+[
-    fill=schramber!80, draw=schramber!95!black,
-    error bars/.cd, y dir=both, y explicit, error bar style={thick, black}
-] coordinates {(4,4.1314) +- (0,0.0070)};
-\addplot+[
-    fill=schrred!85, draw=schrred!95!black,
-    error bars/.cd, y dir=both, y explicit, error bar style={thick, black}
-] coordinates {(5,4.1299) +- (0,0.0044)};
+\begin{tikzpicture}[font=\sffamily\scriptsize,text=schrblue]
 
-\draw[dashed, thick, schrblue] (axis cs:0.35,4.1630) -- (axis cs:5.65,4.1630);
-
-\node[font=\tiny\bfseries, above=1pt] at (axis cs:1,4.1694) {4.1630};
-\node[font=\tiny\bfseries, above=1pt] at (axis cs:2,4.1622) {4.1469};
-\node[font=\tiny\bfseries, above=1pt] at (axis cs:3,4.1457) {4.1394};
-\node[font=\tiny\bfseries, above=1pt] at (axis cs:4,4.1384) {4.1314};
-\node[font=\tiny\bfseries, text=schrred, above=1pt] at (axis cs:5,4.1343) {4.1299};
-\end{axis}
-
-\begin{axis}[
-    name=ax2,
-    at={($(ax1.east)+(1.65cm,0)$)},
-    anchor=west,
-    width=0.45\textwidth,
-    height=5.2cm,
-    xmode=log,
-    log basis x=10,
-    xmin=30,
-    xmax=310,
-    ymin=46.0,
-    ymax=77.0,
-    xtick={40,60,100,150,200,250},
-    xticklabels={40,60,100,150,200,250},
-    xlabel={FineWeb-Edu Val PPL ($\downarrow$, Log Scale)},
-    ylabel={Scattered 3-Fold XOR (\% $\uparrow$)},
-    title={\textbf{(b)} Expressivity vs.\ LM Perplexity Frontier},
-    xticklabel style={font=\scriptsize},
-    yticklabel style={font=\scriptsize},
-    xlabel style={font=\small},
-    ylabel style={font=\small},
-    title style={font=\small},
-    grid=both,
-    grid style={dotted, gray!50},
-]
-\draw[dashed, gray!70] (axis cs:30,50) -- (axis cs:310,50) node[pos=0.98, anchor=south east, font=\tiny, text=gray!80!black] {50\% chance};
-
-\addplot[only marks, mark=*, mark size=3.0pt, color=schrblue] coordinates {(64.26, 56.58)};
-\addplot[only marks, mark=triangle*, mark size=3.4pt, color=schramber!90!black] coordinates {(62.26, 50.05)};
-\addplot[only marks, mark=square*, mark size=2.8pt, color=schrorange] coordinates {(63.24, 56.60)};
-\addplot[only marks, mark=pentagon*, mark size=3.2pt, color=schrgreen] coordinates {(62.76, 52.77)};
-\addplot[only marks, mark=*, mark size=3.4pt, color=schrred] coordinates {(62.17, 56.76)};
-\addplot[only marks, mark=triangle, mark size=3.4pt, thick, color=schrslate] coordinates {(113.89, 49.85)};
-\addplot[only marks, mark=pentagon, mark size=3.4pt, thick, color=schrgreen!80!black] coordinates {(236.60, 68.31)};
-\addplot[only marks, mark=diamond*, mark size=3.6pt, color=schrred!85!black] coordinates {(93.44, 61.01)};
-
-\draw[->, very thick, schrred, bend right=20] (axis cs:226, 68.8) to
-    node[pos=0.45, above=3pt, font=\scriptsize\bfseries, text=schrred] {$-60.5\%$ PPL}
-    (axis cs:97, 61.8);
-
-\node[font=\scriptsize, text=schrorange!90!black, anchor=west] (l_unp) at (axis cs:52, 72.8) {Unpriced};
-\draw[thin, schrorange!70] (l_unp.south) -- (axis cs:63.2, 57.5);
-
-\node[font=\scriptsize\bfseries, text=schrred, align=right, anchor=east] (l_hv2) at (axis cs:55.5, 59.0) {SCHR-\\Simp.\ 1:3};
-\draw[thin, schrred!70] (l_hv2.east) -- (axis cs:61.0, 56.9);
-
-\node[font=\scriptsize, text=schrblue, anchor=west] (l_rope) at (axis cs:76, 56.4) {RoPE};
-\draw[thin, schrblue!70] (l_rope.west) -- (axis cs:65.0, 56.58);
-
-\node[font=\scriptsize, text=schrgreen!80!black, anchor=west] (l_hv1) at (axis cs:73, 52.3) {SCHR-CP 1:3};
-\draw[thin, schrgreen!70] (l_hv1.west) -- (axis cs:63.4, 52.77);
-
-\node[font=\scriptsize, text=schramber!80!black, anchor=west] (l_hdil) at (axis cs:68, 47.8) {Dilated 1:3};
-\draw[thin, schramber!70] (l_hdil.west) -- (axis cs:62.8, 50.0);
-
-\node[font=\scriptsize\bfseries, text=schrred!85!black, anchor=west] (l_pv2) at (axis cs:120, 60.2) {Pure Simp.};
-\draw[thin, schrred!70] (l_pv2.west) -- (axis cs:96.4, 60.9);
-\node[font=\scriptsize, text=schrslate, anchor=west] (l_pdil) at (axis cs:142, 48.0) {Dilated All};
-\draw[thin, schrslate!70] (l_pdil.west) -- (axis cs:116.5, 49.7);
-\node[font=\scriptsize\bfseries, text=schrgreen!80!black, anchor=north east] at (axis cs:255, 65.8) {Pure CP};
-\end{axis}
+% Aligned rows keep the closely spaced hybrid results distinct.
+\node[anchor=west,font=\sffamily\footnotesize\bfseries] at (0,5.95) {Architecture};
+\node[font=\sffamily\footnotesize\bfseries] at (6.1,5.95) {(a) Validation NLL $\downarrow$};
+\node[font=\sffamily\footnotesize\bfseries] at (10.2,5.95) {(b) PPL $\downarrow$};
+\node[font=\sffamily\footnotesize\bfseries] at (14.1,5.95) {Scattered XOR (\%) $\uparrow$};
+\foreach \x/\val in {4/4.12,5.4/4.14,6.8/4.16,8.2/4.18,8.85/60,9.7/120,10.55/180,11.4/240,13/50,14.3/60,15.6/70}{
+  \pgfmathsetmacro{\floorY}{\x<8.5 ? 2.1 : 0.2}
+  \draw[schrslate!22] (\x,\floorY) -- (\x,5.25) node[above,text=schrslate] {\val};
+}
+\draw[schrslate,dashed] (13,0.2) -- (13,5.25);
+\draw[schrslate!40] (0,2.1) -- (16.3,2.1);
+\foreach \y/\model/\ink/\loss/\sd/\ppl/\acc in {
+  5/RoPE-MHSA/schrblue/4.1630/0.0064/64.26/56.58,
+  4.35/Unpriced 1:3/schrslate/4.1469/0.0153/63.24/56.60,
+  3.7/SCHR-CP 1:3/schrcp/4.1394/0.0063/62.76/52.77,
+  3.05/Dilated 1:3/schrslate/4.1314/0.0070/62.26/50.05,
+  2.4/Simplicial 1:3/schrteal/4.1299/0.0044/62.17/56.76,
+  1.75/Dilated (all)/schrslate/4.7351/0/113.89/49.85,
+  1.1/Pure SCHR-CP/schrcp/5.4663/0/236.60/68.31,
+  0.45/Pure Simplicial/schrteal/4.5373/0/93.44/61.01}{
+  \node[anchor=west,text=\ink,font=\sffamily\footnotesize] at (0,\y) {\model};
+  \node[anchor=east] at (3.85,\y) {\loss};
+  \ifdim\sd pt>0pt
+    \draw[|-|,\ink,thick] ({4+70*(\loss-4.12-\sd)},\y) -- ({4+70*(\loss-4.12+\sd)},\y);
+    \fill[\ink] ({4+70*(\loss-4.12)},\y) circle (2.4pt);
+  \fi
+  \fill[\ink] ({8.85+0.85*(\ppl-60)/60},\y) circle (2.4pt);
+  \node[anchor=east] at (12.65,\y) {\ppl};
+  \fill[\ink] ({13+0.13*(\acc-50)},\y) circle (2.4pt);
+  \node[anchor=east] at (16.45,\y) {\acc};
+}
+\node[schrslate,align=center,fill=white] at (6.1,1.1) {All-layer NLLs exceed\\the displayed range};
 \end{tikzpicture}
-\caption{Unified 8-architecture $38\text{M}$ decomposition across 3 seeds ($196.6\text{M}$ tokens/seed, $\mathrm{ddof}=1$). \textbf{(a)}~Within the 1:3 hybrid tier, convex-hull pricing reduces variance by $2.4\times$ over Unpriced ($\pm 0.0063$ vs.\ $\pm 0.0153$), while Hybrid SCHR-Simplicial achieves the lowest NLL ($4.1299 \pm 0.0044$, $p=0.026$ vs.\ RoPE-MHSA). \textbf{(b)}~Pure SCHR-Simplicial cuts perplexity by $-60.5\%$ relative to Pure SCHR-CP ($236.60 \to 93.44$), while retaining higher-order XOR capability ($61.0\%$).}
+\caption{Unified 8-architecture $38\text{M}$ decomposition across 3 seeds ($196.6\text{M}$ tokens/seed, $\mathrm{ddof}=1$). \textbf{(a)}~Within the 1:3 hybrid tier, convex-hull pricing reduces the sample SD by $2.4\times$ over Unpriced ($\pm 0.0063$ vs.\ $\pm 0.0153$), while Hybrid SCHR-Simplicial achieves the lowest NLL ($4.1299 \pm 0.0044$, $p=0.026$ vs.\ RoPE-MHSA). Whiskers show one sample SD. \textbf{(b)}~The dashed line marks chance. Pure SCHR-Simplicial cuts perplexity by $60.5\%$ relative to Pure SCHR-CP ($236.60 \to 93.44$), while retaining higher-order XOR capability ($61.0\%$).}
 \label{fig:master_38m}
 \end{figure}
 
@@ -637,184 +564,48 @@ $k$ & $\tau$ & $m$ & Parity (\%) & Val NLL $\downarrow$ & $\overline{W}(S)$ & $\
 
 \begin{figure}[t]
 \centering
-\begin{tikzpicture}
-% --- Panel (a): Fixed-Task 3-Fold XOR Arity Resonance ---
-\begin{axis}[
-    name=ab1,
-    width=0.415\textwidth,
-    height=4.3cm,
-    xmin=1.5, xmax=6.5,
-    ymin=46.5, ymax=81.0,
-    xtick={2,3,4,6},
-    xlabel={Model Contraction Arity $k$},
-    ylabel={Fixed 3-Fold XOR Acc (\% $\uparrow$)},
-    title={\textbf{(a)} Fixed-Task Arity Resonance ($m=4$)},
-    xticklabel style={font=\scriptsize},
-    yticklabel style={font=\scriptsize},
-    xlabel style={font=\small},
-    ylabel style={font=\small},
-    title style={font=\small},
-    grid=both,
-    grid style={dotted, gray!50},
-    legend style={at={(0.98,0.97)}, anchor=north east, font=\tiny, fill=white, fill opacity=0.92},
-]
-\draw[dashed, gray!70] (axis cs:1.5,50) -- (axis cs:6.5,50) node[pos=0.28, anchor=south, font=\tiny, text=gray!80!black] {50\% chance};
-\addplot+[
-    color=schrblue, very thick, mark=*, mark size=2.6pt,
-    error bars/.cd, y dir=both, y explicit, error bar style={thick}
-] coordinates {
-    (2, 52.93) +- (0, 1.08)
-    (3, 61.56) +- (0, 3.26)
-    (4, 62.03) +- (0, 1.19)
-    (6, 52.82) +- (0, 3.43)
-};
-\addlegendentry{Pure SCHR-CP}
-
-\addplot+[
-    only marks, color=schrred, mark=diamond*, mark size=3.4pt,
-    error bars/.cd, y dir=both, y explicit, error bar style={thick, color=schrred}
-] coordinates {
-    (4.24, 59.08) +- (0, 2.97)
-};
-\addlegendentry{Pure SCHR-Simp.}
-
-\node[font=\tiny\bfseries, text=schrblue, anchor=south] at (axis cs:4.0, 63.6) {62.0\%};
-\node[font=\tiny\bfseries, text=schrred, anchor=north] at (axis cs:4.24, 55.4) {59.1\%};
+\begin{tikzpicture}[font=\sffamily\scriptsize,text=schrblue]
+\begin{axis}[schr plot,at={(0cm,0cm)},anchor=south west,
+    width=4.2cm,height=3.5cm,title={(a) Fixed XOR (\%)},
+    xmin=1.6,xmax=6.4,xtick={2,3,4,6},xlabel={Arity $k$},ymin=46,ymax=75,ytick={50,55,60,65,70},legend pos=north east]
+\draw[dashed,schrslate] (axis cs:1.6,50)--(axis cs:6.4,50);
+\addplot[schrcp,mark=*,error bars/.cd,y dir=both,y explicit] coordinates {(2,52.93) +- (0,1.08) (3,61.56) +- (0,3.26) (4,62.03) +- (0,1.19) (6,52.82) +- (0,3.43)};
+\addlegendentry{Pure CP}
+\addplot[schrteal,mark=square*,only marks,error bars/.cd,y dir=both,y explicit] coordinates {(4,59.08) +- (0,2.97)};
+\addlegendentry{Pure Simplicial}
 \end{axis}
+\begin{axis}[schr plot,at={(5.5cm,0cm)},anchor=south west,
+    width=4.2cm,height=3.5cm,title={(b) Validation NLL},
+    xmin=1.6,xmax=6.4,xtick={2,3,4,6},xlabel={Arity $k$},ymin=5.10,ymax=5.50,ytick={5.1,5.2,5.3,5.4,5.5}]
+\addplot[schrblue,mark=*] coordinates {(2,5.2642) (3,5.1807) (4,5.1582) (6,5.4466)};
 
-% --- Panel (b): LM NLL & Wire Compression vs k ---
-\begin{axis}[
-    name=ab2,
-    at={($(ab1.east)+(1.85cm,0)$)},
-    anchor=west,
-    width=0.415\textwidth,
-    height=4.3cm,
-    xmin=1.5, xmax=6.5,
-    ymin=5.04, ymax=5.65,
-    xtick={2,3,4,6},
-    axis y line*=left,
-    xlabel={Model Contraction Arity $k$},
-    ylabel={Val NLL ($\downarrow$, $\tau=0.15$)},
-    title={\textbf{(b)} LM NLL \& Wire Compression vs.\ $k$},
-    xticklabel style={font=\scriptsize},
-    yticklabel style={font=\scriptsize, /pgf/number format/fixed, /pgf/number format/precision=2},
-    xlabel style={font=\small},
-    ylabel style={font=\small, text=schrblue},
-    title style={font=\small},
-    grid=both,
-    grid style={dotted, gray!50},
-]
-\addplot[color=schrblue, very thick, mark=square*, mark size=2.6pt] coordinates {
-    (2, 5.2642)
-    (3, 5.1807)
-    (4, 5.1582)
-    (6, 5.4466)
-};
-\node[font=\tiny\bfseries, text=schrblue, below=3pt] at (axis cs:4, 5.1582) {\textbf{5.158} (min)};
 \end{axis}
-
-\begin{axis}[
-    at={(ab2.south west)},
-    anchor=south west,
-    width=0.415\textwidth,
-    height=4.3cm,
-    xmin=1.5, xmax=6.5,
-    ymin=-0.45, ymax=8.6,
-    xtick=\empty,
-    axis y line*=right,
-    axis x line=none,
-    ylabel={$\mathcal{C}_{\mathrm{pair}} / \mathcal{C}_{\mathrm{hull}}$ Ratio ($\uparrow$)},
-    ylabel style={font=\small, text=schrred},
-    yticklabel style={font=\scriptsize},
-    legend style={at={(0.03,0.97)}, anchor=north west, font=\tiny, fill=white, fill opacity=0.92},
-]
-\addplot[color=schrred, very thick, dashed, mark=*, mark size=2.4pt] coordinates {
-    (2, 1.00)
-    (3, 2.00)
-    (4, 3.29)
-    (6, 6.75)
-};
-\addlegendentry{Empirical Ratio}
-\addplot[color=schrgreen!80!black, thick, dotted, mark=triangle*, mark size=2.4pt] coordinates {
-    (2, 1.00)
-    (3, 2.00)
-    (4, 3.29)
-    (6, 6.68)
-};
-\addlegendentry{Theory (Prop.~\ref{prop:sudakov})}
-\node[font=\tiny\bfseries, text=schrred, anchor=north] at (axis cs:2.0, 0.72) {$1.00\times$};
-\node[font=\tiny\bfseries, text=schrred, anchor=south east] at (axis cs:2.96, 2.52) {$2.00\times$};
-\node[font=\tiny\bfseries, text=schrred, anchor=south east] at (axis cs:3.92, 3.48) {$3.29\times$};
-\node[font=\tiny\bfseries, text=schrred, above left=2pt] at (axis cs:6.0, 6.78) {$6.75\times$};
+\begin{axis}[schr plot,at={(11cm,0cm)},anchor=south west,
+    width=4.2cm,height=3.5cm,title={Pair/hull cost ratio},
+    xmin=1.6,xmax=6.4,xtick={2,3,4,6},xlabel={Arity $k$},ymin=0,ymax=8,ytick={0,2,4,6,8},legend pos=north west]
+\addplot[schrteal,mark=*,mark size=3pt] coordinates {(2,1) (3,2) (4,3.29) (6,6.75)};
+\addlegendentry{Empirical}
+\addplot[only marks,schrblue,mark=o,mark size=4pt] coordinates {(2,1) (3,2) (4,3.29) (6,6.68)};
+\addlegendentry{Theory}
 \end{axis}
-
-% --- Panel (c): Placement Dimension m Tradeoff ---
-\begin{axis}[
-    name=ab3,
-    at={($(ab1.south)!0.5!(ab2.south)+(0,-2.05cm)$)},
-    anchor=north,
-    width=0.58\textwidth,
-    height=4.1cm,
-    xmode=log,
-    log basis x=2,
-    xmin=1.6, xmax=20.0,
-    ymin=5.152, ymax=5.179,
-    xtick={2,4,8,16},
-    xticklabels={2,4,8,16},
-    axis y line*=left,
-    xlabel={Ambient Placement Sphere Dimension $m$ ($k=4, \tau=0.15$)},
-    ylabel={FineWeb-Edu Val NLL ($\downarrow$)},
-    title={\textbf{(c)} Sphere Dimension $m$ Trade-off \& Learned $\tau^*$},
-    xticklabel style={font=\scriptsize},
-    yticklabel style={font=\scriptsize, /pgf/number format/fixed, /pgf/number format/precision=4},
-    xlabel style={font=\small},
-    ylabel style={font=\small, text=schrblue},
-    title style={font=\small},
-    grid=both,
-    grid style={dotted, gray!50},
-]
-\addplot[color=schrblue, very thick, mark=*, mark size=2.6pt] coordinates {
-    (2, 5.1603)
-    (4, 5.1582)
-    (8, 5.1625)
-    (16, 5.1706)
-};
-\addplot[only marks, color=schrorange, mark=star, mark size=4.0pt, thick] coordinates {(4.0, 5.1623)};
-\node[font=\tiny\bfseries, text=schrblue, below=3pt] at (axis cs:4, 5.1582) {\textbf{5.1582} (min)};
-\node[font=\tiny\bfseries, text=schrorange!90!black, anchor=west] (l_tau) at (axis cs:5.2, 5.1558) {$\tau^* = 0.152$};
-\draw[thin, schrorange!80!black] (l_tau.west) -- (axis cs:4.1, 5.1618);
+\begin{axis}[schr plot,at={(0cm,-5.6cm)},anchor=south west,
+    width=6.8cm,height=3.45cm,title={(c) Validation NLL},
+    xmode=log,log basis x=2,xmin=1.7,xmax=19,xtick={2,4,8,16},xticklabels={2,4,8,16},xlabel={Placement dimension $m$},ymin=5.155,ymax=5.175,ytick={5.155,5.16,5.165,5.17,5.175},yticklabel style={/pgf/number format/precision=3},legend pos=north west]
+\addplot[schrblue,mark=*] coordinates {(2,5.1603) (4,5.1582) (8,5.1625) (16,5.1706)};
+\addlegendentry{Fixed $\tau=0.15$}
+\addplot[schrcp,only marks,mark=diamond*,mark size=3pt] coordinates {(4,5.1623)};
+\addlegendentry{Learned $\tau^*=0.1523$}
 \end{axis}
-
-\begin{axis}[
-    at={(ab3.south west)},
-    anchor=south west,
-    width=0.58\textwidth,
-    height=4.1cm,
-    xmode=log,
-    log basis x=2,
-    xmin=1.6, xmax=20.0,
-    ymin=44, ymax=86,
-    xtick=\empty,
-    axis y line*=right,
-    axis x line=none,
-    ylabel={Scattered Parity Acc (\% $\uparrow$)},
-    ylabel style={font=\small, text=schrred},
-    yticklabel style={font=\scriptsize},
-    legend style={at={(0.03,0.97)}, anchor=north west, font=\tiny, fill=white, fill opacity=0.92},
-]
-\addplot[color=schrred, very thick, dashed, mark=diamond*, mark size=2.6pt] coordinates {
-    (2, 51.15)
-    (4, 63.16)
-    (8, 72.41)
-    (16, 71.97)
-};
-\addlegendentry{Parity Acc (\%)}
-\addplot[only marks, color=schrgreen!85!black, mark=star, mark size=3.8pt, thick] coordinates {(4.0, 66.02)};
-\addlegendentry{Learned $\tau^* = 0.152$}
-\node[font=\tiny\bfseries, text=schrred, above=2pt] at (axis cs:8, 72.41) {\textbf{72.4\%}};
+\begin{axis}[schr plot,at={(8.4cm,-5.6cm)},anchor=south west,
+    width=6.8cm,height=3.45cm,title={Scattered parity accuracy (\%)},
+    xmode=log,log basis x=2,xmin=1.7,xmax=19,xtick={2,4,8,16},xticklabels={2,4,8,16},xlabel={Placement dimension $m$},ymin=46,ymax=76,ytick={50,55,60,65,70,75},legend pos=south east]
+\addplot[schrblue,mark=*] coordinates {(2,51.15) (4,63.16) (8,72.41) (16,71.97)};
+\addlegendentry{Fixed $\tau=0.15$}
+\addplot[schrcp,only marks,mark=diamond*,mark size=3pt] coordinates {(4,66.02)};
+\addlegendentry{Learned $\tau^*=0.1523$}
 \end{axis}
 \end{tikzpicture}
-\caption{Geometric and arity ablations. \textbf{(a)} Holding the 3-fold XOR task fixed ($k_{\mathrm{task}}=4$), Pure SCHR-CP exhibits an inverted-U resonance peaking at $k=4$ ($62.03\%$). \textbf{(b)} On FineWeb-Edu ($32.8\text{M}$ tokens), Val NLL reaches its minimum at $k=4$ ($5.1582$) while empirical $\mathcal{C}_{\mathrm{pair}}/\mathcal{C}_{\mathrm{hull}}$ matches Proposition~\ref{prop:sudakov} ($1.00\times \to 6.75\times$). \textbf{(c)} Increasing sphere dimension $m$ lifts parity from $51.1\%$ to $72.4\%$ ($m=8$), while unscaled $\tau=0.15$ pushes LM NLL past its $m=4$ optimum ($5.1582 \to 5.1706$); learnable $\tau^*$ converges autonomously to $0.1523$.}
+\caption{Geometric and arity ablations. Panels (a) and (b) use $m=4$. Panels (b) and (c) use Hybrid SCHR-CP with $\tau=0.15$ unless marked. \textbf{(a)} Whiskers show one sample SD. The dashed line marks chance. Holding the 3-fold XOR task fixed ($k_{\mathrm{task}}=4$), Pure SCHR-CP exhibits an inverted-U resonance peaking at $k=4$ ($62.03\%$). \textbf{(b)} On FineWeb-Edu ($32.8\text{M}$ tokens), Val NLL reaches its minimum at $k=4$ ($5.1582$) while empirical $\mathcal{C}_{\mathrm{pair}}/\mathcal{C}_{\mathrm{hull}}$ matches Proposition~\ref{prop:sudakov} ($1.00\times \to 6.75\times$). \textbf{(c)} At $k=4$, increasing sphere dimension $m$ lifts parity from $51.1\%$ to $72.4\%$ ($m=8$), while unscaled $\tau=0.15$ pushes LM NLL past its $m=4$ optimum ($5.1582 \to 5.1706$); learnable $\tau^*$ converges autonomously to $0.1523$.}
 \label{fig:ablations}
 \end{figure}
 
@@ -852,134 +643,82 @@ Large & RoPE-MHSA & 85.0M (123.6M) & 3.8653 & 47.72 & 150.42 & 6.87 & 790.21 & 4
 
 \begin{figure}[t]
 \centering
-\begin{tikzpicture}
-% --- Panel (a): 124M Convergence Curves ---
-\begin{axis}[
-    name=sc1,
-    width=0.40\textwidth,
-    height=4.3cm,
-    xmin=20, xmax=270,
-    ymin=3.80, ymax=5.65,
-    xlabel={Training Tokens Seen (Millions)},
-    ylabel={FineWeb-Edu Val NLL ($\downarrow$)},
-    title={\textbf{(a)} $123.6\text{M}$ Convergence},
-    xticklabel style={font=\scriptsize},
-    yticklabel style={font=\scriptsize, /pgf/number format/fixed, /pgf/number format/precision=2},
-    xlabel style={font=\small},
-    ylabel style={font=\small},
-    title style={font=\small},
-    grid=both,
-    grid style={dotted, gray!50},
-    legend style={at={(0.98,0.97)}, anchor=north east, font=\tiny, fill=white, fill opacity=0.92},
-]
-\addplot[color=schrblue, very thick, mark=*, mark size=1.8pt] coordinates {
+\begin{tikzpicture}[font=\sffamily\scriptsize,text=schrblue]
+\begin{axis}[schr plot,at={(0cm,0cm)},anchor=south west,
+    width=4.1cm,height=3.75cm,title={(a) Validation NLL},
+    xmin=10,xmax=275,xtick={50,100,150,200,250},xlabel={Training tokens (millions)},ymin=3.75,ymax=5.7,legend pos=north east]
+\addplot[schrblue,mark=none] coordinates {
     (26.21, 5.4925) (52.43, 4.8360) (78.64, 4.4905) (104.86, 4.2816) (131.07, 4.1490)
     (157.29, 4.0528) (183.50, 3.9746) (209.72, 3.9231) (235.93, 3.8882) (262.14, 3.8653)
 };
 \addlegendentry{RoPE-MHSA}
-
-\addplot[color=schrgreen!85!black, thick, dashed, mark=triangle*, mark size=2.0pt] coordinates {
+\addplot[schrcp,dashed,mark=none] coordinates {
     (26.21, 5.5189) (52.43, 4.8373) (78.64, 4.5511) (104.86, 4.3454) (131.07, 4.2040)
     (157.29, 4.1049) (183.50, 4.0221) (209.72, 3.9722) (235.93, 3.9362) (262.14, 3.9131)
 };
-\addlegendentry{SCHR-CP (1:3)}
-
-\addplot[color=schrred, very thick, mark=square*, mark size=1.8pt] coordinates {
+\addlegendentry{CP 1:3}
+\addplot[schrteal,densely dotted,mark=none] coordinates {
     (26.21, 5.5343) (52.43, 4.8493) (78.64, 4.4933) (104.86, 4.2866) (131.07, 4.1472)
     (157.29, 4.0475) (183.50, 3.9682) (209.72, 3.9184) (235.93, 3.8837) (262.14, 3.8624)
 };
-\addlegendentry{SCHR-Simp.\ (1:3)}
+\addlegendentry{Simplicial 1:3}
 \end{axis}
+\begin{axis}[schr plot,at={(5.7cm,0cm)},anchor=south west,
+    width=4.1cm,height=3.75cm,title={NLL minus RoPE},
+    xmin=10,xmax=275,xtick={50,100,150,200,250},xlabel={Training tokens (millions)},ymin=-0.02,ymax=0.08,yticklabel style={/pgf/number format/fixed},ytick={-0.02,0,0.02,0.04,0.06,0.08}]
+\draw[schrblue] (axis cs:10,0)--(axis cs:275,0);
+\addplot[schrcp,mark=triangle*,dashed,mark size=1.45pt] coordinates {(26.21,0.0264) (52.43,0.0013) (78.64,0.0606) (104.86,0.0638) (131.07,0.0550) (157.29,0.0521) (183.50,0.0475) (209.72,0.0491) (235.93,0.0480) (262.14,0.0478)};
+\addplot[schrteal,mark=square*,mark size=1.25pt] coordinates {(26.21,0.0418) (52.43,0.0133) (78.64,0.0028) (104.86,0.0050) (131.07,-0.0018) (157.29,-0.0053) (183.50,-0.0064) (209.72,-0.0047) (235.93,-0.0045) (262.14,-0.0029)};
 
-% --- Panel (b): Analytical Compute Scaling (top-right) ---
-\begin{axis}[
-    name=sc2,
-    at={($(sc1.east)+(2.10cm,0)$)},
-    anchor=west,
-    width=0.40\textwidth,
-    height=4.3cm,
-    xmode=log,
-    log basis x=2,
-    xmin=450, xmax=11000,
-    ymin=38, ymax=225,
-    xtick={512,1024,2048,4096,8192},
-    xticklabels={512,1024,2048,4096,8192},
-    xlabel={Sequence Context Length $N$},
-    ylabel={MFLOPs / Token ($\downarrow$)},
-    title={\textbf{(b)} Compute Scaling ($12\text{L}, d=512$)},
-    xticklabel style={font=\scriptsize},
-    yticklabel style={font=\scriptsize},
-    xlabel style={font=\small},
-    ylabel style={font=\small},
-    title style={font=\small},
-    grid=both,
-    grid style={dotted, gray!50},
-    legend style={at={(0.03,0.97)}, anchor=north west, font=\tiny, fill=white, fill opacity=0.92},
-]
-\addplot[color=schrblue, very thick, mark=*, mark size=2.2pt] coordinates {
+\end{axis}
+\begin{axis}[schr plot,at={(11.05cm,0cm)},anchor=south west,
+    width=4.4cm,height=3.75cm,title={(b) MFLOPs/token},
+    xmode=log,log basis x=2,xmin=430,xmax=9800,xtick={512,1024,2048,4096,8192},xticklabels={512,1024,2048,4096,8192},xlabel={Sequence length $N$},ymin=55,ymax=208,legend pos=north west]
+\addplot[schrblue,mark=*] coordinates {
     (512, 81.59) (1024, 87.88) (2048, 100.47) (4096, 125.63) (8192, 175.96)
 };
 \addlegendentry{RoPE-MHSA}
-
-\addplot[color=schrred, very thick, mark=square*, mark size=2.2pt] coordinates {
+\addplot[schrteal,mark=square*] coordinates {
     (512, 78.75) (1024, 83.47) (2048, 92.91) (4096, 111.78) (8192, 149.53)
 };
-\addlegendentry{SCHR-Simp.\ (1:3)}
-
-\addplot[color=schrgreen!85!black, very thick, dashed, mark=diamond*, mark size=2.6pt] coordinates {
+\addlegendentry{Simplicial 1:3}
+\addplot[schrcp,mark=triangle*,dashed] coordinates {
     (512, 70.24) (1024, 70.24) (2048, 70.24) (4096, 70.24) (8192, 70.24)
 };
-\addlegendentry{Pure SCHR-Simp.}
-
-\node[font=\tiny\bfseries, text=schrblue, anchor=south] at (axis cs:8192, 181.5) {176.0};
-\node[font=\tiny\bfseries, text=schrred, align=right, anchor=north east] (l_hv2_fl) at (axis cs:10400, 132.0) {149.5\\($-15.0\%$)};
-\draw[thin, schrred!70] (l_hv2_fl.north) -- (axis cs:8192, 146.5);
-\node[font=\tiny\bfseries, text=schrgreen!85!black, anchor=north east, fill=white, fill opacity=0.85, text opacity=1, inner sep=0.6pt] at (axis cs:8150, 66.5) {70.2 ($-60.1\%$)};
+\addlegendentry{Pure Simplicial}
 \end{axis}
 
-% --- Panel (c): 2x Context Extrapolation (bottom-wide) ---
-\begin{axis}[
-    name=sc3,
-    at={($(sc1.south)!0.5!(sc2.south)+(0,-2.80cm)$)},
-    anchor=north,
-    width=0.86\textwidth,
-    height=4.0cm,
-    ybar=4pt,
-    bar width=14pt,
-    ymin=3.55, ymax=6.12,
-    symbolic x coords={S1,S2,L1,L2},
-    xtick=data,
-    xticklabels={33.5M\\($0\dots 511$), 33.5M\\($512\dots 1023$), 124M\\($0\dots 511$), 124M\\($512\dots 1023$)},
-    xticklabel style={align=center, font=\scriptsize},
-    yticklabel style={font=\scriptsize, /pgf/number format/fixed, /pgf/number format/precision=2},
-    ylabel={Held-Out NLL ($\downarrow$, nats/token)},
-    ylabel style={font=\small},
-    title={\textbf{(c)} Zero-Shot $2\times$ Context Length Extrapolation ($N = 512 \to 1024$)},
-    title style={font=\small, yshift=18pt},
-    ymajorgrids=true,
-    grid style={dotted, gray!50},
-    enlarge x limits=0.18,
-    legend style={at={(0.5,1.02)}, anchor=south, legend columns=3, font=\scriptsize, draw=none, fill=none},
-    nodes near coords,
-    nodes near coords style={font=\tiny\bfseries, rotate=90, anchor=west, /pgf/number format/fixed, /pgf/number format/precision=4},
-]
-\addplot[fill=schrblue!85, draw=schrblue!95!black] coordinates {
-    (S1, 4.7874) (S2, 5.0497) (L1, 3.8703) (L2, 4.3158)
-};
-\addlegendentry{RoPE-MHSA}
+\node[anchor=west,font=\sffamily\bfseries\footnotesize] at (-0.45,-1.7) {(c) Held-out NLL at twice the training length};
+\foreach \offset/\tier/\base/\top/\startrow/\stoprow in {0/33.5/4.7/5.1/0/4,8.4/123.6/3.8/4.8/3/7}{
+  \begin{scope}[xshift=\offset cm]
+  \node[anchor=west,font=\sffamily\bfseries\scriptsize] at (-0.45,-2.35) {\tier M};
+  \node at (2.65,-2.35) {Tokens 0--511};
+  \node at (6.35,-2.35) {512--1023};
+  \foreach \row/\model/\ink/\first/\second in {
+    1/RoPE-MHSA/schrblue/4.7874/5.0497,
+    2/CP 1:3/schrcp/4.7734/5.0044,
+    3/Simplicial 1:3/schrteal/4.7441/4.7255,
+    4/RoPE-MHSA/schrblue/3.8703/4.3158,
+    5/CP 1:3/schrcp/3.9167/4.6712,
+    6/Simplicial 1:3/schrteal/3.8649/3.9633}{
+    \ifnum\row>\startrow\ifnum\row<\stoprow
+      \pgfmathsetmacro{\yy}{-3.05-mod(\row-1,3)*0.72}
+      \node[anchor=west,text=\ink] at (-0.45,\yy) {\model};
+      \node at (2.65,\yy) {\first};
+      \node at (6.35,\yy) {\second};
+      \draw[schrslate!22] (3.35,\yy)--(5.65,\yy);
 
-\addplot[fill=schrgreen!80, draw=schrgreen!95!black] coordinates {
-    (S1, 4.7734) (S2, 5.0044) (L1, 3.9167) (L2, 4.6712)
-};
-\addlegendentry{SCHR-CP (1:3)}
-
-\addplot[fill=schrred!85, draw=schrred!95!black] coordinates {
-    (S1, 4.7441) (S2, 4.7255) (L1, 3.8649) (L2, 3.9633)
-};
-\addlegendentry{SCHR-Simp.\ (1:3)}
-\end{axis}
+      \draw[\ink,thick] ({3.35+2.3*(\first-\base)/(\top-\base)},\yy) -- ({3.35+2.3*(\second-\base)/(\top-\base)},\yy);
+      \draw[\ink,fill=white,thick] ({3.35+2.3*(\first-\base)/(\top-\base)},\yy) circle (2pt);
+      \fill[\ink] ({3.35+2.3*(\second-\base)/(\top-\base)},\yy) circle (2pt);
+    \fi\fi
+  }
+  \node[schrslate] at (3.35,-5) {\base};
+  \node[schrslate] at (5.65,-5) {\top};
+  \end{scope}
+}
 \end{tikzpicture}
-\caption{Scaling and systems efficiency. \textbf{(a)} At GPT-2 Small scale ($123.6\text{M}$ total / $85.0\text{M}$ non-emb, $262.1\text{M}$ tokens), Hybrid SCHR-Simplicial matches RoPE-MHSA ($3.8624$ vs.\ $3.8653$ NLL) while eliminating SCHR-CP's scale deficit ($3.9131$). \textbf{(b)} Forward MFLOPs/token scale sub-quadratically, saving $15.0\%$ (Hybrid SCHR-Simplicial) and $60.1\%$ (Pure SCHR-Simplicial) at $N=8192$. \textbf{(c)} Evaluated zero-shot at $2\times$ training sequence length ($N=1024$), Hybrid SCHR-Simplicial cuts second-half NLL ($512\dots 1023$) by $-0.324$ nats at $33.5\text{M}$ and $-0.3525$ nats ($-29.7\%$ PPL) at $123.6\text{M}$, whereas SCHR-CP's absolute sphere anchors fail ($4.6712$).}
+\caption{Scaling and systems efficiency. Negative NLL differences favor the hybrid over RoPE-MHSA. \textbf{(a)} At GPT-2 Small scale ($123.6\text{M}$ total / $85.0\text{M}$ non-emb, $262.1\text{M}$ tokens), Hybrid SCHR-Simplicial matches RoPE-MHSA ($3.8624$ vs.\ $3.8653$ NLL) while eliminating SCHR-CP's scale deficit ($3.9131$). \textbf{(b)} At $L=12$ and $d=512$, forward MFLOPs/token fall by $15.0\%$ (Hybrid SCHR-Simplicial) and $60.1\%$ (Pure SCHR-Simplicial) at $N=8192$. \textbf{(c)} Open and filled circles denote the first and second halves, respectively. Evaluated zero-shot at $2\times$ training sequence length ($N=1024$), Hybrid SCHR-Simplicial cuts second-half NLL ($512\dots 1023$) by $0.324$ nats at $33.5\text{M}$ and $0.3525$ nats ($-29.7\%$ PPL) at $123.6\text{M}$, whereas SCHR-CP's absolute sphere anchors fail ($4.6712$).}
 \label{fig:scaling_ood}
 \end{figure}
 
