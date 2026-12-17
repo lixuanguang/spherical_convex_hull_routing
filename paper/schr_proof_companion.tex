@@ -1,0 +1,949 @@
+\documentclass[11pt]{article}
+
+% ==============================================================================
+% ANONYMITY TOGGLE: Set \anonymoustrue for double-blind builds.
+% ==============================================================================
+\newif\ifanonymous
+\anonymousfalse
+
+\usepackage[letterpaper, margin=0.68in, top=0.64in, bottom=0.68in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage{microtype}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{float}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{tabularx}
+\usepackage{xcolor}
+\usepackage{enumitem}
+\usepackage{caption}
+\usepackage{fancyhdr}
+\usepackage{lastpage}
+\usepackage{tikz}
+\usepackage{pgfplots}
+
+\pgfplotsset{compat=1.18}
+\usetikzlibrary{arrows.meta,positioning,calc,shapes.geometric,backgrounds,plotmarks,shadings,decorations.pathreplacing,fit,patterns}
+
+% Clean Visual Palette (matching schr_layman_guide.tex)
+\definecolor{schrnavy}{HTML}{0B3C5D}
+\definecolor{schrblue}{HTML}{1F77B4}
+\definecolor{schrred}{HTML}{D62728}
+\definecolor{schrgreen}{HTML}{2CA02C}
+\definecolor{schrorange}{HTML}{E67E22}
+\definecolor{schrslate}{HTML}{4A5568}
+\definecolor{schrbg}{HTML}{F7F9FC}
+
+% Helper: Soft 3D sphere macro (cx, cy, radius, color)
+\newcommand{\drawsphere}[4]{%
+  \shade[shading=radial, inner color=white, outer color=#4!18] (#1, #2) circle (#3);
+  \draw[#4!32, dashed, thin] (#1-#3, #2) arc[start angle=180, end angle=0, x radius=#3, y radius=0.27*#3];
+  \draw[#4!42, thin] (#1-#3, #2) arc[start angle=180, end angle=360, x radius=#3, y radius=0.27*#3];
+  \draw[#4!60, line width=0.8pt] (#1, #2) circle (#3);
+}
+
+\pgfplotsset{
+  schr axis/.style={
+    axis x line*=bottom,
+    axis y line*=left,
+    axis line style={schrslate!65, line width=0.75pt},
+    tick style={schrslate!55, line width=0.6pt},
+    tick align=outside,
+    major grid style={dotted, schrslate!35},
+  }
+}
+
+\usepackage[
+  colorlinks=true,
+  linkcolor=schrnavy,
+  citecolor=schrnavy,
+  urlcolor=schrnavy,
+  pdftitle={Digesting the Proofs: Intuition, Mathematical Background, and Visual Walkthroughs for Spherical Convex-Hull Routing (SCHR)},
+  pdfauthor={\ifanonymous Anonymous Authors\else Xuanguang Li\fi},
+  pdfsubject={A Step-by-Step Mathematical Companion to Propositions 1-4 of SCHR},
+  pdfkeywords={Spherical Convex-Hull Routing, SCHR, Sudakov-Fernique, Mean Width, Simplicial Complex, Cayley Transform, SO(m), Relative-Lag RoPE, 3SUM}
+]{hyperref}
+
+% Clean sans-serif headings
+\makeatletter
+\renewcommand{\section}{\@startsection{section}{1}{\z@}%
+  {-1.5ex \@plus -0.25ex \@minus -0.1ex}%
+  {0.6ex \@plus 0.15ex}%
+  {\normalfont\Large\bfseries\sffamily\color{schrnavy}}}
+\renewcommand{\subsection}{\@startsection{subsection}{2}{\z@}%
+  {-1.1ex \@plus -0.2ex \@minus -0.1ex}%
+  {0.4ex \@plus 0.1ex}%
+  {\normalfont\large\bfseries\sffamily\color{schrblue!90!black}}}
+\makeatother
+
+\captionsetup{font=small, labelfont={bf,sf}, textfont=sf, skip=5pt}
+\setlength{\parskip}{0.40em}
+\setlength{\parindent}{0pt}
+\setlength{\textfloatsep}{10pt plus 2pt minus 2pt}
+\setlength{\intextsep}{8pt plus 2pt minus 2pt}
+
+\pagestyle{fancy}
+\fancyhf{}
+\renewcommand{\headrulewidth}{0pt}
+\fancyfoot[L]{\footnotesize\sffamily\color{schrslate}Digesting the Proofs --- A Step-by-Step Companion to SCHR (Propositions 1--4)}
+\fancyfoot[R]{\footnotesize\sffamily\color{schrslate}Page \thepage\ of \pageref*{LastPage}}
+\fancypagestyle{plain}{%
+  \fancyhf{}%
+  \renewcommand{\headrulewidth}{0pt}%
+}
+
+% ==============================================================================
+% REUSABLE CALLOUT BOX MACROS
+% ==============================================================================
+\newcommand{\statementbox}[2]{%
+  \par\smallskip\noindent
+  \begin{tikzpicture}
+    \node[
+      draw=schrnavy!60,
+      fill=schrbg,
+      rounded corners=6pt,
+      line width=0.9pt,
+      inner sep=8pt,
+      text width=\dimexpr\textwidth-18pt\relax,
+      align=left
+    ] {%
+      {\footnotesize\bfseries\sffamily\color{schrnavy} FORMAL STATEMENT \textemdash\ #1}\par\vspace{3pt}
+      {\small #2}%
+    };
+  \end{tikzpicture}\par\smallskip
+}
+
+\newcommand{\intuitionbox}[2]{%
+  \par\smallskip\noindent
+  \begin{tikzpicture}
+    \node[
+      draw=schrblue!55,
+      fill=schrblue!5,
+      rounded corners=6pt,
+      line width=0.8pt,
+      inner sep=8pt,
+      text width=\dimexpr\textwidth-18pt\relax,
+      align=left
+    ] {%
+      {\footnotesize\bfseries\sffamily\color{schrblue!90!black} BACKGROUND TOOL \& INTUITION \textemdash\ #1}\par\vspace{3pt}
+      {\small\color{black!90} #2}%
+    };
+  \end{tikzpicture}\par\smallskip
+}
+
+\newcommand{\caveatbox}[2]{%
+  \par\smallskip\noindent
+  \begin{tikzpicture}
+    \node[
+      draw=schrorange!75,
+      fill=schrorange!6,
+      rounded corners=6pt,
+      line width=0.8pt,
+      inner sep=8pt,
+      text width=\dimexpr\textwidth-18pt\relax,
+      align=left
+    ] {%
+      {\footnotesize\bfseries\sffamily\color{schrorange!85!black} SUBTLE CAVEATS \& WHAT TO WATCH FOR \textemdash\ #1}\par\vspace{3pt}
+      {\small\color{black!90} #2}%
+    };
+  \end{tikzpicture}\par\smallskip
+}
+
+\newcommand{\notesbox}[2]{%
+  \par\smallskip\noindent
+  \begin{tikzpicture}
+    \node[
+      draw=schrgreen!65!black,
+      fill=schrgreen!5,
+      rounded corners=6pt,
+      line width=0.85pt,
+      inner sep=8pt,
+      text width=\dimexpr\textwidth-18pt\relax,
+      align=left
+    ] {%
+      {\footnotesize\bfseries\sffamily\color{schrgreen!75!black} ASSUMPTIONS, EDGE CASES \& TECHNICAL NOTES \textemdash\ #1}\par\vspace{3pt}
+      {\small\color{black!90} #2}%
+    };
+  \end{tikzpicture}\par\smallskip
+}
+
+\begin{document}
+\thispagestyle{plain}
+
+% ==============================================================================
+% HERO BANNER
+% ==============================================================================
+\noindent
+\begin{tikzpicture}
+  \node[
+    draw=schrnavy!40,
+    fill=schrbg,
+    rounded corners=8pt,
+    line width=1.0pt,
+    inner sep=10pt,
+    text width=\dimexpr\textwidth-22pt\relax,
+    align=center
+  ] {%
+    {\scriptsize\bfseries\sffamily\color{schrred} MATHEMATICAL PROOF COMPANION}\par\vspace{3pt}
+    {\LARGE\bfseries\sffamily\color{schrnavy} Digesting the Proofs: Intuition, Mathematical Background,\\and Visual Walkthroughs for\\Spherical Convex-Hull Routing (SCHR)}\par\vspace{4pt}
+    {\normalsize\itshape\color{schrslate} A Step-by-Step Companion to Propositions 1--4}\par\vspace{5pt}
+    \ifanonymous
+      {\small\bfseries Anonymous Authors}\par
+    \else
+      {\small\bfseries Xuanguang Li} \quad\textbar\quad {\small Independent Researcher}\\[1pt]
+      {\small \href{mailto:lixuanguang@gmail.com}{\texttt{lixuanguang@gmail.com}}} \quad\textbar\quad {\small ORCID: \href{https://orcid.org/0009-0002-8165-2184}{\texttt{0009-0002-8165-2184}}}\\[2pt]
+      {\footnotesize\color{schrslate} December 2026 \quad\textbullet\quad Preprint DOI: \href{https://doi.org/10.5281/zenodo.25315734}{\texttt{10.5281/zenodo.25315734}}}\\[1pt]
+      {\footnotesize\color{schrslate} Companion to \texttt{paper/schr\_whitepaper.pdf} \quad\textbullet\quad Code: \href{https://github.com/lixuanguang/spherical\_convex\_hull\_routing}{\texttt{github.com/lixuanguang/spherical\_convex\_hull\_routing}}}
+    \fi
+  };
+\end{tikzpicture}
+
+\begingroup
+\renewcommand\thefootnote{}\footnote{%
+Manuscript text and vector figures licensed under \href{https://creativecommons.org/licenses/by/4.0/}{Creative Commons Attribution 4.0 International (CC BY 4.0)}. Accompanying \texttt{schr} Python software package and runnable notebook (\texttt{schr\_simplicial\_routing\_benchmark.ipynb}) licensed under \href{https://opensource.org/licenses/Apache-2.0}{Apache License 2.0}.%
+}
+\addtocounter{footnote}{-1}
+\endgroup
+
+\vspace{2pt}
+
+% ==============================================================================
+% SECTION 1: OPENING ROADMAP & MASTER REFERENCE TABLE
+% ==============================================================================
+\section{Opening Roadmap: How Propositions 1--4 Fit Together}
+
+A formal research paper compresses proofs into tight paragraphs so that every line fits within strict page budgets. That conciseness is ideal for archival publication, but when you want to \emph{genuinely own} every argument---re-deriving each line from first principles, spotting every hidden hypothesis, and understanding the exact boundary conditions---you want the geometric and algebraic scaffolding behind the derivations.
+
+This companion unpacks all four theoretical propositions of \emph{Spherical Convex-Hull Routing for Simplicial Tensor Contractions} (\texttt{schr\_whitepaper.tex}). Together, Propositions~1--4 form a single, logical arc:
+\begin{enumerate}[leftmargin=1.6em, itemsep=0.25em]
+  \item \textbf{Pricing Geometry (Proposition~1):} Why should a $k$-way router price a $k$-token tuple by its normalized convex-hull mean width $\overline{W}(S)$ instead of summing all $\binom{k}{2}$ pairwise distances? Because $\overline{W}(S)$ matches pairwise distance at $k=2$, exact semi-perimeter at $k=3$, and compresses clique wire cost by $\Omega(k^2/\sqrt{\log k})$.
+  \item \textbf{Algebraic Expressivity \& Shift Invariance (Proposition~2):} Once $k-1$ neighbors are selected, why does naive top-face multiplication (\texttt{SCHR-CP}) collapse on language modeling, and how does \texttt{SCHR-Simplicial} evaluate all $2^{k-1}-1$ faces in $\mathcal{O}(kd)$ FLOPs while achieving exact translation equivariance beyond training context $N_{\mathrm{train}}$?
+  \item \textbf{Manifold Symmetry Breaking \& Scale Calibration (Proposition~3):} How do we stop $k-1$ slots from fighting over the exact same nearest neighbors without knocking points off the sphere $\sqrt{m}\,\mathbb{S}^{m-1}$, and how do we keep hull pricing calibrated when the ambient sphere dimension $m$ changes?
+  \item \textbf{Expressivity Boundary (Proposition~4):} Where does hard separable $k$-NN routing hit a fundamental wall? Modular \texttt{Match3} (\texttt{3SUM}) proves that zero marginal mutual information traps any $1$-layer separable router in an $\mathcal{O}(A/\binom{L}{2})$ hit-rate plateau.
+\end{enumerate}
+
+\begin{table}[H]
+\centering
+\scriptsize
+\renewcommand{\arraystretch}{1.22}
+\begin{tabularx}{\textwidth}{@{} >{\raggedright\arraybackslash}p{1.55cm} >{\raggedright\arraybackslash}p{3.05cm} >{\raggedright\arraybackslash}p{4.35cm} >{\raggedright\arraybackslash}X @{}}
+\toprule
+\textbf{Result} & \textbf{Core Question} & \textbf{Mathematical Tools Used} & \textbf{Architectural Consequence} \\
+\midrule
+\textbf{Prop.~1} \newline (Wire Law) & Why price hulls by $\overline{W}(S)$ instead of $\binom{k}{2}$ chords? & Concentration of measure, polar decomposition, Sudakov--Fernique, Chernoff/MGF & $1.00\times, 2.00\times, 3.29\times, 6.68\times$ compression for $k=2,3,4,6$; sub-logarithmic width growth $\sqrt{\log k}$. \\
+\textbf{Prop.~2} \newline (Faces \& RoPE) & How to capture all faces \& extrapolate to $N > N_{\mathrm{train}}$? & Simplicial complexes, distributive Hadamard factorization, $SO(2)$ adjointness & All $2^{k-1}-1$ faces in $\mathcal{O}(kd)$ FLOPs ($-60.5\%$ PPL); exact shift equivariance for $t_i \ge W-1$. \\
+\textbf{Prop.~3} \newline (Cayley \& $m$) & How to break slot symmetry \& keep $\tau$ scale-free? & Lie algebra $\mathfrak{so}(m)$, Cayley transform $(I+S)^{-1}(I-S)$, radial Gaussian scaling & Isometric role rotations $R_s \in SO(m)$ via $4\times 4$ solve; $\tau_{\mathrm{eff}} = \tau\sqrt{4/m}$ cancels $\sqrt{m}$ drift. \\
+\textbf{Prop.~4} \newline (\texttt{3SUM} Wall) & Can hard $k$-NN solve modular \texttt{Match3}? & Marginal separability, $\mathbb{Z}_M$ group bijection, combinatorial hit-rate bound & Explains $50\%$ chance plateau on \texttt{Match3} ($\mathcal{O}(A/\binom{L}{2})$) and the 3-regime reasoning trichotomy. \\
+\bottomrule
+\end{tabularx}
+\caption{Master roadmap of Propositions 1--4 in \texttt{paper/schr\_whitepaper.tex}. Every symbol matches the main manuscript.}
+\label{tab:roadmap}
+\end{table}
+
+% ==============================================================================
+% SECTION 2: PROPOSITION 1
+% ==============================================================================
+\section{Proposition 1: Sudakov--Fernique Clique-to-Hull Wire-Compression Law}
+
+\statementbox{Definition 1 \& Proposition 1 (Whitepaper Section 2.1)}{%
+Let $\theta \sim \mathrm{Unif}(\mathbb{S}^{m-1})$ and define the isotropic projection constant $c_m := \mathbb{E}[|\theta_1|] = \frac{\Gamma(m/2)}{\sqrt{\pi}\,\Gamma((m+1)/2)}$. For any finite set $S = \{v_0, \dots, v_{k-1}\} \subset \mathbb{R}^m$ with diameter $D := \max_{a,b}\|v_a - v_b\|_2$, pairwise clique cost $\mathcal{C}_{\mathrm{pair}}(S) := \sum_{0 \le a < b < k}\|v_a - v_b\|_2$, and mean chord length $\bar{d} := \binom{k}{2}^{-1}\mathcal{C}_{\mathrm{pair}}(S)$, the \emph{normalized Gaussian convex-hull mean width} is
+\[
+\overline{W}(S) := \frac{1}{c_m}\,\mathbb{E}_{\theta \sim \mathrm{Unif}(\mathbb{S}^{m-1})}\!\left[\max_{u \in S} \langle u, \theta \rangle - \min_{v \in S} \langle v, \theta \rangle\right].
+\]
+Then:
+\begin{enumerate}[leftmargin=1.5em, itemsep=0.15em, topsep=2pt]
+  \item[\textnormal{(i)}] \textbf{Gaussian equivalence:} For $g \sim \mathcal{N}(0, I_m)$, $\overline{W}(S) = \sqrt{2\pi}\,\mathbb{E}_g\bigl[\max_{u \in S}\langle u, g\rangle\bigr]$ (after centering $S$).
+  \item[\textnormal{(ii)}] \textbf{Exact low-arity identities:} For $k=2$, $\overline{W}(S) = \|v_0 - v_1\|_2 = \mathcal{C}_{\mathrm{pair}}(S)$ ($1.00\times$). For every triangle ($k=3$) in $\mathbb{R}^m$, $\overline{W}(S) = \frac{1}{2}\,\mathcal{C}_{\mathrm{pair}}(S)$ identically ($2.00\times$).
+  \item[\textnormal{(iii)}] \textbf{Sudakov--Fernique compression bound:} For any $k \ge 2$ and $Z_0, \dots, Z_{k-1} \stackrel{\mathrm{i.i.d.}}{\sim} \mathcal{N}(0,1)$,
+  \[
+  \overline{W}(S) \;\le\; \sqrt{\pi}\,D\,\mathbb{E}\!\left[\max_{0 \le a < k} Z_a\right] \;\le\; \sqrt{2\pi\log k}\; D,
+  \qquad\text{hence}\qquad
+  \frac{\mathcal{C}_{\mathrm{pair}}(S)}{\overline{W}(S)} \;\ge\; \frac{k(k-1)}{2\sqrt{2\pi\log k}}\,\frac{\bar{d}}{D} = \Omega\!\left(\frac{k^2}{\sqrt{\log k}}\,\frac{\bar{d}}{D}\right).
+  \]
+  For $k$ nearly orthogonal points on $\sqrt{m}\,\mathbb{S}^{m-1}$, the isotropic benchmark ratio $\binom{k}{2}/(\sqrt{\pi}\,\mathbb{E}[\max_{a<k} Z_a])$ evaluates to $1.00\times, 2.00\times, 3.29\times, 6.68\times$ for $k \in \{2,3,4,6\}$.
+\end{enumerate}
+}
+
+\intuitionbox{The Geometric Intuition: Shadows on a Wall \& Concentration of Measure}{%
+Imagine $k$ tokens placed as points $v_0, \dots, v_{k-1}$ on a sphere in $\mathbb{R}^m$.
+\begin{itemize}[leftmargin=1.4em, itemsep=0.15em, topsep=2pt]
+  \item \textbf{Naive pairwise clique ($\mathcal{C}_{\mathrm{pair}}$):} Stretch a separate physical wire between every pair $(v_a, v_b)$. There are $\binom{k}{2} = \frac{k(k-1)}{2}$ wires, so total wire length grows quadratically as $\Theta(k^2)$.
+  \item \textbf{Mean width ($\overline{W}$):} Pick a random direction $\theta \in \mathbb{S}^{m-1}$ (a flashlight aimed from infinity) and project all $k$ points onto the line $\mathrm{span}(\theta)$. The shadow's length is $\max_u \langle u, \theta\rangle - \min_v \langle v, \theta\rangle$. Average this shadow length over all directions $\theta$, then divide by $c_m$.
+  \item \textbf{Why divide by $c_m$?} In high dimensions, a random unit vector $\theta \in \mathbb{S}^{m-1}$ is almost orthogonal to any fixed vector $e$ (concentration of measure around the equator): $|\langle \hat{e}, \theta\rangle|$ shrinks like $c_m := \mathbb{E}[|\theta_1|] \approx \sqrt{2/(\pi m)}$. Dividing by $c_m$ \emph{calibrates the ruler} so that a single stick of length $L$ has normalized mean width \textbf{exactly $L$} in every dimension $m$.
+\end{itemize}
+}
+
+\subsection{Part (i): The Bridge from the Sphere to a Gaussian}
+
+Why convert an expectation over the uniform sphere $\theta \sim \mathrm{Unif}(\mathbb{S}^{m-1})$ into an expectation over a standard Gaussian $g \sim \mathcal{N}(0, I_m)$? Because coordinates of $\theta$ are coupled by the constraint $\sum_{r=1}^m \theta_r^2 = 1$, whereas coordinates of $g$ are \emph{independent} and obey powerful Gaussian comparison theorems.
+
+\textbf{Step 1 (Polar Decomposition):} Every isotropic Gaussian $g \sim \mathcal{N}(0, I_m)$ factors as
+\[
+g = \|g\|_2 \,\theta, \qquad \text{where } \theta := \frac{g}{\|g\|_2} \sim \mathrm{Unif}(\mathbb{S}^{m-1}) \;\text{ is independent of the radius } \|g\|_2.
+\]
+Why are $\|g\|_2$ and $\theta$ independent? Because the Gaussian density $(2\pi)^{-m/2} e^{-\|g\|_2^2/2}$ depends \emph{only} on $\|g\|_2$, so conditioned on any fixed radius $r > 0$, the direction $\theta$ is uniform on $\mathbb{S}^{m-1}$.
+
+\textbf{Step 2 (Compute $\mathbb{E}[\|g\|_2]$ via the First Coordinate):} Take the first coordinate $g_1 = \|g\|_2 \theta_1$. Using independence of $\|g\|_2$ and $|\theta_1|$, together with the standard half-normal expectation $\mathbb{E}[|g_1|] = \int_{-\infty}^\infty |x|\frac{e^{-x^2/2}}{\sqrt{2\pi}}\,dx = \sqrt{2/\pi}$, we get:
+\[
+\sqrt{\frac{2}{\pi}} = \mathbb{E}[|g_1|] = \mathbb{E}[\|g\|_2]\cdot \mathbb{E}[|\theta_1|] = \mathbb{E}[\|g\|_2]\cdot c_m
+\quad\Longrightarrow\quad
+c_m\,\mathbb{E}[\|g\|_2] = \sqrt{\frac{2}{\pi}}.
+\]
+Notice how slick that is: we never even have to integrate $\chi_m$ densities by hand!
+
+\textbf{Step 3 (Substitute \& Apply Sign Symmetry):} Since $\max_u \langle u, r\theta\rangle - \min_v \langle v, r\theta\rangle = r\,(\max_u \langle u, \theta\rangle - \min_v \langle v, \theta\rangle)$ for any $r = \|g\|_2 \ge 0$, independence yields:
+\[
+\mathbb{E}_g\!\left[\max_{u \in S}\langle u, g\rangle - \min_{v \in S}\langle v, g\rangle\right]
+= \mathbb{E}[\|g\|_2]\cdot \mathbb{E}_\theta\!\left[\max_{u \in S}\langle u, \theta\rangle - \min_{v \in S}\langle v, \theta\rangle\right]
+= \bigl(c_m\,\mathbb{E}[\|g\|_2]\bigr)\,\overline{W}(S)
+= \sqrt{\frac{2}{\pi}}\,\overline{W}(S).
+\]
+Now use $-\min_{v \in S}\langle v, g\rangle = \max_{v \in S}\langle v, -g\rangle$ and the symmetry $-g \stackrel{d}{=} g$:
+\[
+\mathbb{E}_g\!\left[\max_{u \in S}\langle u, g\rangle - \min_{v \in S}\langle v, g\rangle\right]
+= \mathbb{E}_g\!\left[\max_{u \in S}\langle u, g\rangle\right] + \mathbb{E}_g\!\left[\max_{v \in S}\langle v, -g\rangle\right]
+= 2\,\mathbb{E}_g\!\left[\max_{u \in S}\langle u, g\rangle\right].
+\]
+Dividing both sides by $\sqrt{2/\pi}$ gives $2/\sqrt{2/\pi} = \sqrt{2\pi}$, proving
+\[
+\overline{W}(S) = \sqrt{2\pi}\,\mathbb{E}_g\!\left[\max_{u \in S}\langle u, g\rangle\right].
+\]
+\emph{Bonus observation:} Shifting $S \mapsto S + c$ adds $\langle c, g\rangle$ inside the maximum, which pulls out as $\mathbb{E}[\langle c, g\rangle] = 0$ since $\mathbb{E}[g]=0$. Thus centering $S$ is convenient for interpretation (making the mean projection $0$), but the identity holds even without centering!
+
+\subsection{Part (ii): Why \texorpdfstring{$k=2$}{k=2} and \texorpdfstring{$k=3$}{k=3} Are Exact}
+
+\textbf{Case $k=2$ (A Line Segment):} Let $y_a := \langle v_a, \theta\rangle$. Then $\max(y_0, y_1) - \min(y_0, y_1) = |y_0 - y_1| = |\langle v_0 - v_1, \theta\rangle|$. By rotational invariance of $\theta$, $\mathbb{E}_\theta[|\langle e, \theta\rangle|] = \|e\|_2\,\mathbb{E}[|\theta_1|] = \|e\|_2\,c_m$. Dividing by $c_m$ leaves $\overline{W}(\{v_0,v_1\}) = \|v_0 - v_1\|_2 = \mathcal{C}_{\mathrm{pair}}(S)$ (compression $1.00\times$).
+
+\textbf{Case $k=3$ (Any Triangle in $\mathbb{R}^m$):} This is a gem of 1D elementary algebra. For \emph{every fixed direction} $\theta$, sort the three projected numbers as $y_{(0)} \le y_{(1)} \le y_{(2)}$. The three pairwise 1D gaps obey a deterministic telescoping identity:
+\[
+\underbrace{(y_{(1)} - y_{(0)})}_{\text{left gap}} + \underbrace{(y_{(2)} - y_{(1)})}_{\text{right gap}} = \underbrace{(y_{(2)} - y_{(0)})}_{\text{total shadow}}
+\quad\Longrightarrow\quad
+\sum_{0 \le a < b \le 2} |y_a - y_b| = 2\bigl(y_{(2)} - y_{(0)}\bigr) = 2\Bigl(\max_{a} y_a - \min_{b} y_b\Bigr).
+\]
+Take $\mathbb{E}_\theta[\cdot]$ of both sides and divide by $c_m$: the left-hand side becomes $\sum_{a<b}\|v_a - v_b\|_2 = \mathcal{C}_{\mathrm{pair}}(S)$, while the right-hand side becomes $2\,\overline{W}(S)$. Hence $\overline{W}(S) = \frac{1}{2}\mathcal{C}_{\mathrm{pair}}(S)$ \emph{identically for every triangle} (equilateral, skinny, or collinear)---compression is \textbf{exact $2.00\times$}!
+
+\textbf{Why does $k \ge 4$ break exactness?} With 4 sorted points $y_{(0)} \le y_{(1)} \le y_{(2)} \le y_{(3)}$, the 6 pairwise differences sum to $3(y_{(3)} - y_{(0)}) + (y_{(2)} - y_{(1)})$. The extra \emph{internal chord} $(y_{(2)} - y_{(1)})$ depends on the shape of $S$ (it vanishes if two points coincide, and grows if points are well-separated), so the ratio $\mathcal{C}_{\mathrm{pair}}/\overline{W}$ becomes geometry-dependent for $k \ge 4$.
+
+\subsection{Part (iii): Sudakov--Fernique \& Why Mean Width Grows Only as \texorpdfstring{$\sqrt{\log k}$}{sqrt(log k)}}
+
+To bound $\mathbb{E}[\max_{a<k} \langle v_a, g\rangle]$ for arbitrary $k \ge 2$, we compare our geometry-dependent Gaussian vector $X_a := \langle v_a, g\rangle$ against a completely decoupled i.i.d.\ Gaussian cloud.
+
+\textbf{Step 1 (Sudakov--Fernique Comparison):} Both $X = (X_0,\dots,X_{k-1})$ and $Y = (Y_0,\dots,Y_{k-1})$ are centered Gaussian vectors. The \textbf{Sudakov--Fernique inequality} states a remarkably intuitive geometric fact: \emph{if every pair of points in cloud $Y$ has at least as much squared separation (increment variance) as the corresponding pair in cloud $X$, then cloud $Y$ has at least as large an expected maximum:}
+\[
+\mathbb{E}[(X_a - X_b)^2] \le \mathbb{E}[(Y_a - Y_b)^2] \quad \forall\, a,b
+\quad\Longrightarrow\quad
+\mathbb{E}\!\left[\max_{a<k} X_a\right] \le \mathbb{E}\!\left[\max_{a<k} Y_a\right].
+\]
+For $X_a = \langle v_a, g\rangle$ with $g \sim \mathcal{N}(0, I_m)$, the increment variance is simply the squared Euclidean chord length:
+\[
+\mathbb{E}[(X_a - X_b)^2] = \mathbb{E}\bigl[\langle v_a - v_b, g\rangle^2\bigr] = \|v_a - v_b\|_2^2 \le D^2.
+\]
+Construct the worst-case regular-simplex cloud $Y_a := \frac{D}{\sqrt{2}}\,Z_a$ with $Z_a \stackrel{\mathrm{i.i.d.}}{\sim} \mathcal{N}(0,1)$. For every $a \ne b$,
+\[
+\mathbb{E}[(Y_a - Y_b)^2] = \frac{D^2}{2}\,\mathrm{Var}(Z_a - Z_b) = \frac{D^2}{2}\,(1 + 1) = D^2 \ge \mathbb{E}[(X_a - X_b)^2].
+\]
+Sudakov--Fernique immediately gives $\mathbb{E}[\max_a X_a] \le \frac{D}{\sqrt{2}}\,\mathbb{E}[\max_a Z_a]$, and substituting into Part~(i) yields:
+\[
+\overline{W}(S) = \sqrt{2\pi}\,\mathbb{E}\!\left[\max_{a<k} X_a\right] \le \sqrt{2\pi}\cdot\frac{D}{\sqrt{2}}\,\mathbb{E}\!\left[\max_{a<k} Z_a\right] = \sqrt{\pi}\,D\,\mathbb{E}\!\left[\max_{a<k} Z_a\right].
+\]
+
+\textbf{Step 2 (Chernoff / MGF Bound for $\mathbb{E}[\max_{a<k} Z_a] \le \sqrt{2\log k}$):} For any $t > 0$, apply Jensen's inequality to the convex exponential function, bound the maximum by the sum, and evaluate the standard Gaussian MGF $\mathbb{E}[e^{t Z_a}] = e^{t^2/2}$:
+\[
+\exp\!\Bigl(t\,\mathbb{E}\bigl[\max_{a<k} Z_a\bigr]\Bigr)
+\;\le\; \mathbb{E}\!\left[\exp\!\bigl(t \max_{a<k} Z_a\bigr)\right]
+\;=\; \mathbb{E}\!\left[\max_{a<k} e^{t Z_a}\right]
+\;\le\; \sum_{a=0}^{k-1} \mathbb{E}[e^{t Z_a}]
+\;=\; k\,e^{t^2/2}.
+\]
+Take logarithms and divide by $t > 0$: $\mathbb{E}[\max_{a<k} Z_a] \le \frac{\log k}{t} + \frac{t}{2}$. Differentiating in $t$ sets $-\frac{\log k}{t^2} + \frac{1}{2} = 0 \implies t^* = \sqrt{2\log k}$, yielding $\mathbb{E}[\max_{a<k} Z_a] \le \sqrt{2\log k}$.
+
+\textbf{Step 3 (Final Compression Law \& Exact Isotropic Benchmarks):} Combining Steps~1 and~2 produces $\overline{W}(S) \le \sqrt{2\pi\log k}\,D$. Dividing $\mathcal{C}_{\mathrm{pair}}(S) = \binom{k}{2}\bar{d} = \frac{k(k-1)}{2}\bar{d}$ by this upper bound gives:
+\[
+\frac{\mathcal{C}_{\mathrm{pair}}(S)}{\overline{W}(S)} \;\ge\; \frac{k(k-1)}{2\sqrt{2\pi\log k}}\,\frac{\bar{d}}{D}.
+\]
+Finally, for $k$ mutually orthogonal points of norm $\sqrt{m}$, every chord has length $D = \bar{d} = \sqrt{2m}$ and $\mathbb{E}[(X_a-X_b)^2] = 2m$ matches $Y_a \stackrel{\mathrm{i.i.d.}}{\sim} \mathcal{N}(0,m)$ \emph{with equality}. Thus $\overline{W} = \sqrt{2\pi m}\,\mathbb{E}[\max_{a<k} Z_a]$ while $\mathcal{C}_{\mathrm{pair}} = \binom{k}{2}\sqrt{2m}$, whose ratio $\binom{k}{2}/(\sqrt{\pi}\,\mathbb{E}[\max_{a<k} Z_a])$ evaluates numerically (via $\mathbb{E}[\max Z_a] \approx 0.5642, 0.8463, 1.0294, 1.2672$ for $k=2,3,4,6$) to $\mathbf{1.00\times, 2.00\times, 3.29\times, 6.68\times}$.
+
+% --- FIGURE 1 ---
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[>=Stealth]
+  % ==================== PANEL (a): Shadows on a Wall ====================
+  \begin{scope}[shift={(0,0)}]
+    \node[anchor=west, font=\small\bfseries\sffamily, text=schrnavy] at (-0.2, 4.75) {(a) ``Shadows on a Wall'' Geometry ($k=4$)};
+
+    % Sphere
+    \drawsphere{2.1}{2.45}{1.55}{schrblue}
+
+    % 4 points on sphere
+    \coordinate (v0) at (1.15, 3.30);
+    \coordinate (v1) at (3.20, 3.15);
+    \coordinate (v2) at (1.35, 1.45);
+    \coordinate (v3) at (3.00, 1.55);
+
+    % 6 pairwise clique wires (dashed red)
+    \draw[schrred!70, dashed, line width=0.8pt] (v0)--(v1) (v0)--(v2) (v0)--(v3) (v1)--(v2) (v1)--(v3) (v2)--(v3);
+
+    % Vertices
+    \foreach \p/\lbl/\pos in {v0/$v_0$/above left, v1/$v_1$/above right, v2/$v_2$/below left, v3/$v_3$/below right} {
+      \fill[schrnavy] (\p) circle (2.5pt);
+      \node[font=\scriptsize\bfseries, text=schrnavy, \pos=1pt] at (\p) {\lbl};
+    }
+
+    % Projection direction theta and 1D wall line
+    \draw[->, very thick, schrgreen!75!black] (0.25, 0.45) -- (4.35, 0.45) node[right, font=\scriptsize\bfseries] {$\theta$};
+    % Projection rays
+    \draw[dotted, schrslate!80, line width=0.7pt] (v0) -- (1.15, 0.45);
+    \draw[dotted, schrslate!80, line width=0.7pt] (v1) -- (3.20, 0.45);
+    \draw[dotted, schrslate!80, line width=0.7pt] (v2) -- (1.35, 0.45);
+    \draw[dotted, schrslate!80, line width=0.7pt] (v3) -- (3.00, 0.45);
+
+    % Shadow segment
+    \draw[schrgreen!80!black, line width=2.4pt] (1.15, 0.45) -- (3.20, 0.45);
+    \fill[schrgreen!80!black] (1.15, 0.45) circle (2.1pt) (3.20, 0.45) circle (2.1pt);
+    \fill[schrslate] (1.35, 0.45) circle (1.6pt) (3.00, 0.45) circle (1.6pt);
+    \node[font=\scriptsize\bfseries, text=schrgreen!75!black, below=2pt] at (2.18, 0.42) {$\max_u\langle u,\theta\rangle - \min_v\langle v,\theta\rangle$};
+    \node[font=\scriptsize, text=schrred!85!black] at (2.1, 4.22) {6 pairwise wires ($\mathcal{C}_{\mathrm{pair}}$)};
+
+    % Compact 1D k=3 sorted-projection inset
+    \draw[rounded corners=4pt, draw=schrblue!50, fill=schrbg] (4.75, 1.12) rectangle (8.35, 4.30);
+    \node[font=\scriptsize\bfseries\sffamily, text=schrnavy] at (6.55, 4.02) {Exact $k=3$ 1D Identity};
+    \draw[schrslate, thick] (5.10, 3.12) -- (8.00, 3.12);
+    \fill[schrnavy] (5.25, 3.12) circle (2.2pt) node[above=2pt, font=\scriptsize] {$y_{(0)}$};
+    \fill[schrnavy] (6.40, 3.12) circle (2.2pt) node[above=2pt, font=\scriptsize] {$y_{(1)}$};
+    \fill[schrnavy] (7.85, 3.12) circle (2.2pt) node[above=2pt, font=\scriptsize] {$y_{(2)}$};
+    \draw[decorate, decoration={brace, amplitude=3.5pt, mirror}, schrblue, thick] (5.25, 2.95) -- (6.37, 2.95) node[midway, below=3pt, font=\tiny, text=schrblue] {$g_1$};
+    \draw[decorate, decoration={brace, amplitude=3.5pt, mirror}, schrblue, thick] (6.43, 2.95) -- (7.85, 2.95) node[midway, below=3pt, font=\tiny, text=schrblue] {$g_2$};
+    \draw[decorate, decoration={brace, amplitude=4pt, mirror}, schrgreen!75!black, thick] (5.25, 2.42) -- (7.85, 2.42) node[midway, below=3pt, font=\tiny\bfseries, text=schrgreen!75!black] {$g_1 + g_2 = y_{(2)}-y_{(0)}$};
+    \node[font=\tiny, align=center, text=schrslate] at (6.55, 1.56) {$\sum |y_a-y_b| = 2(y_{(2)}-y_{(0)})$\\[2pt]$\Rightarrow \mathcal{C}_{\mathrm{pair}} / \overline{W} = 2.00\times$ exact};
+  \end{scope}
+
+  % ==================== PANEL (b): PGFPlots Growth & Ratio ====================
+  \begin{axis}[
+    schr axis,
+    at={(9.35cm, 0.25cm)},
+    width=7.1cm,
+    height=4.45cm,
+    xmin=1.6, xmax=8.4,
+    ymin=0, ymax=30,
+    xtick={2,3,4,6,8},
+    xlabel={Arity $k$},
+    ylabel={Cost / Compression Factor},
+    title={\textbf{(b)} Clique $\binom{k}{2}$ vs.\ Hull $\sqrt{2\pi\log k}$ \& Ratio},
+    title style={font=\small\bfseries\sffamily, text=schrnavy, yshift=-2pt},
+    xlabel style={font=\scriptsize\sffamily},
+    ylabel style={font=\scriptsize\sffamily},
+    ticklabel style={font=\scriptsize},
+    grid=major,
+    legend style={at={(0.03,0.97)}, anchor=north west, font=\tiny\sffamily, fill=white, fill opacity=0.92, draw=schrslate!40},
+  ]
+    \addplot[color=schrred, very thick, mark=square*, mark size=2.0pt] coordinates {
+      (2,1) (3,3) (4,6) (5,10) (6,15) (7,21) (8,28)
+    };
+    \addlegendentry{Clique edges $\binom{k}{2} \propto k^2$}
+
+    \addplot[color=schrblue, very thick, mark=*, mark size=2.1pt] coordinates {
+      (2,1.00) (3,2.00) (4,3.29) (6,6.68) (8,10.74)
+    };
+    \addlegendentry{Isotropic ratio $\mathcal{C}_{\mathrm{pair}}/\overline{W}$}
+
+    \addplot[color=schrgreen!80!black, very thick, dashed, domain=2:8, samples=40] {sqrt(2*3.14159*ln(x))};
+    \addlegendentry{Hull bound $\sqrt{2\pi\log k}$}
+
+    \node[font=\tiny\bfseries, text=schrblue, above left=0pt] at (axis cs:4,3.55) {$3.29\times$};
+    \node[font=\tiny\bfseries, text=schrblue, above left=0pt] at (axis cs:6,6.95) {$6.68\times$};
+  \end{axis}
+\end{tikzpicture}
+\caption{\textbf{Proposition 1 visual walkthrough.} \textbf{(a)}~Projecting $k=4$ spherical points onto a random direction $\theta$ replaces $6$ pairwise wires with a single 1D shadow; the inset shows the deterministic $k=3$ telescoping identity. \textbf{(b)}~Quadratic clique growth $\binom{k}{2}$ vs.\ sub-logarithmic hull growth $\sqrt{2\pi\log k}$ and the exact regular-simplex compression ratio ($1.00\times, 2.00\times, 3.29\times, 6.68\times$ at $k=2,3,4,6$).}
+\label{fig:prop1}
+\end{figure}
+
+\caveatbox{Proposition 1}{%
+\begin{itemize}[leftmargin=1.4em, itemsep=0.15em, topsep=1pt]
+  \item \textbf{Keep $\bar{d}/D$ explicit:} The compression bound scales with $\frac{\bar{d}}{D} \in (0, 1]$. For well-spread configurations (regular simplex, nearly orthogonal tokens), $\bar{d}/D \approx 1$. If $k-1$ points collapse onto a single cluster while 1 outlier sits distance $D$ away, then $\bar{d}/D = \frac{k-1}{\binom{k}{2}} = \frac{2}{k}$ and the ratio degrades to $\mathcal{O}(k/\sqrt{\log k})$ (and in the extreme limit of $k-1$ identical points plus 1 outlier, $\overline{W}=D$ while $\mathcal{C}_{\mathrm{pair}}=(k-1)D$, ratio $k-1$).
+  \item \textbf{Why $k=6$ ($6.68\times$) is an isotropic reference:} You cannot place $6$ mutually orthogonal vectors in $\mathbb{R}^4$ (maximum is $4$ orthonormal, or $5$ vertices of a regular $4$-simplex). Thus $6.68\times$ is the isotropic Gaussian / regular-simplex benchmark ($m \ge k-1$), while empirical $m=4$ tuples at $k=6$ pack slightly tighter and yield $\approx 6.75\times$.
+\end{itemize}
+}
+
+\notesbox{Proposition 1}{%
+\textbf{Key Hypotheses:} (1) Finite set $S \subset \mathbb{R}^m$ with $D > 0$; (2) $\bar{d}/D$ non-degenerate for full $\Omega(k^2/\sqrt{\log k})$ scaling; (3) exact expectation over $\mathrm{Unif}(\mathbb{S}^{m-1})$ vs.\ deterministic $Q=64$ quadrature in implementation (variance drops as $\mathcal{O}(1/Q)$ and QR-orthogonalized Gaussian blocks reduce Monte Carlo variance further); (4) centering invariance holds automatically because $\mathbb{E}[\langle c, g\rangle]=0$.
+
+\smallskip
+\textbf{Remark 1 (Does uncentered $S_{i,a}$ introduce bias in Part (i)?):} No. Both $\max_u\langle u,\theta\rangle - \min_v\langle v,\theta\rangle$ and $\mathbb{E}_g[\max_u\langle u, g\rangle]$ are strictly translation-invariant: replacing $u$ by $u + c$ shifts $\max_u\langle u,g\rangle$ by $\langle c, g\rangle$, whose expectation is $\langle c, \mathbb{E}[g]\rangle = 0$. Centering $S$ merely ensures $X_a$ is centered when invoking Sudakov--Fernique, and the increment variances $\mathbb{E}[(X_a-X_b)^2] = \|v_a-v_b\|_2^2$ are also translation-invariant.
+
+\smallskip
+\textbf{Remark 2 (Finite-$Q$ quadrature vs.\ exact expectation):} The finite-$Q$ estimator $\widehat{W}_Q(S)$ is an unbiased (or stratified-orthogonal) approximation to $\overline{W}(S)$ with $\mathbb{E}[\widehat{W}_Q(S)] = \overline{W}(S)$ for any random orthogonal frame. Empirically across all $k=4$ runs in the whitepaper, $\mathcal{C}_{\mathrm{pair}}/\widehat{W}_{64}$ lands at $3.25\times$--$3.31\times$, within $\pm 1.2\%$ of the exact $3.29\times$ prediction.
+}
+
+% ==============================================================================
+% SECTION 3: PROPOSITION 2
+% ==============================================================================
+\section{Proposition 2: Full Simplicial Complex Factorization \& Relative-Lag RoPE}
+
+\statementbox{Proposition 2 (Whitepaper Section 2.2)}{%
+Recall the \texttt{SCHR-Simplicial} neighbor feature rotation $\tilde{u}_{i,j_{a,s}} = \mathbf{R}_{\Theta}(t_{j_{a,s}} - t_i)\,u_{j_{a,s}}$ and full simplicial message
+\[
+\mathrm{msg}_{i,a}^{\mathrm{Simp}} = \left(\prod_{s=1}^{k-1}\bigl(\mathbf{1} + g_s \odot \tilde{u}_{i,j_{a,s}}\bigr) - \mathbf{1}\right) + \mathbb{I}_{\mathrm{all\_valid}}\cdot\left(w_{\mathrm{cp}} \odot \bigodot_{s=1}^{k-1}\tilde{u}_{i,j_{a,s}}\right).
+\]
+For any $k \ge 2$:
+\begin{enumerate}[leftmargin=1.5em, itemsep=0.15em, topsep=2pt]
+  \item[\textnormal{(i)}] Expanding the factored product yields a weighted sum over all $2^{k-1}-1$ nonempty faces $\emptyset \ne F \subseteq \{1,\dots,k-1\}$ of the neighbor simplex,
+  \[
+  \prod_{s=1}^{k-1}(\mathbf{1} + g_s \odot \tilde{u}_{i,j_s}) - \mathbf{1} = \sum_{\emptyset \ne F \subseteq \{1,\dots,k-1\}} \bigodot_{s \in F}\bigl(g_s \odot \tilde{u}_{i,j_s}\bigr),
+  \]
+  evaluating all $1$-faces (direct copy), $2$-faces (bilinear edges), up to the $(k-1)$-face in $\mathcal{O}(kd)$ FLOPs per sweep.
+  \item[\textnormal{(ii)}] On every $1$-simplex face $F=\{s\}$ (at channel alignment $g_s = \mathbf{1}, g_{\mathrm{self}}=\mathbf{0}$), the router dot product equals the standard pairwise RoPE inner product:
+  \[
+  \bigl\langle q_i,\; \mathbf{R}_{\Theta}(t_{j_s} - t_i)\,u_{j_s}\bigr\rangle = \bigl\langle \mathbf{R}_{\Theta}(t_i)\,q_i,\; \mathbf{R}_{\Theta}(t_{j_s})\,u_{j_s}\bigr\rangle.
+  \]
+  \item[\textnormal{(iii)}] Because $p_i = \sqrt{m}\,W_{\mathrm{pos}}x_i / \|W_{\mathrm{pos}}x_i\|_2$ carries no absolute position encoding and both selection $d_{a,s}^{\mathrm{Simp}}(i,j) = \|p_i - R_s p_j\|_{M_a}^2 + \lambda_a\log(1 + t_i - t_j)$ and rotation depend solely on content and relative displacement $\Delta t = t_i - t_j \in \{1,\dots,W-1\}$, \texttt{SCHR-Simplicial} is strictly translation-equivariant for all indices $t_i \ge W-1$ across arbitrary sequence lengths $N > N_{\mathrm{train}}$.
+\end{enumerate}
+}
+
+\intuitionbox{Why Pure Top-Face Multiplication Collapses \& Why Relative Clocks Extrapolate}{%
+In \texttt{SCHR-CP}, the message is a pure $(k-1)$-way Hadamard product $u_{j_1} \odot u_{j_2} \odot u_{j_3}$. Think of three switches wired in series: if \emph{any one} neighbor channel is small or uninformative, the product vanishes---causing \textbf{lower-face blindness} (unable to perform 1-way token copying or 2-way bigram matching) and collapsing all-layer \texttt{Pure SCHR-CP} to $236.60$ PPL. Adding absolute sinusoidal anchors $\alpha_{\mathrm{pos}}\mathrm{PE}_i$ also breaks length extrapolation because unseen positions $t > N_{\mathrm{train}}$ drift into unvisited regions of the sphere. \texttt{SCHR-Simplicial} fixes both via a \textbf{simplicial complex} (summing vertices, edges, and triangles simultaneously) and a \textbf{local relative clock} ($\Delta t = t_{j_s} - t_i$).
+}
+
+\subsection{Part (i): Simplicial Complexes \& Distributive \texorpdfstring{$\mathcal{O}(kd)$}{O(kd)} Factorization}
+
+A \textbf{simplicial complex} on $S = k-1$ neighbor vertices $\{1,\dots,S\}$ is the collection of all nonempty subsets (faces) $F \subseteq \{1,\dots,S\}$: vertices ($|F|=1$), edges ($|F|=2$), triangles ($|F|=3$), and so on. There are $2^{k-1}-1$ nonempty faces in total.
+
+Naively enumerating all $2^{k-1}-1$ faces would cost $\mathcal{O}(2^k d)$ FLOPs. Instead, let $z_s := g_s \odot \tilde{u}_{i,j_s} \in \mathbb{R}^d$ and apply the elementary distributive law coordinate-by-coordinate. For $k=4$ ($S=3$ neighbors):
+\begin{align*}
+\prod_{s=1}^{3}(\mathbf{1} + z_s) - \mathbf{1}
+&= (\mathbf{1} + z_1) \odot (\mathbf{1} + z_2) \odot (\mathbf{1} + z_3) - \mathbf{1} \\
+&= \underbrace{(z_1 + z_2 + z_3)}_{\text{3 vertices (1-faces: direct copy)}}
+ + \underbrace{(z_1 \odot z_2 + z_1 \odot z_3 + z_2 \odot z_3)}_{\text{3 edges (2-faces: bilinear pairs)}}
+ + \underbrace{(z_1 \odot z_2 \odot z_3)}_{\text{1 triangle (3-face: 3-way)}}.
+\end{align*}
+All $2^3 - 1 = 7$ faces appear simultaneously from just $3$ elementwise additions and $2$ elementwise multiplications ($\mathcal{O}(kd)$ FLOPs)! Equally important for optimization: differentiating with respect to $z_1$ yields $\mathbf{1} + z_2 + z_3 + z_2 \odot z_3$. Even when $z_2 \approx 0$ and $z_3 \approx 0$ early in training, the constant $\mathbf{1}$ provides an unimpeded \textbf{gradient highway} straight into every neighbor slot---explaining why restoring all 7 faces cuts all-layer perplexity by $-60.5\%$ ($236.60 \to 93.44$ PPL).
+
+\subsection{Part (ii): Orthogonal Group Adjointness \& Relative-Lag RoPE}
+
+Standard Rotary Position Embeddings (RoPE) partition a $d$-dimensional vector into $d/2$ independent 2D coordinate planes. In plane $c \in \{1,\dots,d/2\}$ with angular frequency $\theta_c$, the rotation matrix at position $t$ is
+\[
+R(\theta_c t) = \begin{pmatrix} \cos(\theta_c t) & -\sin(\theta_c t) \\ \sin(\theta_c t) & \cos(\theta_c t) \end{pmatrix} \in SO(2).
+\]
+Two basic identities of $SO(2)$ make the proof a one-liner:
+\begin{enumerate}[leftmargin=1.5em, itemsep=0.15em, topsep=2pt]
+  \item \textbf{Transpose equals inverse rotation:} $R(\alpha)^\top = \begin{pmatrix}\cos\alpha & \sin\alpha\\ -\sin\alpha & \cos\alpha\end{pmatrix} = R(-\alpha)$ (since $\cos(-\alpha)=\cos\alpha$, $\sin(-\alpha)=-\sin\alpha$).
+  \item \textbf{Angle addition:} $R(\alpha)^\top R(\beta) = R(-\alpha)R(\beta) = R(\beta - \alpha)$ (by the angle-difference formulas for $\cos$ and $\sin$).
+\end{enumerate}
+Since $\mathbf{R}_\Theta(t) = \operatorname{diag}\bigl(R(\theta_1 t), \dots, R(\theta_{d/2} t)\bigr)$ is block-diagonal orthogonal, moving $\mathbf{R}_\Theta(t_i)$ across the inner product takes its transpose (adjoint):
+\[
+\bigl\langle \mathbf{R}_\Theta(t_i)\,q_i,\; \mathbf{R}_\Theta(t_{j_s})\,u_{j_s}\bigr\rangle
+= q_i^\top \mathbf{R}_\Theta(t_i)^\top \mathbf{R}_\Theta(t_{j_s})\,u_{j_s}
+= q_i^\top \mathbf{R}_\Theta(t_{j_s} - t_i)\,u_{j_s}
+= \bigl\langle q_i,\; \mathbf{R}_\Theta(t_{j_s} - t_i)\,u_{j_s}\bigr\rangle.
+\]
+Thus rotating each retrieved neighbor $u_{j_s}$ into query $i$'s local frame by the signed causal lag $t_{j_s} - t_i < 0$ reproduces exact RoPE attention on every $1$-face $F=\{s\}$ (at $g_s=\mathbf{1}, g_{\mathrm{self}}=\mathbf{0}$), while \emph{also} aligning $2$-faces and $3$-faces inside the same local query frame!
+
+\subsection{Part (iii): Exact Shift Equivariance (\texorpdfstring{$t \mapsto t + \Delta$}{t -> t + Delta}) for \texorpdfstring{$t_i \ge W-1$}{t\_i >= W-1}}
+
+Take any length-$W$ causal window $(x_t)_{t=T}^{T+W-1}$ and shift the entire sequence forward by $\Delta \in \mathbb{Z}_{>0}$ so the window now sits at indices $T+\Delta, \dots, T+\Delta+W-1$ (possibly far beyond $N_{\mathrm{train}}$). Track every single quantity in \texttt{SCHR-Simplicial} when $t_i \ge W-1$:
+\begin{enumerate}[leftmargin=1.5em, itemsep=0.15em, topsep=2pt]
+  \item \textbf{Content-only placement:} $p_{t+\Delta} = \sqrt{m}\,W_{\mathrm{pos}}x_{t+\Delta}/\|W_{\mathrm{pos}}x_{t+\Delta}\|_2 = p_t$, and similarly $q_{t+\Delta}=q_t$, $u_{t+\Delta}=u_t$.
+  \item \textbf{Spacetime selection distance:} For every lookback offset $\delta = t_i - t_j \in \{1,\dots,W-1\}$, the shifted pair $(t_i+\Delta, t_j+\Delta)$ has the exact same lag $\delta$ and identical coordinates $(p_i, R_s p_j)$, so $d_{a,s}^{\mathrm{Simp}}(t_i+\Delta, t_j+\Delta) = d_{a,s}^{\mathrm{Simp}}(t_i, t_j)$.
+  \item \textbf{Causal boundary validity:} Because $t_i \ge W-1$, the entire lookback window $\{t_i-W+1,\dots,t_i-1\}$ lies inside $[0, N-1]$ with zero left-padding truncation, so both windows have identical valid candidate masks and identical relative-lag rotations $\mathbf{R}_\Theta(-\delta)$.
+\end{enumerate}
+Consequently, the selected neighbor offsets, simplicial messages, hull widths, softmax weights $\gamma_{i,a}$, and layer outputs are \textbf{bit-identical} under $t \mapsto t+\Delta$, enabling zero-shot length extrapolation ($-29.7\%$ $2\times$-context PPL at $123.6\text{M}$).
+
+% --- FIGURE 2 ---
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[>=Stealth]
+  % ==================== PANEL (a): Simplicial Complex Faces (k=4) ====================
+  \begin{scope}[shift={(0,0)}]
+    \node[anchor=west, font=\small\bfseries\sffamily, text=schrnavy] at (-0.1, 4.45) {(a) Full Simplicial Complex Expansion ($k=4, S=3$)};
+
+    \draw[rounded corners=5pt, draw=schrnavy!35, fill=schrbg] (0.0, 0.25) rectangle (8.85, 4.10);
+
+    % 1-faces (3 vertices)
+    \fill[schrblue] (0.75, 2.05) circle (3.2pt) node[below=3pt, font=\scriptsize] {$z_1$};
+    \fill[schrblue] (2.15, 2.05) circle (3.2pt) node[below=3pt, font=\scriptsize] {$z_2$};
+    \fill[schrblue] (1.45, 3.25) circle (3.2pt) node[above=2pt, font=\scriptsize] {$z_3$};
+    \node[font=\scriptsize\bfseries\sffamily, text=schrblue] at (1.45, 1.32) {3 Vertices (1-faces)};
+
+    \node[font=\large\bfseries, text=schrslate] at (2.82, 2.55) {$+$};
+
+    % 2-faces (3 edges)
+    \draw[schrgreen!80!black, line width=2.0pt] (3.45, 2.05) -- (4.85, 2.05) -- (4.15, 3.25) -- cycle;
+    \fill[schrnavy] (3.45, 2.05) circle (2.2pt) (4.85, 2.05) circle (2.2pt) (4.15, 3.25) circle (2.2pt);
+    \node[font=\scriptsize\bfseries\sffamily, text=schrgreen!75!black] at (4.15, 1.32) {3 Edges (2-faces)};
+
+    \node[font=\large\bfseries, text=schrslate] at (5.52, 2.55) {$+$};
+
+    % 3-face (1 triangle)
+    \fill[schrred!25, draw=schrred, line width=1.4pt] (6.15, 2.05) -- (7.55, 2.05) -- (6.85, 3.25) -- cycle;
+    \fill[schrred!90!black] (6.15, 2.05) circle (2.2pt) (7.55, 2.05) circle (2.2pt) (6.85, 3.25) circle (2.2pt);
+    \node[font=\scriptsize\bfseries\sffamily, text=schrred] at (6.85, 1.32) {1 Triangle (3-face)};
+
+    % Formula strip
+    \node[font=\tiny, text=schrnavy, align=center] at (4.42, 0.72) {$\prod_{s=1}^{3}(\mathbf{1} + z_s) - \mathbf{1} = \sum_{s} z_s + \sum_{s<r} z_s \odot z_r + z_1\odot z_2\odot z_3 \;\; (\text{all } 7 \text{ faces in } \mathcal{O}(kd))$};
+  \end{scope}
+
+  % ==================== PANEL (b): 2D Phase-Plane Relative-Lag RoPE ====================
+  \begin{scope}[shift={(9.35,0)}]
+    \node[anchor=west, font=\small\bfseries\sffamily, text=schrnavy] at (-0.1, 4.45) {(b) Local Clock Frame (Relative-Lag RoPE)};
+
+    \draw[rounded corners=5pt, draw=schrblue!40, fill=white] (0.0, 0.25) rectangle (7.20, 4.10);
+
+    % Left mini-circle: global frame
+    \begin{scope}[shift={(1.55, 2.35)}]
+      \draw[schrslate!40, thin] (-1.15,0) -- (1.15,0) (0,-1.15) -- (0,1.15);
+      \draw[schrslate!45, dashed] (0,0) circle (0.95);
+      \draw[->, very thick, schrblue] (0,0) -- (68:0.95) node[above right=-1pt, font=\tiny\bfseries] {$\mathbf{R}(t_i)q_i$};
+      \draw[->, very thick, schrred] (0,0) -- (18:0.95) node[below right=-2pt, font=\tiny\bfseries] {$\mathbf{R}(t_j)u_j$};
+      \draw[->, schrorange!90!black, thick] (68:0.52) arc[start angle=68, end angle=18, radius=0.52];
+      \node[font=\tiny\bfseries, text=schrorange!90!black] at (44:0.75) {$\Delta t$};
+      \node[font=\tiny\sffamily\bfseries, text=schrslate] at (0, -1.52) {Global Frame ($t_i, t_j$)};
+    \end{scope}
+
+    % Un-rotate arrow
+    \draw[->, very thick, schrnavy] (3.15, 2.75) -- (4.05, 2.75) node[midway, above=2pt, font=\tiny\bfseries] {$\mathbf{R}(-t_i)$};
+
+    % Right mini-circle: local frame
+    \begin{scope}[shift={(5.45, 2.35)}]
+      \draw[schrslate!40, thin] (-1.15,0) -- (1.15,0) (0,-1.15) -- (0,1.15);
+      \draw[schrslate!45, dashed] (0,0) circle (0.95);
+      \draw[->, very thick, schrblue] (0,0) -- (0:0.95) node[above right=-1pt, font=\tiny\bfseries] {$q_i$};
+      \draw[->, very thick, schrred] (0,0) -- (-50:0.95) node[below right=-2pt, font=\tiny\bfseries] {$\mathbf{R}(t_j-t_i)u_j$};
+      \draw[->, schrgreen!75!black, thick] (0:0.52) arc[start angle=0, end angle=-50, radius=0.52];
+      \node[font=\tiny\bfseries, text=schrgreen!75!black] at (-25:0.84) {$t_j-t_i$};
+      \node[font=\tiny\sffamily\bfseries, text=schrgreen!75!black] at (0, -1.52) {Query-Local Frame};
+    \end{scope}
+  \end{scope}
+\end{tikzpicture}
+\caption{\textbf{Proposition 2 visual walkthrough.} \textbf{(a)}~Factoring $\prod_{s=1}^3(\mathbf{1}+z_s)-\mathbf{1}$ produces all $7$ nonempty faces of a 3-neighbor simplex in $\mathcal{O}(kd)$ FLOPs. \textbf{(b)}~Un-rotating by $\mathbf{R}_\Theta(-t_i)$ preserves inner products while stripping absolute positions $t_i, t_j$, leaving only the signed lag $t_j - t_i < 0$.}
+\label{fig:prop2}
+\end{figure}
+
+\caveatbox{Proposition 2}{%
+\begin{itemize}[leftmargin=1.4em, itemsep=0.15em, topsep=1pt]
+  \item \textbf{Boundary transient ($t_i < W-1$):} Strict shift equivariance requires $t_i \ge W-1$ so the causal window $\{t_i-W+1,\dots,t_i-1\}$ is completely full. For early prefix tokens $t_i < W-1$, fewer than $W-1$ past tokens exist, so shifting $t_i = 2 \mapsto 2 + \Delta$ gives the shifted token \emph{more} causal history than the unshifted prefix token.
+  \item \textbf{Dedicated top-face residual:} In the full simplicial message $\mathrm{msg}_{i,a}^{\mathrm{Simp}}$ above, adding $\mathbb{I}_{\mathrm{all\_valid}}\cdot(w_{\mathrm{cp}}\odot\bigodot_{s=1}^{k-1}\tilde{u}_{i,j_{a,s}})$ alongside the factored complex preserves exact shift equivariance (since $\mathbb{I}_{\mathrm{all\_valid}} \equiv 1$ for all $t_i \ge k-1$) while giving pure $(k-1)$-way parity tasks an independent weight channel $w_{\mathrm{cp}}$.
+\end{itemize}
+}
+
+\notesbox{Proposition 2}{%
+\textbf{Key Hypotheses:} (1) $g_s = \mathbf{1}, g_{\mathrm{self}} = \mathbf{0}$ specialization for exact 1-face RoPE inner-product equivalence (with other faces isolated); (2) signed lag convention $t_{j_s} - t_i = -\Delta t < 0$ (reversing the sign would compute $\mathbf{R}_\Theta(t_i - t_{j_s}) = \mathbf{R}_\Theta(t_{j_s}-t_i)^\top$, flipping the rotation direction); (3) $t_i \ge W-1$ for exact shift equivariance; (4) content-only $p_i$ (zero absolute positional anchor $\alpha_{\mathrm{pos}} = 0$).
+
+\smallskip
+\textbf{Remark 1 (Subsumption vs.\ multi-face mixing):} When $g_s$ is learned and nonzero across all slots, the $2$-faces and $3$-faces mix with the $1$-faces inside the router dot product by design. Part~(ii) establishes \emph{subsumption}: standard pairwise RoPE lies strictly inside the \texttt{SCHR-Simplicial} parameter family (recovered whenever $g_s = \mathbf{1}$ on a single active slot and $g_{\mathrm{self}}=\mathbf{0}$), while learned gates blend 1-way RoPE matching with 2-way and $(k-1)$-way contractions.
+
+\smallskip
+\textbf{Remark 2 (Shift invariance of higher-order faces $|F| \ge 2$):} For any face $F$, every constituent vector $\tilde{u}_{i,j_s} = \mathbf{R}_\Theta(t_{j_s}-t_i)u_{j_s}$ depends solely on the signed lag $t_{j_s}-t_i$, so their Hadamard product $\bigodot_{s\in F}(g_s \odot \tilde{u}_{i,j_s})$ is strictly invariant under $(t_i, t_{j_s}) \mapsto (t_i+\Delta, t_{j_s}+\Delta)$.
+}
+
+% ==============================================================================
+% SECTION 4: PROPOSITION 3
+% ==============================================================================
+\section{Proposition 3: Cayley \texorpdfstring{$SO(m)$}{SO(m)} Role Symmetry Breaking \& Scale Calibration}
+
+\statementbox{Proposition 3 (Whitepaper Section 2.2)}{%
+For any skew-symmetric matrix $S_s = \frac{1}{2}(A_s - A_s^\top) \in \mathfrak{so}(m)$:
+\begin{enumerate}[leftmargin=1.5em, itemsep=0.15em, topsep=2pt]
+  \item[\textnormal{(i)}] $I + S_s$ is invertible over $\mathbb{R}$ and $R_s := (I+S_s)^{-1}(I-S_s) \in SO(m)$ satisfies $\|R_s p\|_2 = \|p\|_2 = \sqrt{m}$ for every $p \in \sqrt{m}\,\mathbb{S}^{m-1}$, breaking vertex-role permutation symmetry ($R_s \ne R_{s'}$) without radial distortion.
+  \item[\textnormal{(ii)}] Because vertices on $\sqrt{m}\,\mathbb{S}^{m-1}$ have Euclidean norm $\sqrt{m}$, the unscaled width scales as $\overline{W}(S) = \Theta(\sqrt{m})$ for non-collapsed configurations; multiplying $\tau$ by $\sqrt{4/m}$ yields a scale-invariant penalty $\tau_{\mathrm{eff}}(m)\,\overline{W}(S) = \Theta(\tau)$ calibrated to the $m=4$ reference manifold.
+\end{enumerate}
+}
+
+\intuitionbox{Why Slot Symmetry Hurts, $\mathfrak{so}(m)$ vs.\ $SO(m)$, and Why Cayley Beats $\exp(S_s)$}{%
+In \texttt{SCHR-CP}, every neighbor slot uses the same distance $\|p_i - p_j\|_{M_a}^2$, so all $k-1$ slots fight over the exact same nearest tokens. To let Slot~1 search for a subject, Slot~2 for a verb, and Slot~3 for an object, we rotate candidate keys via distinct matrices $R_1, \dots, R_{k-1}$. If $R_s$ were an unconstrained matrix, gradient descent would stretch or shrink vectors off the sphere $\sqrt{m}\,\mathbb{S}^{m-1}$, distorting $\overline{W}(S)$. Constraining $R_s \in SO(m)$ (proper rotations) preserves norms identically. Parameterizing $SO(m)$ from unconstrained parameters $A_s \in \mathbb{R}^{m\times m}$ via the \textbf{Lie algebra} $\mathfrak{so}(m) = \{S : S^\top = -S\}$ and the \textbf{Cayley transform} $R_s = (I+S_s)^{-1}(I-S_s)$ requires only a tiny $m\times m$ ($4\times 4$) linear solve---faster and simpler to differentiate than the matrix exponential $\exp(S_s)$!
+}
+
+\subsection{Part (i): Step-by-Step Proof of Invertibility, Orthogonality, and \texorpdfstring{$\det = +1$}{det = +1}}
+
+Let $S_s = \frac{1}{2}(A_s - A_s^\top)$. Clearly $S_s^\top = \frac{1}{2}(A_s^\top - A_s) = -S_s$.
+
+\textbf{Step 1 (Invertibility of $I + S_s$ via the Transpose Trick):} For any real vector $v \in \mathbb{R}^m$, the scalar $v^\top S_s v$ equals its own transpose:
+\[
+v^\top S_s v = (v^\top S_s v)^\top = v^\top S_s^\top v = -v^\top S_s v
+\quad\Longrightarrow\quad
+2\,v^\top S_s v = 0
+\quad\Longrightarrow\quad
+v^\top S_s v = 0.
+\]
+Therefore, for any nonzero $v \in \mathbb{R}^m \setminus \{0\}$,
+\[
+v^\top (I + S_s) v = \|v\|_2^2 + v^\top S_s v = \|v\|_2^2 > 0.
+\]
+Hence $(I + S_s)v \ne 0$ for all $v \ne 0$, proving $\ker(I + S_s) = \{0\}$ and $I + S_s$ is always invertible over $\mathbb{R}$. \emph{Spectral view:} every eigenvalue $\lambda$ of a real skew-symmetric matrix $S_s$ is purely imaginary ($\lambda \in i\mathbb{R}$), so $-1$ can never be an eigenvalue of $S_s$ and $\det(I + S_s) = \prod_r (1 + \lambda_r) \ge 1 > 0$. By the exact same reasoning, $I - S_s$ is also invertible.
+
+\textbf{Step 2 (Orthogonality $R_s^\top R_s = I$ via Commutativity):} First verify that $(I - S_s)$ commutes with $(I + S_s)^{-1}$. Clearly $(I + S_s)(I - S_s) = I - S_s^2 = (I - S_s)(I + S_s)$. Left- and right-multiplying by $(I + S_s)^{-1}$ gives
+\[
+(I - S_s)(I + S_s)^{-1} = (I + S_s)^{-1}(I - S_s).
+\]
+Now compute $R_s^\top$ using $(I \pm S_s)^\top = I \mp S_s$ and $(AB)^\top = B^\top A^\top$:
+\[
+R_s^\top = (I - S_s)^\top \bigl((I + S_s)^{-1}\bigr)^\top = (I + S_s)(I - S_s)^{-1}.
+\]
+Multiplying $R_s^\top R_s$ and applying commutativity of $(I - S_s)^{-1}$ with $(I + S_s)^{-1}$ (since their inverses commute!):
+\[
+R_s^\top R_s
+= (I + S_s)(I - S_s)^{-1}(I + S_s)^{-1}(I - S_s)
+= (I + S_s)(I + S_s)^{-1}(I - S_s)^{-1}(I - S_s)
+= I\cdot I = I.
+\]
+Thus $R_s \in O(m)$ and $\|R_s p\|_2^2 = p^\top R_s^\top R_s p = \|p\|_2^2 = m$ for every $p \in \sqrt{m}\,\mathbb{S}^{m-1}$.
+
+\textbf{Step 3 (Proper Rotation $\det(R_s) = +1$):} Since $\det(M^\top) = \det(M)$ for every square matrix $M$,
+\[
+\det(R_s) = \frac{\det(I - S_s)}{\det(I + S_s)} = \frac{\det\bigl((I + S_s)^\top\bigr)}{\det(I + S_s)} = \frac{\det(I + S_s)}{\det(I + S_s)} = +1.
+\]
+Hence $R_s \in SO(m)$: a pure orientation-preserving rotation with zero reflections and zero radial distortion.
+
+\subsection{Part (ii): Dimension-Invariant Hull Pricing (\texorpdfstring{$\tau_{\mathrm{eff}} = \tau\sqrt{4/m}$}{tau\_eff = tau*sqrt(4/m)})}
+
+Write any tuple $S \subset \sqrt{m}\,\mathbb{S}^{m-1}$ as $S = \sqrt{m}\,S_0$ where $S_0 \subset \mathbb{S}^{m-1}$ lies on the unit sphere. By Proposition~1(i), pulling the scalar $\sqrt{m}$ out of the Gaussian inner product gives:
+\[
+\overline{W}(S) = \sqrt{2\pi}\,\mathbb{E}_{g\sim\mathcal{N}(0,I_m)}\!\left[\max_{u \in S}\langle u, g\rangle\right]
+= \sqrt{2\pi m}\,\mathbb{E}_{g}\!\left[\max_{u_0 \in S_0}\langle u_0, g\rangle\right].
+\]
+For non-collapsed configurations on $\mathbb{S}^{m-1}$, each $\langle u_0, g\rangle \sim \mathcal{N}(0,1)$ has unit variance, so $\mathbb{E}[\max_{u_0\in S_0}\langle u_0, g\rangle] = \Theta(\sqrt{\log k})$ is independent of $m$, leaving $\overline{W}(S) = \Theta(\sqrt{m\log k})$. Empirically in the 20-configuration ablation ($k=4, \tau=0.15$), $\overline{W}(S)$ climbs steadily across $m \in \{2, 4, 8, 16\}$ as $\mathbf{0.202 \to 1.409 \to 2.836 \to 4.412}$.
+
+Meanwhile, the attention dot product $\frac{1}{\sqrt{d}}\langle q_i, \mathrm{msg}_{i,a}^{\mathrm{Simp}} \odot (\mathbf{1} + g_{\mathrm{self}}\odot u_i)\rangle$ has $\mathcal{O}(1)$ variance independent of $m$. Without rescaling, increasing $m$ over-penalizes the router logits by $\sqrt{m}$. Setting $\tau_{\mathrm{eff}}(m) := \tau\sqrt{4/m}$ cancels the $\sqrt{m}$ radial factor and anchors the penalty-to-logit ratio to the $m=4$ reference manifold.
+
+% --- FIGURE 3 ---
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[>=Stealth]
+  % ==================== PANEL (a): Cayley Role Cones on Sphere ====================
+  \begin{scope}[shift={(0,0)}]
+    \node[anchor=west, font=\small\bfseries\sffamily, text=schrnavy] at (-0.1, 4.70) {(a) Cayley $SO(m)$ Role Cones on $\sqrt{m}\,\mathbb{S}^{m-1}$};
+
+    \drawsphere{2.85}{2.35}{1.85}{schrblue}
+
+    % Query p_i
+    \coordinate (pi) at (2.85, 3.65);
+    \fill[schrnavy] (pi) circle (3.0pt);
+    \node[font=\scriptsize\bfseries, text=schrnavy, above=2pt] at (pi) {$p_i$ (query)};
+
+    % 3 rotated role cones
+    \coordinate (r1) at (1.50, 2.65);
+    \coordinate (r2) at (2.85, 1.35);
+    \coordinate (r3) at (4.20, 2.55);
+
+    % Shaded cones
+    \fill[schrblue!22, draw=schrblue, thick] (r1) ellipse (0.42cm and 0.25cm);
+    \fill[schrgreen!22, draw=schrgreen!80!black, thick] (r2) ellipse (0.45cm and 0.24cm);
+    \fill[schrred!20, draw=schrred, thick] (r3) ellipse (0.42cm and 0.25cm);
+
+    % Arrows showing rotations R_1, R_2, R_3
+    \draw[->, very thick, schrblue, bend right=18] (pi) to node[midway, above left=-1pt, font=\scriptsize\bfseries] {$R_1^\top$} (r1);
+    \draw[->, very thick, schrgreen!75!black] (pi) to node[midway, right=1pt, font=\scriptsize\bfseries] {$R_2^\top$} (r2);
+    \draw[->, very thick, schrred, bend left=18] (pi) to node[midway, above right=-1pt, font=\scriptsize\bfseries] {$R_3^\top$} (r3);
+
+    \node[font=\tiny\bfseries\sffamily, text=schrblue] at (r1) {Slot 1};
+    \node[font=\tiny\bfseries\sffamily, text=schrgreen!75!black] at (r2) {Slot 2};
+    \node[font=\tiny\bfseries\sffamily, text=schrred] at (r3) {Slot 3};
+
+    \node[font=\scriptsize, text=schrslate, align=center] at (2.85, 0.15) {$R_s = (I+S_s)^{-1}(I-S_s) \in SO(m) \;\Rightarrow\; \|R_s p\|_2 = \sqrt{m}$};
+  \end{scope}
+
+  % ==================== PANEL (b): Dimension Scaling PGFPlots ====================
+  \begin{axis}[
+    schr axis,
+    at={(7.65cm, 0.35cm)},
+    width=8.65cm,
+    height=4.35cm,
+    xmode=log,
+    log basis x=2,
+    xmin=1.6, xmax=20.0,
+    ymin=0, ymax=5.1,
+    xtick={2,4,8,16},
+    xticklabels={2,4,8,16},
+    xlabel={Ambient Sphere Dimension $m$ ($k=4, \tau=0.15$)},
+    ylabel={Effective Hull Width Scale},
+    title={\textbf{(b)} Unscaled $\overline{W}(S)$ vs.\ $\sqrt{4/m}$-Calibrated Width},
+    title style={font=\small\bfseries\sffamily, text=schrnavy, yshift=-2pt},
+    xlabel style={font=\scriptsize\sffamily},
+    ylabel style={font=\scriptsize\sffamily},
+    ticklabel style={font=\scriptsize},
+    grid=major,
+    legend style={at={(0.03,0.97)}, anchor=north west, font=\tiny\sffamily, fill=white, fill opacity=0.92, draw=schrslate!40},
+  ]
+    \addplot[color=schrred, very thick, mark=square*, mark size=2.3pt] coordinates {
+      (2, 0.202) (4, 1.409) (8, 2.836) (16, 4.412)
+    };
+    \addlegendentry{Unscaled $\overline{W}(S)$ (empirical)}
+
+    \addplot[color=schrgreen!80!black, very thick, mark=*, mark size=2.3pt] coordinates {
+      (2, 0.286) (4, 1.409) (8, 2.005) (16, 2.206)
+    };
+    \addlegendentry{Calibrated $\sqrt{4/m}\,\overline{W}(S)$}
+
+    \addplot[color=schrblue, thick, dashed, domain=2:16, samples=40] {1.409*sqrt(x/4)};
+    \addlegendentry{Theory $1.409\sqrt{m/4}$ (anchored at $m=4$)}
+
+    \node[font=\tiny\bfseries, text=schrred, above left=0pt] at (axis cs:16,4.45) {$4.412$};
+    \node[font=\tiny\bfseries, text=schrgreen!75!black, below left=1pt] at (axis cs:16,2.15) {$2.206$ (stabilized)};
+    \node[font=\tiny\bfseries, text=schrnavy, below right=1pt] at (axis cs:4,1.38) {$1.409$ (pivot)};
+  \end{axis}
+\end{tikzpicture}
+\caption{\textbf{Proposition 3 visual walkthrough.} \textbf{(a)}~Distinct Cayley rotations $R_1, R_2, R_3 \in SO(m)$ steer each slot to a distinct region on $\sqrt{m}\,\mathbb{S}^{m-1}$ without radial distortion. \textbf{(b)}~Empirical unscaled $\overline{W}(S)$ grows with $\sqrt{m}$ ($0.202 \to 4.412$), whereas $\sqrt{4/m}$ calibration compresses the $m=4 \to 16$ drift by $2\times$.}
+\label{fig:prop3}
+\end{figure}
+
+\caveatbox{Proposition 3}{%
+\begin{itemize}[leftmargin=1.4em, itemsep=0.15em, topsep=1pt]
+  \item \textbf{Excluded $-1$ eigenvalue in the Cayley image:} The Cayley map $S \mapsto (I+S)^{-1}(I-S)$ is a bijection from $\mathfrak{so}(m)$ onto $\{R \in SO(m) : \det(I+R) \ne 0\}$---meaning exact $180^\circ$ rotations (matrices having $-1$ as an eigenvalue) lie on the boundary at infinity ($\|S_s\| \to \infty$). In practice, $180^\circ$ rotations are approached arbitrarily closely and the set of excluded rotations has Haar measure zero.
+  \item \textbf{Why $m=2$ sits below $\sqrt{m/4}$:} At $m=2$, $4$ points on a 1D circle $\sqrt{2}\,\mathbb{S}^1$ cluster much more tightly than in $\mathbb{R}^4$ (giving $\overline{W}=0.202$ rather than $1.409/\sqrt{2} \approx 1.00$). The $\Theta(\sqrt{m})$ law assumes non-collapsed, roughly isotropic configurations across $m \ge 4$.
+\end{itemize}
+}
+
+\notesbox{Proposition 3}{%
+\textbf{Key Hypotheses:} (1) $S_s^\top = -S_s$ strictly enforced via $\frac{1}{2}(A_s - A_s^\top)$ on every forward pass; (2) real matrix arithmetic so eigenvalues of $S_s$ are purely imaginary ($\lambda \in i\mathbb{R} \implies -1 \notin \sigma(S_s)$); (3) non-collapsed point configurations on $\sqrt{m}\,\mathbb{S}^{m-1}$ for $\overline{W}(S) = \Theta(\sqrt{m})$; (4) $\mathcal{O}(1)$ logit variance via $1/\sqrt{d}$ scaling and RMSNorm.
+
+\smallskip
+\textbf{Remark 1 (Expressivity despite the excluded $-1$ eigenvalue):} Because $\{R \in SO(m) : -1 \in \sigma(R)\}$ has Haar measure zero, any desired $180^\circ$ rotation is approximated to arbitrary precision (or achieved exactly by composing two $90^\circ$ rotations), and in \texttt{SCHR-Simplicial} the learnable linear map $W_{\mathrm{pos}}$ already absorbs global sign flips.
+
+\smallskip
+\textbf{Remark 2 (Cayley vs.\ matrix exponential and Householder reflections):} Computing $\exp(S_s)$ requires Pad\'e approximants and scaling-and-squaring, whereas for $m=4$ Cayley is a single $4\times 4$ linear solve with trivial analytic backward pass and exact machine-precision orthogonality ($\|R_s^\top R_s - I\|_F < 10^{-6}$ in \texttt{fp32}). Householder reflections have $\det = -1$ and require chaining $m$ vectors to span $SO(m)$.
+}
+
+% ==============================================================================
+% SECTION 5: PROPOSITION 4
+% ==============================================================================
+\section{Proposition 4: \texorpdfstring{\texttt{3SUM}}{3SUM} Marginal Metric Separability Boundary}
+
+\statementbox{Proposition 4 (Whitepaper Section 2.3)}{%
+Consider balanced \texttt{Match3} over $L$ context tokens $a_1,\dots,a_L \in \mathbb{Z}_M$ and a query $a_q \in \mathbb{Z}_M$, testing $\exists\, 1 \le i < j \le L$ with $a_i + a_j + a_q \equiv 0 \pmod M$. Suppose a $1$-layer router scores each candidate context vertex $j$ via a separable metric $d_{a,s}(q, j) = \|p_q - R_s p_j\|_{M_a}^2 + \lambda_a\log(1 + t_q - t_j)$ prior to contraction. When context tokens $(a_1,\dots,a_L)$ are uniform random modulo $M$ (with $M \gg L$, e.g.\ $M=97, L=16$), any single pair $(a_q, a_j)$ carries \textbf{zero marginal discrimination} between a true witness $j \in \{i^*, j^*\}$ and a distractor $j$: specifically, the conditional distribution of $a_j$ given $(a_q, \text{label}=1)$ for a random non-unique element is uniform over $\mathbb{Z}_M$, and the probability that $A$ independent sweeps select a valid pair $(i^*, j^*)$ without conditioning on the joint sum $a_i + a_j$ is bounded by $\mathcal{O}\bigl(A / \binom{L}{2}\bigr)$.
+}
+
+\intuitionbox{Structured Multi-Word Relations vs.\ Cryptographic Group Sums}{%
+Why does \texttt{SCHR} beat pairwise attention on \emph{Scattered 3-Fold XOR} ($68.3\%$ vs.\ $56.6\%$ at $38\text{M}$), yet hit a brick wall at $50\%$ chance on modular \texttt{Match3}? In Scattered XOR, tokens belong to shared semantic/parity groups, so a query token $p_q$ \emph{can} tell from $(x_q, x_j)$ alone which context tokens belong to its group. In \texttt{Match3} over $\mathbb{Z}_M$, modular addition behaves like a \textbf{one-time pad}: knowing $a_q = 17$ and $a_j = 42 \pmod{97}$ gives you \emph{zero clue} whether $a_j$ is part of a valid triple unless you simultaneously inspect the other $L-1$ tokens to see if $a_i \equiv -(17+42) \equiv 38 \pmod{97}$ happens to be present!
+}
+
+\subsection{Step-by-Step Proof Walkthrough}
+
+\textbf{Step 1 (Separable Marginal Scoring):} Before any $k$-way simplicial contraction runs, hard $\mathrm{argmin}$ selection ranks each context token $j \in \{1,\dots,L\}$ using $d_{a,s}(q,j)$. Crucially, $d_{a,s}(q,j)$ is a function of $(x_q, x_j, t_q - t_j)$ alone---it is completely \emph{blind} to every other context element $x_i$ ($i \ne j$).
+
+\textbf{Step 2 (Group Bijection in $\mathbb{Z}_M \implies$ Zero Marginal Mutual Information):} Fix any query $a_q \in \mathbb{Z}_M$ and consider a positive instance ($\text{label}=1$) containing a witness pair $(i^*, j^*)$ satisfying $a_{i^*} + a_{j^*} + a_q \equiv 0 \pmod M$. For \emph{every} residue $r \in \mathbb{Z}_M$, the group equation $a_{i^*} + r \equiv -a_q \pmod M$ has a \emph{unique} partner solution $a_{i^*} \equiv -(a_q + r) \pmod M$. Because the witness pair is drawn uniformly over valid pairs, marginalizing over $a_{i^*}$ yields:
+\[
+\mathbb{P}(a_{j^*} = r \mid a_q, \text{label}=1) = \frac{1}{M} = \mathbb{P}(a_j = r \mid a_q, \text{label}=0) \qquad \forall\, r \in \mathbb{Z}_M.
+\]
+Hence the conditional distribution of $(a_q, a_j)$ is identical for witnesses and distractors! In information-theoretic terms, the mutual information between $a_j$ and the event ``$j$ is a witness'' conditioned on $a_q$ is \textbf{strictly zero}: no choice of embeddings $p_q, p_j$, rotations $R_s$, or metrics $M_a$ can assign a lower marginal score to $j^*$ than to a random distractor.
+
+\textbf{Step 3 (Combinatorial Hit-Rate Bound):} Without conditioning on the joint sum $a_i + a_j$, each sweep $a \in \{1,\dots,A\}$ selects at most one unordered candidate pair (or $\binom{k-1}{2} = \mathcal{O}(1)$ pairs) blindly from the $\binom{L}{2}$ unordered context pairs. By a union bound over $A$ sweeps, the probability of hitting the witness pair $(i^*, j^*)$ is at most
+\[
+\mathbb{P}(\text{hit witness}) \;\le\; \mathcal{O}\!\left(\frac{A}{\binom{L}{2}}\right).
+\]
+For $L=16$ and $A=4$ sweeps, $\binom{16}{2} = 120$, so $A/\binom{L}{2} = 4/120 \approx 3.3\%$. Because hard $\mathrm{argmin}$ selection is non-differentiable (\texttt{no\_grad}), the router receives zero useful gradient and remains trapped at $50\%$ chance accuracy.
+
+\textbf{Step 4 (Connection to Sanford et al.\ (2023) \& The 3-Regime Trichotomy):} Sanford et al.\ (2023) proved an analogous representational lower bound for standard pairwise self-attention: a $1$-layer Transformer needs $\Omega(N)$ width to detect \texttt{Match3} triples across $N$ tokens. Combining both results yields a clean \textbf{3-regime trichotomy} confirmed empirically in Table~3 of the whitepaper: (1) \emph{Scattered XOR} (group-structured parity) favors \texttt{SCHR} ($62.0\%$); (2) \emph{2-Key MQAR} (sequential 2-hop binding) favors differentiable 2-layer \texttt{RoPE-MHSA} ($100.0\%$ vs.\ $23.4\%$ for \texttt{Pure SCHR-Simplicial}); (3) \emph{Unstructured \texttt{Match3}} hits a shared theoretical wall ($\sim 50\%$ chance across all 8 architectures).
+
+% --- FIGURE 4 ---
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[>=Stealth]
+  % ==================== PANEL (a): Marginal 1D vs Joint Pair Matrix ====================
+  \begin{scope}[shift={(0,0)}]
+    \node[anchor=west, font=\small\bfseries\sffamily, text=schrnavy] at (-0.1, 4.55) {(a) Marginal Scoring (Blind) vs.\ Joint Pair Matrix};
+
+    % Top strip: Marginal 1D scoring
+    \node[font=\scriptsize\bfseries\sffamily, text=schrblue, anchor=west] at (0.0, 3.98) {1D Separable Score $d_{a,s}(q, j)$ (uniform noise):};
+    \foreach \j in {1,...,8} {
+      \fill[schrslate!16, draw=schrslate!55] (0.75*\j - 0.70, 3.22) rectangle (0.75*\j - 0.05, 3.72);
+      \node[font=\tiny, text=schrslate] at (0.75*\j - 0.375, 3.47) {$a_{\j}$};
+    }
+    \node[font=\tiny\bfseries, text=schrorange!90!black] at (6.55, 3.47) {$\approx$ flat};
+
+    % Bottom: L x L Joint Pair Matrix
+    \node[font=\scriptsize\bfseries\sffamily, text=schrred, anchor=west] at (0.0, 2.94) {Joint Pair Matrix $(i, j)$ ($\binom{L}{2}$ pairs; witness at $(i^*, j^*)$):};
+    \begin{scope}[shift={(0.35, 0.14)}]
+      \foreach \r in {0,...,5} {
+        \foreach \c in {0,...,5} {
+          \ifnum\c>\r
+            \ifnum\r=1
+              \ifnum\c=4
+                \fill[schrred!80, draw=schrred!95!black, thick] (0.58*\c, 2.00 - 0.36*\r) rectangle (0.58*\c + 0.54, 2.00 - 0.36*\r + 0.32);
+                \node[font=\tiny\bfseries, text=white] at (0.58*\c + 0.27, 2.00 - 0.36*\r + 0.16) {$\star$};
+              \else
+                \fill[schrbg, draw=schrslate!40] (0.58*\c, 2.00 - 0.36*\r) rectangle (0.58*\c + 0.54, 2.00 - 0.36*\r + 0.32);
+              \fi
+            \else
+              \fill[schrbg, draw=schrslate!40] (0.58*\c, 2.00 - 0.36*\r) rectangle (0.58*\c + 0.54, 2.00 - 0.36*\r + 0.32);
+            \fi
+          \else
+            \fill[schrslate!10, draw=schrslate!25] (0.58*\c, 2.00 - 0.36*\r) rectangle (0.58*\c + 0.54, 2.00 - 0.36*\r + 0.32);
+          \fi
+        }
+      }
+      \node[font=\tiny, text=schrslate] at (-0.22, 1.80) {$i^*$};
+      \node[font=\tiny, text=schrslate] at (0.58*4 + 0.27, 2.48) {$j^*$};
+      \node[font=\scriptsize, text=schrslate, align=left, anchor=west] at (3.75, 1.32) {Only 1 cell hits\\$a_{i^*}+a_{j^*}\equiv -a_q$\\[3pt]\textbf{Hit rate:}\\$\mathcal{O}\bigl(A/\binom{L}{2}\bigr)$\\($\approx 3.3\%$ at $L=16$)};
+    \end{scope}
+  \end{scope}
+
+  % ==================== PANEL (b): 3-Regime Architectural Trichotomy ====================
+  \begin{scope}[shift={(8.35,0)}]
+    \node[anchor=west, font=\small\bfseries\sffamily, text=schrnavy] at (-0.1, 4.55) {(b) Empirical 3-Regime Reasoning Trichotomy};
+
+    % Card 1: Scattered XOR
+    \draw[rounded corners=5pt, draw=schrgreen!70!black, fill=schrgreen!7, line width=0.8pt] (0.0, 2.95) rectangle (8.15, 4.18);
+    \node[font=\scriptsize\bfseries\sffamily, text=schrgreen!75!black, anchor=west] at (0.18, 3.88) {1. Structured Multi-Way Parity (Scattered 3-Fold XOR)};
+    \node[font=\scriptsize, text=black!88, anchor=west, align=left] at (0.18, 3.36) {Marginal group signal present $\Rightarrow$ \textbf{SCHR excels}:\\Pure SCHR-CP $62.0\%$ / Pure SCHR-Simp.\ $59.1\%$ (vs.\ $k=2$: $52.9\%$).};
+
+    % Card 2: 2-Key MQAR
+    \draw[rounded corners=5pt, draw=schrblue!70, fill=schrblue!7, line width=0.8pt] (0.0, 1.55) rectangle (8.15, 2.78);
+    \node[font=\scriptsize\bfseries\sffamily, text=schrblue!90!black, anchor=west] at (0.18, 2.48) {2. Sequential 2-Hop Binding (Compositional 2-Key MQAR)};
+    \node[font=\scriptsize, text=black!88, anchor=west, align=left] at (0.18, 1.96) {Smooth 2-layer gradient routing $\Rightarrow$ \textbf{RoPE-MHSA excels}:\\RoPE-MHSA $100.0\%$ vs.\ Pure SCHR-Simp.\ $23.4\%$ ($+5.3\%$ over CP).};
+
+    % Card 3: Match3
+    \draw[rounded corners=5pt, draw=schrred!70, fill=schrred!6, line width=0.8pt] (0.0, 0.15) rectangle (8.15, 1.38);
+    \node[font=\scriptsize\bfseries\sffamily, text=schrred!90!black, anchor=west] at (0.18, 1.08) {3. Unstructured Group Sum (\texttt{Match3} $\bmod\;97$, Prop.~4 Wall)};
+    \node[font=\scriptsize, text=black!88, anchor=west, align=left] at (0.18, 0.56) {Zero marginal mutual information $\Rightarrow$ \textbf{All 8 models at chance}:\\$49.84\%$--$50.90\%$ across both RoPE-MHSA and SCHR.};
+  \end{scope}
+\end{tikzpicture}
+\caption{\textbf{Proposition 4 visual walkthrough.} \textbf{(a)}~Separable 1D scoring $d_{a,s}(q,j)$ sees uniform noise across $j$, whereas the witness cell $(i^*, j^*)$ only emerges in the $\binom{L}{2}$ joint pair matrix. \textbf{(b)}~Empirical 3-regime trichotomy (2 layers, $d=128$, 3 seeds) separating where multi-way geometry helps versus where hard separable selection hits a fundamental boundary.}
+\label{fig:prop4}
+\end{figure}
+
+\caveatbox{Proposition 4}{%
+\begin{itemize}[leftmargin=1.4em, itemsep=0.15em, topsep=1pt]
+  \item \textbf{Single-layer separable assumption:} Proposition~4 applies to a \emph{1-layer} router whose selection metric $d_{a,s}(q,j)$ is separable in $j$. In principle, a deep multi-layer network with $\Omega(L^2)$ width could compute pairwise sums in Layer~1 and match $-a_q$ in Layer~2, or an explicit $\mathcal{O}(N^2)$ pair-key index could bypass the boundary at quadratic memory cost.
+  \item \textbf{Uniformity ($M \gg L$):} If context residues were non-uniform or drawn from a structured subgroup (e.g., clustered near $0 \pmod M$), then $(a_q, a_j)$ could carry nonzero marginal mutual information and become partially routable.
+\end{itemize}
+}
+
+\notesbox{Proposition 4}{%
+\textbf{Key Hypotheses:} (1) $1$-layer separable scoring $d_{a,s}(q,j)$ independent of $x_i$ ($i \ne j$); (2) uniform random residues in $\mathbb{Z}_M$ with $M \gg L$ (avoiding pigeonhole collisions where almost every instance is trivially positive); (3) balanced binary label ($\text{label} \in \{0,1\}$ with probability $1/2$); (4) fixed sweep budget $A \ll \binom{L}{2}$.
+
+\smallskip
+\textbf{Remark 1 (Why 2-layer empirical models also remain at $50\%$):} Even in a 2-layer model, Layer~1 still has only $A=4$ sweeps (or $d=128$ width for pairwise attention) to store $\binom{16}{2}=120$ unstructured pairwise sums without interference, and hard \texttt{no\_grad} selection provides zero gradient signal to learn a hash-table encoding in Layer~1.
+
+\smallskip
+\textbf{Remark 2 (Counting all $\binom{k-1}{2}$ pairs per sweep):} When $k=4$ selects $3$ neighbors per sweep, each sweep inspects $\binom{3}{2} = 3$ pairs rather than $1$, which is captured by the asymptotic bound $\mathcal{O}(A / \binom{L}{2})$ (explicitly $\le \frac{A\binom{k-1}{2}}{\binom{L}{2}}$). At $k=4, A=4, L=16$, even counting all $3$ pairs per sweep inspects at most $12/120 = 10\%$ of pairs with no gradient to steer selection toward the witness.
+}
+
+% ==============================================================================
+% SECTION 6: SUMMARY OF KEY EQUATIONS & ASSUMPTIONS
+% ==============================================================================
+\section{Summary of Key Equations \& Assumptions}
+
+Table~\ref{tab:summary_invariants} consolidates the core mathematical invariants, exact hypotheses, and corresponding software test anchors across all four propositions for quick reference.
+
+\begin{table}[H]
+\centering
+\scriptsize
+\renewcommand{\arraystretch}{1.24}
+\begin{tabularx}{\textwidth}{@{} p{0.45cm} >{\raggedright\arraybackslash}p{2.55cm} >{\raggedright\arraybackslash}X >{\raggedright\arraybackslash}p{4.15cm} @{}}
+\toprule
+\textbf{\#} & \textbf{Topic} & \textbf{Core Invariant \& Required Assumptions} & \textbf{Code / Test Anchor} \\
+\midrule
+1 & \textbf{Calibration $c_m$ \& Gaussian bridge} & $c_m\,\mathbb{E}[\|g\|_2] = \sqrt{2/\pi}$ via $|g_1| = \|g\|_2|\theta_1|$; $\overline{W}(\{0, L e_1\}) = L$ for all $m \ge 2$; translation-invariant even without centering. & \texttt{SudakovFerniqueCalibrator} (\texttt{test\_geometry.py}) \\
+2 & \textbf{Low-arity \& Sudakov ratios} & $k=2$ ($1.00\times$) and $k=3$ telescoping identity ($2.00\times$ exact); $\bar{d}/D$ factor explicit; $k=6$ ($6.68\times$) is the isotropic/regular-simplex reference. & \texttt{test\_geometry.py} \& Whitepaper Table~4 \\
+3 & \textbf{Simplicial faces \& RoPE sign} & $\prod_{s=1}^3(\mathbf{1}+z_s)-\mathbf{1}$ expands to all $7$ faces in $\mathcal{O}(kd)$; $R(t_i)^\top R(t_j) = R(t_j - t_i)$ with \emph{negative} causal lag $t_j - t_i < 0$. & \texttt{RoleRotatedSimplicialRouter} (\texttt{test\_geometry.py}) \\
+4 & \textbf{Shift equivariance boundary} & Content-only $p_i$ ($\alpha_{\mathrm{pos}}=0$) in \texttt{SCHR-Simplicial} and full causal history $t_i \ge W-1$ guarantee strict invariance under $t \mapsto t+\Delta$. & \texttt{test\_geometry.py} (shift invariance test) \\
+5 & \textbf{Cayley $SO(m)$ \& $\sqrt{4/m}$ scaling} & $v^\top S_s v = 0 \implies I+S_s$ invertible, $R_s^\top R_s = I$, $\det(R_s) = +1$, $-1 \notin \sigma(R_s)$ caveat, and $\tau_{\mathrm{eff}} = \tau\sqrt{4/m}$ anchored at $m=4$. & \texttt{CayleyOrthogonalProjector} (\texttt{test\_geometry.py}) \\
+6 & \textbf{\texttt{3SUM} boundary \& trichotomy} & $1$-layer separable scoring + $M \gg L$ uniform residues $\implies$ zero marginal MI and $\mathcal{O}(A/\binom{L}{2})$ hit rate; matches empirical 3-regime table. & Whitepaper Section~2.3 \& Table~3 \\
+\bottomrule
+\end{tabularx}
+\caption{Summary of key equations, exact assumptions, and unit-test anchors across Propositions 1--4.}
+\label{tab:summary_invariants}
+\end{table}
+
+\end{document}

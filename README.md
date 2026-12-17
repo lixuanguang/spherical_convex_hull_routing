@@ -35,6 +35,7 @@ Standard AI models built on *Attention Is All You Need* (Vaswani et al., 2017) r
 
 - **Technical Whitepaper:** [paper/schr_whitepaper.pdf](paper/schr_whitepaper.pdf) (also deployed at [https://lixuanguang.github.io/spherical_convex_hull_routing/schr_whitepaper.pdf](https://lixuanguang.github.io/spherical_convex_hull_routing/schr_whitepaper.pdf))
 - **Visual Layman Guide (Standalone Companion PDF):** [paper/schr_layman_guide.pdf](paper/schr_layman_guide.pdf) (also linked at [docs/schr_layman_guide.pdf](docs/schr_layman_guide.pdf))
+- **Mathematical Proof Companion (Propositions 1–4 Walkthrough PDF):** [paper/schr_proof_companion.pdf](paper/schr_proof_companion.pdf) (also linked at [docs/schr_proof_companion.pdf](docs/schr_proof_companion.pdf))
 - **Project Landing Page:** [https://lixuanguang.github.io/spherical_convex_hull_routing/](https://lixuanguang.github.io/spherical_convex_hull_routing/) ([docs/index.html](docs/index.html))
 - **GitHub Repository:** [https://github.com/lixuanguang/spherical_convex_hull_routing](https://github.com/lixuanguang/spherical_convex_hull_routing)
 - **Runnable A100 Benchmark Notebook:** [schr_simplicial_routing_benchmark.ipynb](schr_simplicial_routing_benchmark.ipynb)
@@ -238,4 +239,4 @@ model = IsoParameterModelFactory.build(
 ## Licensing
 
 - **Code (`src/`, `tests/`, `schr_simplicial_routing_benchmark.ipynb`, configuration scripts):** [Apache License 2.0](LICENSE) (`Copyright (c) 2026 Xuanguang Li`).
-- **Manuscript text and figures (`paper/schr_whitepaper.pdf`, `paper/schr_layman_guide.pdf`, `docs/schr_whitepaper.pdf`, `results/*.pdf`, `results/*.png`):** [Creative Commons Attribution 4.0 International (CC BY 4.0)](https://creativecommons.org/licenses/by/4.0/).
+- **Manuscript text and figures (`paper/schr_whitepaper.pdf`, `paper/schr_layman_guide.pdf`, `paper/schr_proof_companion.pdf`, `docs/schr_whitepaper.pdf`, `results/*.pdf`, `results/*.png`):** [Creative Commons Attribution 4.0 International (CC BY 4.0)](https://creativecommons.org/licenses/by/4.0/).
