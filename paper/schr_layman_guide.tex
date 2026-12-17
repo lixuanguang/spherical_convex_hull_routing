@@ -351,7 +351,7 @@ A fixed window puts a ceiling on the router's work per token. At 70.2 million op
 A graphics processor (GPU) spends time moving numbers as well as multiplying them. Imagine looking up three books. You could carry every candidate to your desk before deciding, or check a catalog first and fetch only the books you chose.
 
 \topic{The cost of copying every candidate}
-The first implementation copied 512 numbers for each candidate token into a temporary workspace. The revised version searched a map with just four numbers per token, then read the full set of numbers for the selected partners. The workspace shrank from 1,070 to 8.4 megabytes. The model's output matched in the reported forward-pass check.
+The first version copied 512 numbers per candidate into a temporary workspace. The revised version searched four numbers per token---shrinking that workspace $128\times$, from 1,070 to 8.4 megabytes---and read 512 numbers only for the 12 selected partners ($\approx 101$ megabytes) instead of all 127 past candidates, matching the forward-pass check.
 
 \begin{figure}[H]
 \centering
@@ -378,7 +378,7 @@ The first implementation copied 512 numbers for each candidate token into a temp
     4.11/{CP direct (eager)}/106.4/schrslate/{},
     3.11/FlashAttention/157.4/schrnavy/{},
     2.11/{Simplicial (compiled)}/181.5/schrgreen/{+15\%},
-    1.11/{CP (compiled)}/213.3/schrgreen/{+35\%}}{
+    1.11/{CP (compiled)}/213.3/schrgreen/{+36\%}}{
     \node[anchor=east] at (4.42,\y) {\name};
     \fill[\col] (4.58,\y-.26) rectangle ++(.05*\v,.52);
     \node[anchor=west,strong] at (4.67+.05*\v,\y) {\v\quad\textcolor{schrgreen}{\delta}};
@@ -390,7 +390,7 @@ The first implementation copied 512 numbers for each candidate token into a temp
 \end{figure}
 
 \topic{Which version was fastest?}
-Changing how the model fetched data reduced copying by a factor of 10.6. On its own, this brought the simpler hybrid to 106,400 tokens per second, still behind the standard model using FlashAttention~\cite{dao2022flashattention} at 157,400.
+Reading full vectors only for the 12 selected partners instead of all 127 past candidates cut value copying by a factor of 10.6. On its own, this brought the simpler hybrid to 106,400 tokens per second, still behind the standard model using FlashAttention~\cite{dao2022flashattention} at 157,400.
 
 After compilation the simpler hybrid (CP) reached \textbf{213,300 tokens per second}. The hybrid that keeps all seven combinations (Simplicial) reached \textbf{181,500}. Both trained faster than the standard model in this test.
 
