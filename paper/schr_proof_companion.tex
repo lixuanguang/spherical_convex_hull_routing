@@ -6,7 +6,7 @@
 \newif\ifanonymous
 \anonymousfalse
 
-\usepackage[letterpaper, margin=0.68in, top=0.64in, bottom=0.68in]{geometry}
+\usepackage[letterpaper, margin=0.84in, top=0.80in, bottom=0.88in, headheight=15pt, headsep=12pt, footskip=29pt]{geometry}
 \usepackage[T1]{fontenc}
 \usepackage[utf8]{inputenc}
 \usepackage{lmodern}
@@ -62,254 +62,176 @@
   linkcolor=schrnavy,
   citecolor=schrnavy,
   urlcolor=schrnavy,
-  pdftitle={Digesting the Proofs: Intuition, Mathematical Background, and Visual Walkthroughs for Spherical Convex-Hull Routing (SCHR)},
+  pdftitle={Spherical Convex-Hull Routing | A companion to the proofs},
   pdfauthor={\ifanonymous Anonymous Authors\else Xuanguang Li\fi},
   pdfsubject={A Step-by-Step Mathematical Companion to Propositions 1-4 of SCHR},
   pdfkeywords={Spherical Convex-Hull Routing, SCHR, Sudakov-Fernique, Mean Width, Simplicial Complex, Cayley Transform, SO(m), Relative-Lag RoPE, 3SUM}
 ]{hyperref}
 
-% Clean sans-serif headings
-\makeatletter
-\renewcommand{\section}{\@startsection{section}{1}{\z@}%
-  {-1.5ex \@plus -0.25ex \@minus -0.1ex}%
-  {0.6ex \@plus 0.15ex}%
-  {\normalfont\Large\bfseries\sffamily\color{schrnavy}}}
-\renewcommand{\subsection}{\@startsection{subsection}{2}{\z@}%
-  {-1.1ex \@plus -0.2ex \@minus -0.1ex}%
-  {0.4ex \@plus 0.1ex}%
-  {\normalfont\large\bfseries\sffamily\color{schrblue!90!black}}}
-\makeatother
 
-\captionsetup{font=small, labelfont={bf,sf}, textfont=sf, skip=5pt}
-\setlength{\parskip}{0.40em}
+\pdfstringdefDisableCommands{\def\quad{ }}
+\hypersetup{bookmarksnumbered=true,bookmarksopen=true,bookmarksopenlevel=1}
+\captionsetup{font={small,sf},labelfont={bf,color=schrgreen},skip=7pt,
+  justification=raggedright,singlelinecheck=false}
 \setlength{\parindent}{0pt}
-\setlength{\textfloatsep}{10pt plus 2pt minus 2pt}
-\setlength{\intextsep}{8pt plus 2pt minus 2pt}
-
+\setlength{\parskip}{5pt}
+\setlength{\intextsep}{10pt}
+\setlength{\emergencystretch}{2em}
+\raggedbottom
 \pagestyle{fancy}
 \fancyhf{}
-\renewcommand{\headrulewidth}{0pt}
-\fancyfoot[L]{\footnotesize\sffamily\color{schrslate}Digesting the Proofs --- A Step-by-Step Companion to SCHR (Propositions 1--4)}
-\fancyfoot[R]{\footnotesize\sffamily\color{schrslate}Page \thepage\ of \pageref*{LastPage}}
-\fancypagestyle{plain}{%
-  \fancyhf{}%
-  \renewcommand{\headrulewidth}{0pt}%
-}
-
-% ==============================================================================
-% REUSABLE CALLOUT BOX MACROS
-% ==============================================================================
-\newcommand{\statementbox}[2]{%
-  \par\smallskip\noindent
-  \begin{tikzpicture}
-    \node[
-      draw=schrnavy!60,
-      fill=schrbg,
-      rounded corners=2pt, line width=0.45pt,
-      inner sep=8pt,
-      text width=\dimexpr\textwidth-18pt\relax,
-      align=left
-    ] {%
-      {\footnotesize\bfseries\sffamily\color{schrnavy} FORMAL STATEMENT \textemdash\ #1}\par\vspace{3pt}
-      {\small #2}%
-    };
-  \end{tikzpicture}\par\smallskip
-}
-
-\newcommand{\intuitionbox}[2]{%
-  \par\smallskip\noindent
-  \begin{tikzpicture}
-    \node[
-      draw=schrblue!55,
-      fill=schrblue!5,
-      rounded corners=2pt, line width=0.45pt,
-      inner sep=8pt,
-      text width=\dimexpr\textwidth-18pt\relax,
-      align=left
-    ] {%
-      {\footnotesize\bfseries\sffamily\color{schrblue!90!black} BACKGROUND TOOL \& INTUITION \textemdash\ #1}\par\vspace{3pt}
-      {\small\color{black!90} #2}%
-    };
-  \end{tikzpicture}\par\smallskip
-}
-
-\newcommand{\caveatbox}[2]{%
-  \par\smallskip\noindent
-  \begin{tikzpicture}
-    \node[
-      draw=schrorange!75,
-      fill=schrorange!6,
-      rounded corners=2pt, line width=0.45pt,
-      inner sep=8pt,
-      text width=\dimexpr\textwidth-18pt\relax,
-      align=left
-    ] {%
-      {\footnotesize\bfseries\sffamily\color{schrorange!85!black} SUBTLE CAVEATS \& WHAT TO WATCH FOR \textemdash\ #1}\par\vspace{3pt}
-      {\small\color{black!90} #2}%
-    };
-  \end{tikzpicture}\par\smallskip
-}
-
-\newcommand{\notesbox}[2]{%
-  \par\smallskip\noindent
-  \begin{tikzpicture}
-    \node[
-      draw=schrgreen!65!black,
-      fill=schrgreen!5,
-      rounded corners=2pt, line width=0.45pt,
-      inner sep=8pt,
-      text width=\dimexpr\textwidth-18pt\relax,
-      align=left
-    ] {%
-      {\footnotesize\bfseries\sffamily\color{schrgreen!75!black} ASSUMPTIONS, EDGE CASES \& TECHNICAL NOTES \textemdash\ #1}\par\vspace{3pt}
-      {\small\color{black!90} #2}%
-    };
-  \end{tikzpicture}\par\smallskip
-}
-
+\renewcommand{\headrulewidth}{0.35pt}
+\fancyhead[L]{\small\sffamily\bfseries\color{schrnavy}SCHR\quad\textcolor{schrslate}{Proof companion}}
+\fancyhead[R]{\small\sffamily\color{schrslate}\nouppercase{\leftmark}}
+\fancyfoot[L]{\small\sffamily\color{schrblue}\hyperref[map]{Proof map}\quad / \quad\hyperref[checks]{Verification guide}}
+\fancyfoot[R]{\small\sffamily\color{schrslate}\thepage\quad / \quad\pageref*{LastPage}}
+\newcommand{\chapterstart}[3]{%
+  \clearpage\refstepcounter{section}\label{#1}\markboth{#2}{}%
+  \addcontentsline{toc}{section}{#2. #3}%
+  {\sffamily\bfseries\color{schrgreen}#2\par}
+  {\sffamily\bfseries\color{schrnavy}\fontsize{22}{25}\selectfont #3\par}\medskip}
+\newcommand{\topic}[1]{%
+  \par\medskip\phantomsection\addcontentsline{toc}{subsection}{#1}%
+  {\large\sffamily\bfseries\color{schrblue}#1\par}\nobreak}
+\newcommand{\step}[1]{\par\textcolor{schrnavy}{\sffamily\bfseries #1.}\enspace}
+\newcommand{\note}[3]{%
+  \par\smallskip\begingroup\setlength{\fboxsep}{10pt}%
+  \colorbox{#1!5}{\begin{minipage}{\dimexpr\linewidth-20pt\relax}
+  {\sffamily\bfseries\color{#1}#2}\par\smallskip #3\end{minipage}}\par\endgroup\smallskip}
+\newcommand{\claim}[2]{\note{schrnavy}{#1}{#2}}
+\newcommand{\limitnote}[2]{\note{schrred}{#1}{#2}}
+\newcommand{\W}{\overline{W}}
+\newcommand{\Cpair}{\mathcal C_{\mathrm{pair}}}
 \begin{document}
-\thispagestyle{plain}
+\thispagestyle{empty}
+\phantomsection\label{map}\pdfbookmark[1]{Proof map}{overview}
+{\sffamily\bfseries\color{schrgreen}MATHEMATICAL COMPANION \quad / \quad PROPOSITIONS 1--4\par}
+\bigskip
+{\sffamily\bfseries\fontsize{28}{32}\selectfont\color{schrnavy}Spherical Convex-Hull Routing\par}
+{\LARGE\sffamily\color{schrblue}A guide to the four proofs\par}
+\medskip
+{\small\sffamily
+\ifanonymous Anonymous Authors
+\else
+\textbf{Xuanguang Li}\quad Independent Researcher\quad / \quad December 2026\\[4pt]
+\href{mailto:lixuanguang@gmail.com}{lixuanguang@gmail.com}\quad
+\href{https://orcid.org/0009-0002-8165-2184}{ORCID 0009-0002-8165-2184}\quad
+\href{https://doi.org/10.5281/zenodo.25315734}{DOI 10.5281/zenodo.25315734}\quad
+\href{https://github.com/lixuanguang/spherical_convex_hull_routing}{Code}
+\fi\par}
+\bigskip
+Imagine a query that needs three earlier tokens to answer a question. Once it has picked
+them, it can use a single token, a pair, or all three together. But if it misses the
+only useful pair, even a perfect calculation on the retrieved tokens may tell it nothing.
 
-% ==============================================================================
-% HERO BANNER
-% ==============================================================================
-\noindent
-\begin{tikzpicture}
-  \node[
-    draw=schrnavy!40,
-    fill=schrbg,
-    rounded corners=2pt, line width=0.45pt,
-    inner sep=10pt,
-    text width=\dimexpr\textwidth-22pt\relax,
-    align=center
-  ] {%
-    {\scriptsize\bfseries\sffamily\color{schrred} MATHEMATICAL PROOF COMPANION}\par\vspace{3pt}
-    {\LARGE\bfseries\sffamily\color{schrnavy} Digesting the Proofs: Intuition, Mathematical Background,\\and Visual Walkthroughs for\\Spherical Convex-Hull Routing (SCHR)}\par\vspace{4pt}
-    {\normalsize\itshape\color{schrslate} A Step-by-Step Companion to Propositions 1--4}\par\vspace{5pt}
-    \ifanonymous
-      {\small\bfseries Anonymous Authors}\par
-    \else
-      {\small\bfseries Xuanguang Li} \quad\textbar\quad {\small Independent Researcher}\\[1pt]
-      {\small \href{mailto:lixuanguang@gmail.com}{\texttt{lixuanguang@gmail.com}}} \quad\textbar\quad {\small ORCID: \href{https://orcid.org/0009-0002-8165-2184}{\texttt{0009-0002-8165-2184}}}\\[2pt]
-      {\footnotesize\color{schrslate} December 2026 \quad\textbullet\quad Preprint DOI: \href{https://doi.org/10.5281/zenodo.25315734}{\texttt{10.5281/zenodo.25315734}}}\\[1pt]
-      {\footnotesize\color{schrslate} Companion to \texttt{paper/schr\_whitepaper.pdf} \quad\textbullet\quad Code: \href{https://github.com/lixuanguang/spherical\_convex\_hull\_routing}{\texttt{github.com/lixuanguang/spherical\_convex\_hull\_routing}}}
-    \fi
-  };
-\end{tikzpicture}
-
-\begingroup
-\renewcommand\thefootnote{}\footnote{%
-Manuscript text and vector figures licensed under \href{https://creativecommons.org/licenses/by/4.0/}{Creative Commons Attribution 4.0 International (CC BY 4.0)}. Accompanying \texttt{schr} Python software package and runnable notebook (\texttt{schr\_simplicial\_routing\_benchmark.ipynb}) licensed under \href{https://opensource.org/licenses/Apache-2.0}{Apache License 2.0}.%
-}
-\addtocounter{footnote}{-1}
-\endgroup
-
-\vspace{2pt}
-
-% ==============================================================================
-% SECTION 1: OPENING ROADMAP & MASTER REFERENCE TABLE
-% ==============================================================================
-\section{Opening Roadmap: How Propositions 1--4 Fit Together}
-
-A formal research paper compresses proofs into tight paragraphs so that every line fits within strict page budgets. That conciseness is ideal for archival publication, but when you want to \emph{genuinely own} every argument---re-deriving each line from first principles, spotting every hidden hypothesis, and understanding the exact boundary conditions---you want the geometric and algebraic scaffolding behind the derivations.
-
-This companion unpacks all four theoretical propositions of \emph{Spherical Convex-Hull Routing for Simplicial Tensor Contractions} (\texttt{schr\_whitepaper.tex}). Together, Propositions~1--4 form a single, logical arc:
-\begin{enumerate}[leftmargin=1.6em, itemsep=0.25em]
-  \item \textbf{Pricing Geometry (Proposition~1):} Why should a $k$-way router price a $k$-token tuple by its normalized convex-hull mean width $\overline{W}(S)$ instead of summing all $\binom{k}{2}$ pairwise distances? Because $\overline{W}(S)$ matches pairwise distance at $k=2$, exact semi-perimeter at $k=3$, and compresses clique wire cost by $\Omega(k^2/\sqrt{\log k})$.
-  \item \textbf{Algebraic Expressivity \& Shift Invariance (Proposition~2):} Once $k-1$ neighbors are selected, why does naive top-face multiplication (\texttt{SCHR-CP}) collapse on language modeling, and how does \texttt{SCHR-Simplicial} evaluate all $2^{k-1}-1$ faces in $\mathcal{O}(kd)$ FLOPs while achieving exact translation equivariance beyond training context $N_{\mathrm{train}}$?
-  \item \textbf{Manifold Symmetry Breaking \& Scale Calibration (Proposition~3):} How do we stop $k-1$ slots from fighting over the exact same nearest neighbors without knocking points off the sphere $\sqrt{m}\,\mathbb{S}^{m-1}$, and how do we keep hull pricing calibrated when the ambient sphere dimension $m$ changes?
-  \item \textbf{Expressivity Boundary (Proposition~4):} Where does hard separable $k$-NN routing hit a fundamental wall? Modular \texttt{Match3} (\texttt{3SUM}) proves that zero marginal mutual information traps any $1$-layer separable router in an $\mathcal{O}(A/\binom{L}{2})$ hit-rate plateau.
-\end{enumerate}
-
+That distinction between \emph{finding} tokens and \emph{combining} them runs through
+the four propositions in \emph{Spherical Convex-Hull Routing for Simplicial Tensor Contractions}.
+Each chapter below starts with a question about the same router.
+{\large\sffamily\bfseries\color{schrblue}Proof map\par}
 \begin{table}[H]
-\centering
-\scriptsize
-\renewcommand{\arraystretch}{1.22}
-\begin{tabularx}{\textwidth}{@{} >{\raggedright\arraybackslash}p{1.55cm} >{\raggedright\arraybackslash}p{3.05cm} >{\raggedright\arraybackslash}p{4.35cm} >{\raggedright\arraybackslash}X @{}}
+\renewcommand{\arraystretch}{1.35}
+\begin{tabularx}{\linewidth}{@{}l >{\raggedright\arraybackslash}X r@{}}
 \toprule
-\textbf{Result} & \textbf{Core Question} & \textbf{Mathematical Tools Used} & \textbf{Architectural Consequence} \\
+\textbf{Proposition} & \textbf{What the argument establishes} & \textbf{Page}\\
 \midrule
-\textbf{Prop.~1} \newline (Wire Law) & Why price hulls by $\overline{W}(S)$ instead of $\binom{k}{2}$ chords? & Concentration of measure, polar decomposition, Sudakov--Fernique, Chernoff/MGF & $1.00\times, 2.00\times, 3.29\times, 6.68\times$ compression for $k=2,3,4,6$; sub-logarithmic width growth $\sqrt{\log k}$. \\
-\textbf{Prop.~2} \newline (Faces \& RoPE) & How to capture all faces \& extrapolate to $N > N_{\mathrm{train}}$? & Simplicial complexes, distributive Hadamard factorization, $SO(2)$ adjointness & All $2^{k-1}-1$ faces in $\mathcal{O}(kd)$ FLOPs ($-60.5\%$ PPL); exact shift equivariance for $t_i \ge W-1$. \\
-\textbf{Prop.~3} \newline (Cayley \& $m$) & How to break slot symmetry \& keep $\tau$ scale-free? & Lie algebra $\mathfrak{so}(m)$, Cayley transform $(I+S)^{-1}(I-S)$, radial Gaussian scaling & Isometric role rotations $R_s \in SO(m)$ via $4\times 4$ solve; $\tau_{\mathrm{eff}} = \tau\sqrt{4/m}$ cancels $\sqrt{m}$ drift. \\
-\textbf{Prop.~4} \newline (\texttt{3SUM} Wall) & Can hard $k$-NN solve modular \texttt{Match3}? & Marginal separability, $\mathbb{Z}_M$ group bijection, combinatorial hit-rate bound & Explains $50\%$ chance plateau on \texttt{Match3} ($\mathcal{O}(A/\binom{L}{2})$) and the 3-regime reasoning trichotomy. \\
+\hyperref[p1]{1\quad Hull width} & A segment costs its length and a triangle costs half its perimeter. Larger tuples need a shape-dependent bound. & \pageref{p1}\\[6pt]
+\hyperref[p2]{2\quad Messages} & One product sums the contributions of every nonempty subset. Relative rotations preserve a shifted window. & \pageref{p2}\\[6pt]
+\hyperref[p3]{3\quad Rotations} & Each slot can change direction while preserving length. A separate rescaling removes the sphere's radius. & \pageref{p3}\\[6pt]
+\hyperref[p4]{4\quad Retrieval} & A modular sum can hide a useful pair from individual scores. Counting pairs gives a baseline for blind search. & \pageref{p4}\\
 \bottomrule
 \end{tabularx}
-\caption{Master roadmap of Propositions 1--4 in \texttt{paper/schr\_whitepaper.tex}. Every symbol matches the main manuscript.}
-\label{tab:roadmap}
+\caption{Select a proposition to open its proof. The \hyperref[checks]{verification guide on page~\pageref*{checks}} connects the results to tests and experiments.}\label{tab:roadmap}
 \end{table}
+\topic{One routing sweep}
+A query $i$ and $k-1$ selected neighbors form a tuple of size $k$. Each of the $A$ sweeps
+selects neighbors for slots $s=1,\ldots,k-1$. The router places tokens in $m$ dimensions,
+combines their $d$-dimensional features, and subtracts a penalty for the tuple's geometric spread.
+Throughout, $W$ is the window length and $\W$ denotes normalized mean width.
+\smallskip
+\claim{How to read a sweep at $k=4$}{
+Four points form six pairwise distances. Only three are neighbors of the query
+in the selected tuple. Those three neighbors give seven nonempty subsets and
+three possible pairs to inspect. Each proof counts a different object.}
+\vfill
+{\footnotesize\sffamily\color{schrslate}
+Text and vector figures \href{https://creativecommons.org/licenses/by/4.0/}{CC BY 4.0}\quad / \quad
+Python package and benchmark notebook \href{https://opensource.org/licenses/Apache-2.0}{Apache License 2.0}\par}
 
-% ==============================================================================
-% SECTION 2: PROPOSITION 1
-% ==============================================================================
-\section{Proposition 1: Sudakov--Fernique Clique-to-Hull Wire-Compression Law}
+\chapterstart{p1}{Proposition 1}{How much does a tuple cost?}
+Join every pair of points by a wire. Adding a point inside their convex hull adds wire
+but leaves the hull unchanged. A penalty based on the hull therefore measures a different
+quantity from the sum of pairwise distances.
 
-\statementbox{Definition 1 \& Proposition 1 (Whitepaper Section 2.1)}{%
-Let $\theta \sim \mathrm{Unif}(\mathbb{S}^{m-1})$ and define the isotropic projection constant $c_m := \mathbb{E}[|\theta_1|] = \frac{\Gamma(m/2)}{\sqrt{\pi}\,\Gamma((m+1)/2)}$. For any finite set $S = \{v_0, \dots, v_{k-1}\} \subset \mathbb{R}^m$ with diameter $D := \max_{a,b}\|v_a - v_b\|_2$, pairwise clique cost $\mathcal{C}_{\mathrm{pair}}(S) := \sum_{0 \le a < b < k}\|v_a - v_b\|_2$, and mean chord length $\bar{d} := \binom{k}{2}^{-1}\mathcal{C}_{\mathrm{pair}}(S)$, the \emph{normalized Gaussian convex-hull mean width} is
+Project the points onto a line. The hull projects to an interval whose length is the gap
+between the extreme projections. For a direction $x$, write
 \[
-\overline{W}(S) := \frac{1}{c_m}\,\mathbb{E}_{\theta \sim \mathrm{Unif}(\mathbb{S}^{m-1})}\!\left[\max_{u \in S} \langle u, \theta \rangle - \min_{v \in S} \langle v, \theta \rangle\right].
+h(x)=\max_{u\in S}\langle u,x\rangle,\qquad
+w(x)=h(x)+h(-x).
 \]
-Then:
-\begin{enumerate}[leftmargin=1.5em, itemsep=0.15em, topsep=2pt]
-  \item[\textnormal{(i)}] \textbf{Gaussian equivalence:} For $g \sim \mathcal{N}(0, I_m)$, $\overline{W}(S) = \sqrt{2\pi}\,\mathbb{E}_g\bigl[\max_{u \in S}\langle u, g\rangle\bigr]$ (after centering $S$).
-  \item[\textnormal{(ii)}] \textbf{Exact low-arity identities:} For $k=2$, $\overline{W}(S) = \|v_0 - v_1\|_2 = \mathcal{C}_{\mathrm{pair}}(S)$ ($1.00\times$). For every triangle ($k=3$) in $\mathbb{R}^m$, $\overline{W}(S) = \frac{1}{2}\,\mathcal{C}_{\mathrm{pair}}(S)$ identically ($2.00\times$).
-  \item[\textnormal{(iii)}] \textbf{Sudakov--Fernique compression bound:} For any $k \ge 2$ and $Z_0, \dots, Z_{k-1} \stackrel{\mathrm{i.i.d.}}{\sim} \mathcal{N}(0,1)$,
-  \[
-  \overline{W}(S) \;\le\; \sqrt{\pi}\,D\,\mathbb{E}\!\left[\max_{0 \le a < k} Z_a\right] \;\le\; \sqrt{2\pi\log k}\; D,
-  \qquad\text{hence}\qquad
-  \frac{\mathcal{C}_{\mathrm{pair}}(S)}{\overline{W}(S)} \;\ge\; \frac{k(k-1)}{2\sqrt{2\pi\log k}}\,\frac{\bar{d}}{D} = \Omega\!\left(\frac{k^2}{\sqrt{\log k}}\,\frac{\bar{d}}{D}\right).
-  \]
-  For $k$ nearly orthogonal points on $\sqrt{m}\,\mathbb{S}^{m-1}$, the isotropic benchmark ratio $\binom{k}{2}/(\sqrt{\pi}\,\mathbb{E}[\max_{a<k} Z_a])$ evaluates to $1.00\times, 2.00\times, 3.29\times, 6.68\times$ for $k \in \{2,3,4,6\}$.
-\end{enumerate}
+The second term subtracts the smallest projection. Averaging $w$ over random directions
+gives the mean length of the interval.
+
+\claim{Definition 1 and Proposition 1 \quad / \quad Main paper \S3.1}{
+Let $S=(v_0,\ldots,v_{k-1})$ be $k\ge2$ points in $\mathbb R^m$, with diameter
+$D=\max_{a,b}\|v_a-v_b\|_2$. Define
+\[
+\Cpair(S)=\sum_{a<b}\|v_a-v_b\|_2,\qquad
+\bar d=\Cpair(S)/\tbinom{k}{2}.
+\]
+For $\theta$ uniform on the unit sphere and $g\sim\mathcal N(0,I_m)$,
+\[
+c_m=\mathbb E|\theta_1|=\frac{\Gamma(m/2)}{\sqrt\pi\,\Gamma((m+1)/2)},\qquad
+\W(S)=\frac{\mathbb E w(\theta)}{c_m}=\sqrt{2\pi}\,\mathbb E h(g).
+\]
+For two points $\W=\Cpair$. For three points $\W=\Cpair/2$.
+For any $k$, with $Z_a$ independent standard normals,
+\[
+\W(S)\le\sqrt\pi\,D\,\mathbb E\max_{a<k}Z_a\le D\sqrt{2\pi\log k}.
+\]
 }
+\topic{Why divide by the projection constant?}
+A unit segment in direction $e$ casts a shadow of length $|\langle e,\theta\rangle|$.
+Rotational symmetry lets us turn $e$ into the first coordinate axis without changing
+the average. Its expected shadow length is therefore $c_m$. Dividing by $c_m$ gives the
+unit segment a cost of one in every dimension.
 
-\intuitionbox{The Geometric Intuition: Shadows on a Wall \& Concentration of Measure}{%
-Imagine $k$ tokens placed as points $v_0, \dots, v_{k-1}$ on a sphere in $\mathbb{R}^m$.
-\begin{itemize}[leftmargin=1.4em, itemsep=0.15em, topsep=2pt]
-  \item \textbf{Naive pairwise clique ($\mathcal{C}_{\mathrm{pair}}$):} Stretch a separate physical wire between every pair $(v_a, v_b)$. There are $\binom{k}{2} = \frac{k(k-1)}{2}$ wires, so total wire length grows quadratically as $\Theta(k^2)$.
-  \item \textbf{Mean width ($\overline{W}$):} Pick a random direction $\theta \in \mathbb{S}^{m-1}$ (a flashlight aimed from infinity) and project all $k$ points onto the line $\mathrm{span}(\theta)$. The shadow's length is $\max_u \langle u, \theta\rangle - \min_v \langle v, \theta\rangle$. Average this shadow length over all directions $\theta$, then divide by $c_m$.
-  \item \textbf{Why divide by $c_m$?} In high dimensions, a random unit vector $\theta \in \mathbb{S}^{m-1}$ is almost orthogonal to any fixed vector $e$ (concentration of measure around the equator): $|\langle \hat{e}, \theta\rangle|$ shrinks like $c_m := \mathbb{E}[|\theta_1|] \approx \sqrt{2/(\pi m)}$. Dividing by $c_m$ \emph{calibrates the ruler} so that a single stick of length $L$ has normalized mean width \textbf{exactly $L$} in every dimension $m$.
-\end{itemize}
-}
+The correction matters because $c_m\sim\sqrt{2/(\pi m)}$. Even a fixed segment appears
+shorter on average as the ambient dimension grows. Proposition~3 returns to a different
+effect, the change in the radius of the sphere itself.
+\limitnote{What the ratio measures}{
+For $D>0$ we compare two geometric costs using $\Cpair/\W$. A ratio of two means that the
+hull penalty is half the sum of chord lengths. It makes no prediction about execution time.
+If all points coincide, both costs vanish and their ratio is undefined.}
 
-\subsection{Part (i): The Bridge from the Sphere to a Gaussian}
+\clearpage
+\topic{Part (i) \quad From random directions to Gaussian projections}
+A random direction has dependent coordinates because its length is fixed. A Gaussian
+vector points in a uniform direction and has independent coordinates. Passing to that
+vector lets us use a comparison theorem for Gaussian maxima in part (iii).
 
-Why convert an expectation over the uniform sphere $\theta \sim \mathrm{Unif}(\mathbb{S}^{m-1})$ into an expectation over a standard Gaussian $g \sim \mathcal{N}(0, I_m)$? Because coordinates of $\theta$ are coupled by the constraint $\sum_{r=1}^m \theta_r^2 = 1$, whereas coordinates of $g$ are \emph{independent} and obey powerful Gaussian comparison theorems.
+\step{Separate length from direction}
+Write $g=R\theta$ where $R=\|g\|_2$. The Gaussian density depends only on $R$,
+so the conditional direction at every positive radius is uniform. Thus $R$ and
+$\theta$ are independent. The event $R=0$ has probability zero.
 
-\textbf{Step 1 (Polar Decomposition):} Every isotropic Gaussian $g \sim \mathcal{N}(0, I_m)$ factors as
+\step{Calibrate with one coordinate}
+Since $|g_1|=R|\theta_1|$, independence gives the precise factor we need,
 \[
-g = \|g\|_2 \,\theta, \qquad \text{where } \theta := \frac{g}{\|g\|_2} \sim \mathrm{Unif}(\mathbb{S}^{m-1}) \;\text{ is independent of the radius } \|g\|_2.
+ c_m\,\mathbb E R=\mathbb E|g_1|
+ =2\int_0^\infty x\,\frac{e^{-x^2/2}}{\sqrt{2\pi}}\,dx=\sqrt{2/\pi}.
 \]
-Why are $\|g\|_2$ and $\theta$ independent? Because the Gaussian density $(2\pi)^{-m/2} e^{-\|g\|_2^2/2}$ depends \emph{only} on $\|g\|_2$, so conditioned on any fixed radius $r > 0$, the direction $\theta$ is uniform on $\mathbb{S}^{m-1}$.
+Equivalently, integrating the radial density proportional to $r^{m-1}e^{-r^2/2}$
+gives $\mathbb E R=\sqrt 2\,\Gamma((m+1)/2)/\Gamma(m/2)$, recovering the stated $c_m$.
 
-\textbf{Step 2 (Compute $\mathbb{E}[\|g\|_2]$ via the First Coordinate):} Take the first coordinate $g_1 = \|g\|_2 \theta_1$. Using independence of $\|g\|_2$ and $|\theta_1|$, together with the standard half-normal expectation $\mathbb{E}[|g_1|] = \int_{-\infty}^\infty |x|\frac{e^{-x^2/2}}{\sqrt{2\pi}}\,dx = \sqrt{2/\pi}$, we get:
-\[
-\sqrt{\frac{2}{\pi}} = \mathbb{E}[|g_1|] = \mathbb{E}[\|g\|_2]\cdot \mathbb{E}[|\theta_1|] = \mathbb{E}[\|g\|_2]\cdot c_m
-\quad\Longrightarrow\quad
-c_m\,\mathbb{E}[\|g\|_2] = \sqrt{\frac{2}{\pi}}.
-\]
-Notice how slick that is: we never even have to integrate $\chi_m$ densities by hand!
-
-\textbf{Step 3 (Substitute \& Apply Sign Symmetry):} Since $\max_u \langle u, r\theta\rangle - \min_v \langle v, r\theta\rangle = r\,(\max_u \langle u, \theta\rangle - \min_v \langle v, \theta\rangle)$ for any $r = \|g\|_2 \ge 0$, independence yields:
-\[
-\mathbb{E}_g\!\left[\max_{u \in S}\langle u, g\rangle - \min_{v \in S}\langle v, g\rangle\right]
-= \mathbb{E}[\|g\|_2]\cdot \mathbb{E}_\theta\!\left[\max_{u \in S}\langle u, \theta\rangle - \min_{v \in S}\langle v, \theta\rangle\right]
-= \bigl(c_m\,\mathbb{E}[\|g\|_2]\bigr)\,\overline{W}(S)
-= \sqrt{\frac{2}{\pi}}\,\overline{W}(S).
-\]
-Now use $-\min_{v \in S}\langle v, g\rangle = \max_{v \in S}\langle v, -g\rangle$ and the symmetry $-g \stackrel{d}{=} g$:
-\[
-\mathbb{E}_g\!\left[\max_{u \in S}\langle u, g\rangle - \min_{v \in S}\langle v, g\rangle\right]
-= \mathbb{E}_g\!\left[\max_{u \in S}\langle u, g\rangle\right] + \mathbb{E}_g\!\left[\max_{v \in S}\langle v, -g\rangle\right]
-= 2\,\mathbb{E}_g\!\left[\max_{u \in S}\langle u, g\rangle\right].
-\]
-Dividing both sides by $\sqrt{2/\pi}$ gives $2/\sqrt{2/\pi} = \sqrt{2\pi}$, proving
-\[
-\overline{W}(S) = \sqrt{2\pi}\,\mathbb{E}_g\!\left[\max_{u \in S}\langle u, g\rangle\right].
-\]
-\emph{Bonus observation:} Shifting $S \mapsto S + c$ adds $\langle c, g\rangle$ inside the maximum, which pulls out as $\mathbb{E}[\langle c, g\rangle] = 0$ since $\mathbb{E}[g]=0$. Thus centering $S$ is convenient for interpretation (making the mean projection $0$), but the identity holds even without centering!
-
-% --- FIGURE 1a: Prop 1 Part (i) Steps 1-3 ---
+\step{Use symmetry to remove the minimum}
+Scaling a direction by $R\ge0$ scales its entire projected interval by $R$. Also,
+$g$ and $-g$ have the same law. Computing the expected range in two ways gives
+\begin{align*}
+ \mathbb E w(g)&=\mathbb E R\,\mathbb E w(\theta)
+  =\sqrt{2/\pi}\,\W(S),\\
+ \mathbb E w(g)&=\mathbb E h(g)+\mathbb E h(-g)=2\,\mathbb E h(g).
+\end{align*}
+Equating the expressions yields $\W(S)=\sqrt{2\pi}\,\mathbb E h(g)$.
 \begin{figure}[H]
 \centering
 \resizebox{\textwidth}{!}{%
@@ -351,22 +273,27 @@ Dividing both sides by $\sqrt{2/\pi}$ gives $2/\sqrt{2/\pi} = \sqrt{2\pi}$, prov
 \caption{\textbf{Proposition 1(i).} The Gaussian radius $R=\|g\|_2$ is independent of its uniform direction. Calibrating with one coordinate and reflecting the projections (orange marks the same point) gives $\overline W(S)=\sqrt{2\pi}\,\mathbb E[\max_{u\in S}\langle u,g\rangle]$.}
 \label{fig:prop1_part1}
 \end{figure}
+\claim{No centering step is needed}{
+Translating every point by $c$ adds $\langle c,g\rangle$ to the maximum. Its expectation
+is zero. Also, each scalar $\langle v_a,g\rangle$ already has mean zero for fixed $v_a$,
+regardless of where the tuple lies.}
 
-\subsection{Part (ii): Why \texorpdfstring{$k=2$}{k=2} and \texorpdfstring{$k=3$}{k=3} Are Exact}
-
-\textbf{Case $k=2$ (A Line Segment):} Let $y_a := \langle v_a, \theta\rangle$. Then $\max(y_0, y_1) - \min(y_0, y_1) = |y_0 - y_1| = |\langle v_0 - v_1, \theta\rangle|$. By rotational invariance of $\theta$, $\mathbb{E}_\theta[|\langle e, \theta\rangle|] = \|e\|_2\,\mathbb{E}[|\theta_1|] = \|e\|_2\,c_m$. Dividing by $c_m$ leaves $\overline{W}(\{v_0,v_1\}) = \|v_0 - v_1\|_2 = \mathcal{C}_{\mathrm{pair}}(S)$ (compression $1.00\times$).
-
-\textbf{Case $k=3$ (Any Triangle in $\mathbb{R}^m$):} This is a gem of 1D elementary algebra. For \emph{every fixed direction} $\theta$, sort the three projected numbers as $y_{(0)} \le y_{(1)} \le y_{(2)}$. The three pairwise 1D gaps obey a deterministic telescoping identity:
+\clearpage
+\topic{Part (ii) \quad Why triangles give an exact ratio}
+For a fixed projection let $y_a=\langle v_a,\theta\rangle$. The calibration argument
+applies separately to every pair, so
 \[
-\underbrace{(y_{(1)} - y_{(0)})}_{\text{left gap}} + \underbrace{(y_{(2)} - y_{(1)})}_{\text{right gap}} = \underbrace{(y_{(2)} - y_{(0)})}_{\text{total shadow}}
-\quad\Longrightarrow\quad
-\sum_{0 \le a < b \le 2} |y_a - y_b| = 2\bigl(y_{(2)} - y_{(0)}\bigr) = 2\Bigl(\max_{a} y_a - \min_{b} y_b\Bigr).
+ \frac{\mathbb E|y_a-y_b|}{c_m}=\|v_a-v_b\|_2.
 \]
-Take $\mathbb{E}_\theta[\cdot]$ of both sides and divide by $c_m$: the left-hand side becomes $\sum_{a<b}\|v_a - v_b\|_2 = \mathcal{C}_{\mathrm{pair}}(S)$, while the right-hand side becomes $2\,\overline{W}(S)$. Hence $\overline{W}(S) = \frac{1}{2}\mathcal{C}_{\mathrm{pair}}(S)$ \emph{identically for every triangle} (equilateral, skinny, or collinear)---compression is \textbf{exact $2.00\times$}!
-
-\textbf{Why does $k \ge 4$ break exactness?} With 4 sorted points $y_{(0)} \le y_{(1)} \le y_{(2)} \le y_{(3)}$, the 6 pairwise differences sum to $3(y_{(3)} - y_{(0)}) + (y_{(2)} - y_{(1)})$. The extra \emph{internal chord} $(y_{(2)} - y_{(1)})$ depends on the shape of $S$ (it vanishes if two points coincide, and grows if points are well-separated), so the ratio $\mathcal{C}_{\mathrm{pair}}/\overline{W}$ becomes geometry-dependent for $k \ge 4$.
-
-% --- FIGURE 1b: Prop 1 Part (ii) Low-Arity Exactness ---
+For two points the only gap is the entire range. This proves the segment identity.
+For three points, sort the projections as $y_{(0)}\le y_{(1)}\le y_{(2)}$. Write
+$g_i=y_{(i)}-y_{(i-1)}$ for consecutive gaps. The three distances are $g_1$, $g_2$
+and $g_1+g_2$. Hence
+\[
+ \sum_{a<b}|y_a-y_b|=g_1+g_2+(g_1+g_2)=2w(\theta).
+\]
+Taking expectations and dividing by $c_m$ gives $\Cpair=2\W$. The argument works
+for any triangle, including a collinear one.
 \begin{figure}[H]
 \centering
 \resizebox{\textwidth}{!}{%
@@ -401,41 +328,51 @@ Take $\mathbb{E}_\theta[\cdot]$ of both sides and divide by $c_m$: the left-hand
 \caption{\textbf{Proposition 1(ii).} Each bar counts the pairs crossing gap $g_i=y_{(i)}-y_{(i-1)}$ in a sorted projection of span $R$. The first two sums are fixed multiples of $R$. At $k=4$, the middle gap contributes once more, so the ratio depends on shape.}
 \label{fig:prop1_part2}
 \end{figure}
-
-\subsection{Part (iii): Sudakov--Fernique \& Why Mean Width Grows Only as \texorpdfstring{$\sqrt{\log k}$}{sqrt(log k)}}
-
-To bound $\mathbb{E}[\max_{a<k} \langle v_a, g\rangle]$ for arbitrary $k \ge 2$, we compare our geometry-dependent Gaussian vector $X_a := \langle v_a, g\rangle$ against a completely decoupled i.i.d.\ Gaussian cloud.
-
-\textbf{Step 1 (Sudakov--Fernique Comparison):} Both $X = (X_0,\dots,X_{k-1})$ and $Y = (Y_0,\dots,Y_{k-1})$ are centered Gaussian vectors. The \textbf{Sudakov--Fernique inequality} states a remarkably intuitive geometric fact: \emph{if every pair of points in cloud $Y$ has at least as much squared separation (increment variance) as the corresponding pair in cloud $X$, then cloud $Y$ has at least as large an expected maximum:}
+\topic{What changes with four points?}
+Each gap contributes once for every pair with an endpoint on each side. At gap $i$
+there are $i$ points on the left and $k-i$ on the right. Thus
 \[
-\mathbb{E}[(X_a - X_b)^2] \le \mathbb{E}[(Y_a - Y_b)^2] \quad \forall\, a,b
-\quad\Longrightarrow\quad
-\mathbb{E}\!\left[\max_{a<k} X_a\right] \le \mathbb{E}\!\left[\max_{a<k} Y_a\right].
+ \sum_{a<b}|y_a-y_b|=\sum_{i=1}^{k-1}i(k-i)g_i.
 \]
-For $X_a = \langle v_a, g\rangle$ with $g \sim \mathcal{N}(0, I_m)$, the increment variance is simply the squared Euclidean chord length:
-\[
-\mathbb{E}[(X_a - X_b)^2] = \mathbb{E}\bigl[\langle v_a - v_b, g\rangle^2\bigr] = \|v_a - v_b\|_2^2 \le D^2.
-\]
-Construct the worst-case regular-simplex cloud $Y_a := \frac{D}{\sqrt{2}}\,Z_a$ with $Z_a \stackrel{\mathrm{i.i.d.}}{\sim} \mathcal{N}(0,1)$. For every $a \ne b$,
-\[
-\mathbb{E}[(Y_a - Y_b)^2] = \frac{D^2}{2}\,\mathrm{Var}(Z_a - Z_b) = \frac{D^2}{2}\,(1 + 1) = D^2 \ge \mathbb{E}[(X_a - X_b)^2].
-\]
-Sudakov--Fernique immediately gives $\mathbb{E}[\max_a X_a] \le \frac{D}{\sqrt{2}}\,\mathbb{E}[\max_a Z_a]$, and substituting into Part~(i) yields:
-\[
-\overline{W}(S) = \sqrt{2\pi}\,\mathbb{E}\!\left[\max_{a<k} X_a\right] \le \sqrt{2\pi}\cdot\frac{D}{\sqrt{2}}\,\mathbb{E}\!\left[\max_{a<k} Z_a\right] = \sqrt{\pi}\,D\,\mathbb{E}\!\left[\max_{a<k} Z_a\right].
-\]
+With four points the weights are $3,4,3$. The sum is $3w(\theta)+g_2$, so the
+middle gap contributes even after fixing the range.
+\claim{A check on the line}{
+The tuples $(0,1,2,4)$ and $(0,1,3,4)$ both have normalized width $4$.
+Their pairwise sums are $13$ and $14$. Moving an interior point changed the
+pairwise cost without moving either endpoint.}
+We therefore need a bound that can accommodate different shapes at the same diameter.
 
-\textbf{Step 2 (Chernoff / MGF Bound for $\mathbb{E}[\max_{a<k} Z_a] \le \sqrt{2\log k}$):} For any $t > 0$, apply Jensen's inequality to the convex exponential function, bound the maximum by the sum, and evaluate the standard Gaussian MGF $\mathbb{E}[e^{t Z_a}] = e^{t^2/2}$:
-\[
-\exp\!\Bigl(t\,\mathbb{E}\bigl[\max_{a<k} Z_a\bigr]\Bigr)
-\;\le\; \mathbb{E}\!\left[\exp\!\bigl(t \max_{a<k} Z_a\bigr)\right]
-\;=\; \mathbb{E}\!\left[\max_{a<k} e^{t Z_a}\right]
-\;\le\; \sum_{a=0}^{k-1} \mathbb{E}[e^{t Z_a}]
-\;=\; k\,e^{t^2/2}.
-\]
-Take logarithms and divide by $t > 0$: $\mathbb{E}[\max_{a<k} Z_a] \le \frac{\log k}{t} + \frac{t}{2}$. Differentiating in $t$ sets $-\frac{\log k}{t^2} + \frac{1}{2} = 0 \implies t^* = \sqrt{2\log k}$, yielding $\mathbb{E}[\max_{a<k} Z_a] \le \sqrt{2\log k}$.
+\clearpage
+\topic{Part (iii) \quad Bounding the width by the diameter}
+Let $X_a=\langle v_a,g\rangle$. These Gaussian projections share the same $g$, so
+we cannot treat them as independent. Instead we compare their maximum to the
+maximum of an independent family with larger pairwise differences.
 
-% --- FIGURE 1c: Prop 1 Part (iii) Steps 1-2 ---
+\step{Compare increments}
+The Sudakov--Fernique inequality states that for centered Gaussian vectors $X,Y$,
+\[
+ \mathbb E(X_a-X_b)^2\le\mathbb E(Y_a-Y_b)^2\quad\text{for all }a,b
+ \quad\Longrightarrow\quad
+ \mathbb E\max_a X_a\le\mathbb E\max_a Y_a.
+\]
+Take $Y_a=D Z_a/\sqrt 2$. For distinct indices, isotropy of $g$ and independence
+of the $Z_a$ give
+\[
+ \mathbb E(X_a-X_b)^2=\|v_a-v_b\|_2^2\le D^2
+ =\tfrac{D^2}{2}\mathbb E(Z_a-Z_b)^2=\mathbb E(Y_a-Y_b)^2.
+\]
+The diagonal increments are zero. By part (i), $\W(S)\le\sqrt{\pi}\,D\,\mathbb E\max_a Z_a$.
+
+\step{Bound the independent maximum}
+Write $Z_*=\max_{a<k}Z_a$. For $t>0$, Jensen's inequality and the Gaussian
+moment generating function yield
+\[
+ e^{t\mathbb E Z_*}\le\mathbb E\max_a e^{tZ_a}
+ \le\sum_a\mathbb E e^{tZ_a}=k e^{t^2/2}.
+\]
+Taking logs gives $\mathbb E Z_*\le(\log k)/t+t/2$. The derivative
+$-(\log k)/t^2+1/2$ changes sign at $t^*=\sqrt{2\log k}$. Substituting this value
+gives $\W(S)\le D\sqrt{2\pi\log k}$.
 \begin{figure}[H]
 \centering
 \resizebox{\textwidth}{!}{%
@@ -476,14 +413,25 @@ Take logarithms and divide by $t > 0$: $\mathbb{E}[\max_{a<k} Z_a] \le \frac{\lo
 \caption{\textbf{Proposition 1(iii).} Sudakov--Fernique compares the cloud with a regular tetrahedron (shown in projection) whose edges equal the original diameter $D$. For independent standard normals, the Chernoff bound on the expected maximum attains its minimum $f(t^*)=t^*=\sqrt{2\log 4}$.}
 \label{fig:prop1_part3}
 \end{figure}
-
-\textbf{Step 3 (Final Compression Law \& Exact Isotropic Benchmarks):} Combining Steps~1 and~2 produces $\overline{W}(S) \le \sqrt{2\pi\log k}\,D$. Dividing $\mathcal{C}_{\mathrm{pair}}(S) = \binom{k}{2}\bar{d} = \frac{k(k-1)}{2}\bar{d}$ by this upper bound gives:
+\claim{The compression bound for $D>0$}{
+Dividing the total chord length by this upper bound gives
 \[
-\frac{\mathcal{C}_{\mathrm{pair}}(S)}{\overline{W}(S)} \;\ge\; \frac{k(k-1)}{2\sqrt{2\pi\log k}}\,\frac{\bar{d}}{D}.
+\frac{\Cpair(S)}{\W(S)}
+ \ge \frac{k(k-1)}{2\sqrt{2\pi\log k}}\frac{\bar d}{D}.
 \]
-Finally, for $k$ mutually orthogonal points of norm $\sqrt{m}$, every chord has length $D = \bar{d} = \sqrt{2m}$ and $\mathbb{E}[(X_a-X_b)^2] = 2m$ matches $Y_a \stackrel{\mathrm{i.i.d.}}{\sim} \mathcal{N}(0,m)$ \emph{with equality}. Thus $\overline{W} = \sqrt{2\pi m}\,\mathbb{E}[\max_{a<k} Z_a]$ while $\mathcal{C}_{\mathrm{pair}} = \binom{k}{2}\sqrt{2m}$, whose ratio $\binom{k}{2}/(\sqrt{\pi}\,\mathbb{E}[\max_{a<k} Z_a])$ evaluates numerically (via $\mathbb{E}[\max Z_a] \approx 0.5642, 0.8463, 1.0294, 1.2672$ for $k=2,3,4,6$) to $\mathbf{1.00\times, 2.00\times, 3.29\times, 6.68\times}$.
+The lower bound grows as $k^2/\sqrt{\log k}$ when the mean chord stays at least a fixed
+positive fraction of the diameter.}
 
-% --- FIGURE 1 ---
+\clearpage
+\topic{Reading the benchmark ratios}
+If every chord has length $D$, then the increment variances agree in both directions.
+Applying Sudakov--Fernique twice makes the first comparison exact. For a regular
+simplex this gives
+\[
+ \frac{\Cpair(S)}{\W(S)}=\frac{\binom{k}{2}}{\sqrt\pi\,\mathbb E Z_*}.
+\]
+For example, four vertices give six chords. With $\mathbb E Z_*\approx1.0294$ the
+ratio is $6/(\sqrt\pi\cdot1.0294)\approx3.29$.
 \begin{figure}[H]
 \centering
 \resizebox{\textwidth}{!}{%
@@ -522,130 +470,92 @@ Finally, for $k$ mutually orthogonal points of norm $\sqrt{m}$, every chord has 
 \caption{\textbf{Proposition 1.} Projecting onto one direction reduces the hull to an interval. The clique has $\binom{k}{2}$ edges, while $\overline W/D\le\sqrt{2\pi\log k}$. For regular simplices the ratio $\mathcal C_{\rm pair}/\overline W$ is approximately $1.00,2.00,3.29,6.68,11.10$ at $k=2,3,4,6,8$.}
 \label{fig:prop1}
 \end{figure}
+\step{Dimension matters}
+A regular simplex with $k$ vertices requires $m\ge k-1$. Mutually orthogonal points
+of norm $\sqrt m$ give the same ratio when $m\ge k$, since their common distance is
+$\sqrt{2m}$. The $6.68\times$ reference for $k=6$ therefore cannot be realized by
+a regular simplex in four dimensions. The main paper (\S5.3) reports a measured
+ratio of $6.75\times$ there.
 
-\caveatbox{Proposition 1}{%
-\begin{itemize}[leftmargin=1.4em, itemsep=0.15em, topsep=1pt]
-  \item \textbf{Keep $\bar{d}/D$ explicit:} The compression bound scales with $\frac{\bar{d}}{D} \in (0, 1]$. For well-spread configurations (regular simplex, nearly orthogonal tokens), $\bar{d}/D \approx 1$. If $k-1$ points collapse onto a single cluster while 1 outlier sits distance $D$ away, then $\bar{d}/D = \frac{k-1}{\binom{k}{2}} = \frac{2}{k}$ and the ratio degrades to $\mathcal{O}(k/\sqrt{\log k})$ (and in the extreme limit of $k-1$ identical points plus 1 outlier, $\overline{W}=D$ while $\mathcal{C}_{\mathrm{pair}}=(k-1)D$, ratio $k-1$).
-  \item \textbf{Why $k=6$ ($6.68\times$) is an isotropic reference:} You cannot place $6$ mutually orthogonal vectors in $\mathbb{R}^4$ (maximum is $4$ orthonormal, or $5$ vertices of a regular $4$-simplex). Thus $6.68\times$ is the isotropic Gaussian / regular-simplex benchmark ($m \ge k-1$), while empirical $m=4$ tuples at $k=6$ pack slightly tighter and yield $\approx 6.75\times$.
-\end{itemize}
-}
+\step{Shape matters}
+Place $k-1$ points together and one at distance $D$. Then $\bar d/D=2/k$,
+so the lower bound grows only as $k/\sqrt{\log k}$. The actual ratio is $k-1$
+because the hull is a segment and exactly $k-1$ chords have length $D$.
+\limitnote{Exact width and estimated width}{
+The implementation approximates the directional average using $Q=64$ projections.
+Uniform marginal directions give an unbiased width estimate over random draws, even
+within a random orthogonal frame. Freezing a frame leaves a numerical approximation.
+The reported $k=4$ ratios of $3.25$--$3.31$ are measurements, with $3.29$ as a
+reference for equal chords.}
+Width prices a tuple as a whole. The next question is how to use information from
+smaller subsets of the same tuple.
 
-\notesbox{Proposition 1}{%
-\textbf{Key Hypotheses:} (1) Finite set $S \subset \mathbb{R}^m$ with $D > 0$; (2) $\bar{d}/D$ non-degenerate for full $\Omega(k^2/\sqrt{\log k})$ scaling; (3) exact expectation over $\mathrm{Unif}(\mathbb{S}^{m-1})$ vs.\ deterministic $Q=64$ quadrature in implementation (variance drops as $\mathcal{O}(1/Q)$ and QR-orthogonalized Gaussian blocks reduce Monte Carlo variance further); (4) centering invariance holds automatically because $\mathbb{E}[\langle c, g\rangle]=0$.
+\chapterstart{p2}{Proposition 2}{How can one product use every subset?}
+Suppose three neighbors contribute a feature each. If the third feature is zero in
+one channel, the three-way product is zero there, even when the first two features
+are useful. Adding one before multiplying gives each neighbor a second option.
+In every term it can either contribute its feature or leave the product unchanged.
 
-\smallskip
-\textbf{Remark 1 (Does uncentered $S_{i,a}$ introduce bias in Part (i)?):} No. Both $\max_u\langle u,\theta\rangle - \min_v\langle v,\theta\rangle$ and $\mathbb{E}_g[\max_u\langle u, g\rangle]$ are strictly translation-invariant: replacing $u$ by $u + c$ shifts $\max_u\langle u,g\rangle$ by $\langle c, g\rangle$, whose expectation is $\langle c, \mathbb{E}[g]\rangle = 0$. Centering $S$ merely ensures $X_a$ is centered when invoking Sudakov--Fernique, and the increment variances $\mathbb{E}[(X_a-X_b)^2] = \|v_a-v_b\|_2^2$ are also translation-invariant.
-
-\smallskip
-\textbf{Remark 2 (Finite-$Q$ quadrature vs.\ exact expectation):} The finite-$Q$ estimator $\widehat{W}_Q(S)$ is an unbiased (or stratified-orthogonal) approximation to $\overline{W}(S)$ with $\mathbb{E}[\widehat{W}_Q(S)] = \overline{W}(S)$ for any random orthogonal frame. Empirically across all $k=4$ runs in the whitepaper, $\mathcal{C}_{\mathrm{pair}}/\widehat{W}_{64}$ lands at $3.25\times$--$3.31\times$, within $\pm 1.2\%$ of the exact $3.29\times$ prediction.
-}
-
-% ==============================================================================
-% SECTION 3: PROPOSITION 2
-% ==============================================================================
-\section{Proposition 2: Full Simplicial Complex Factorization \& Relative-Lag RoPE}
-
-\statementbox{Proposition 2 (Whitepaper Section 2.2)}{%
-Recall the \texttt{SCHR-Simplicial} neighbor feature rotation $\tilde{u}_{i,j_{a,s}} = \mathbf{R}_{\Theta}(t_{j_{a,s}} - t_i)\,u_{j_{a,s}}$ and full simplicial message
+\claim{Proposition 2 \quad / \quad Main paper \S3.2}{
+Fix query $i$ and sweep $a$. Abbreviate $j_{a,s}$ to $j_s$, and let $\delta_s=t_i-t_{j_s}>0$
+be the age of neighbor $s$. Rotate its feature into the query frame and apply a gate,
 \[
-\mathrm{msg}_{i,a}^{\mathrm{Simp}} = \left(\prod_{s=1}^{k-1}\bigl(\mathbf{1} + g_s \odot \tilde{u}_{i,j_{a,s}}\bigr) - \mathbf{1}\right) + \mathbb{I}_{\mathrm{all\_valid}}\cdot\left(w_{\mathrm{cp}} \odot \bigodot_{s=1}^{k-1}\tilde{u}_{i,j_{a,s}}\right).
+ \tilde u_s=\mathbf R_\Theta(-\delta_s)u_{j_s},\qquad z_s=g_s\odot\tilde u_s .
 \]
-For any $k \ge 2$:
-\begin{enumerate}[leftmargin=1.5em, itemsep=0.15em, topsep=2pt]
-  \item[\textnormal{(i)}] Expanding the factored product yields a weighted sum over all $2^{k-1}-1$ nonempty faces $\emptyset \ne F \subseteq \{1,\dots,k-1\}$ of the neighbor simplex,
-  \[
-  \prod_{s=1}^{k-1}(\mathbf{1} + g_s \odot \tilde{u}_{i,j_s}) - \mathbf{1} = \sum_{\emptyset \ne F \subseteq \{1,\dots,k-1\}} \bigodot_{s \in F}\bigl(g_s \odot \tilde{u}_{i,j_s}\bigr),
-  \]
-  evaluating all $1$-faces (direct copy), $2$-faces (bilinear edges), up to the $(k-1)$-face in $\mathcal{O}(kd)$ FLOPs per sweep.
-  \item[\textnormal{(ii)}] On every $1$-simplex face $F=\{s\}$ (at channel alignment $g_s = \mathbf{1}, g_{\mathrm{self}}=\mathbf{0}$), the router dot product equals the standard pairwise RoPE inner product:
-  \[
-  \bigl\langle q_i,\; \mathbf{R}_{\Theta}(t_{j_s} - t_i)\,u_{j_s}\bigr\rangle = \bigl\langle \mathbf{R}_{\Theta}(t_i)\,q_i,\; \mathbf{R}_{\Theta}(t_{j_s})\,u_{j_s}\bigr\rangle.
-  \]
-  \item[\textnormal{(iii)}] Because $p_i = \sqrt{m}\,W_{\mathrm{pos}}x_i / \|W_{\mathrm{pos}}x_i\|_2$ carries no absolute position encoding and both selection $d_{a,s}^{\mathrm{Simp}}(i,j) = \|p_i - R_s p_j\|_{M_a}^2 + \lambda_a\log(1 + t_i - t_j)$ and rotation depend solely on content and relative displacement $\Delta t = t_i - t_j \in \{1,\dots,W-1\}$, \texttt{SCHR-Simplicial} is strictly translation-equivariant for all indices $t_i \ge W-1$ across arbitrary sequence lengths $N > N_{\mathrm{train}}$.
-\end{enumerate}
-}
+All products below act coordinate by coordinate. The full message is
+\[
+ \mathrm{msg}^{\mathrm{Simp}}_{i,a}
+ =\prod_{s=1}^{k-1}(\mathbf 1+z_s)-\mathbf 1
+ +\mathbb I_{\mathrm{all\_valid}}\left(w_{\mathrm{cp}}\odot
+ \bigodot_{s=1}^{k-1}\tilde u_s\right).
+\]
+The first two terms sum all $2^{k-1}-1$ nonempty subsets in $\mathcal O(kd)$ operations.
+An isolated singleton with unit gate recovers the pairwise rotary inner product.
+Translating a full window preserves the message under the conditions in part (iii).}
 
-\intuitionbox{Why Pure Top-Face Multiplication Collapses \& Why Relative Clocks Extrapolate}{%
-In \texttt{SCHR-CP}, the message is a pure $(k-1)$-way Hadamard product $u_{j_1} \odot u_{j_2} \odot u_{j_3}$. Think of three switches wired in series: if \emph{any one} neighbor channel is small or uninformative, the product vanishes---causing \textbf{lower-face blindness} (unable to perform 1-way token copying or 2-way bigram matching) and collapsing all-layer \texttt{Pure SCHR-CP} to $236.60$ PPL. Adding absolute sinusoidal anchors $\alpha_{\mathrm{pos}}\mathrm{PE}_i$ also breaks length extrapolation because unseen positions $t > N_{\mathrm{train}}$ drift into unvisited regions of the sphere. \texttt{SCHR-Simplicial} fixes both via a \textbf{simplicial complex} (summing vertices, edges, and triangles simultaneously) and a \textbf{local relative clock} ($\Delta t = t_{j_s} - t_i$).
-}
+\topic{Part (i) \quad Expand once, evaluate in factored form}
+A face here is a nonempty subset of the neighbor slots. A singleton is a vertex,
+a pair is an edge and a triple is a triangle. Expanding the product picks either
+$\mathbf 1$ or $z_s$ from each factor. Each choice identifies exactly one subset.
+Subtracting $\mathbf 1$ removes only the empty choice.
+\[
+ \prod_{s=1}^{k-1}(\mathbf 1+z_s)-\mathbf 1
+ =\sum_{\emptyset\ne F\subseteq\{1,\dots,k-1\}}\bigodot_{s\in F}z_s .
+\]
+At $k=4$, this becomes
+\[
+ \underbrace{z_1+z_2+z_3}_{\text{vertices}}+
+ \underbrace{z_1\odot z_2+z_1\odot z_3+z_2\odot z_3}_{\text{edges}}+
+ \underbrace{z_1\odot z_2\odot z_3}_{\text{triangle}}.
+\]
+Computing the product directly takes $k-1$ vector additions, $k-2$ vector
+multiplications and one subtraction once the $z_s$ are known. The gates share
+weights across faces. The final residual gives the complete face an additional
+weight $w_{\mathrm{cp}}$ when every slot is valid.
+\limitnote{What the operation count covers}{
+The linear cost applies to combining selected features. It excludes the work of
+searching for neighbors and estimating the hull penalty.}
 
-\subsection{Part (i): Simplicial Complexes \& Distributive \texorpdfstring{$\mathcal{O}(kd)$}{O(kd)} Factorization}
-
-A \textbf{simplicial complex} on $S = k-1$ neighbor vertices $\{1,\dots,S\}$ is the collection of all nonempty subsets (faces) $F \subseteq \{1,\dots,S\}$: vertices ($|F|=1$), edges ($|F|=2$), triangles ($|F|=3$), and so on. There are $2^{k-1}-1$ nonempty faces in total.
-
-Naively enumerating all $2^{k-1}-1$ faces would cost $\mathcal{O}(2^k d)$ FLOPs. Instead, let $z_s := g_s \odot \tilde{u}_{i,j_s} \in \mathbb{R}^d$ and apply the elementary distributive law coordinate-by-coordinate. For $k=4$ ($S=3$ neighbors):
+\clearpage
+\topic{Part (ii) \quad Why the rotation uses a negative lag}
+Rotary position embeddings (RoPE) divide an even-dimensional feature into
+two-dimensional planes. In a plane with angular frequency $\theta_c$, the rotation
+at time $t$ uses the angle $\alpha=\theta_c t$,
+\[
+ R(\alpha)=\begin{pmatrix}\cos\alpha&-\sin\alpha\\
+ \sin\alpha&\cos\alpha\end{pmatrix},\qquad
+ R(\alpha)^\top R(\beta)=R(-\alpha)R(\beta)=R(\beta-\alpha).
+\]
+Apply this identity to every block of $\mathbf R_\Theta(t)$. Moving the query's
+rotation across the dot product reverses its sign,
 \begin{align*}
-\prod_{s=1}^{3}(\mathbf{1} + z_s) - \mathbf{1}
-&= (\mathbf{1} + z_1) \odot (\mathbf{1} + z_2) \odot (\mathbf{1} + z_3) - \mathbf{1} \\
-&= \underbrace{(z_1 + z_2 + z_3)}_{\text{3 vertices (1-faces: direct copy)}}
- + \underbrace{(z_1 \odot z_2 + z_1 \odot z_3 + z_2 \odot z_3)}_{\text{3 edges (2-faces: bilinear pairs)}}
- + \underbrace{(z_1 \odot z_2 \odot z_3)}_{\text{1 triangle (3-face: 3-way)}}.
+ \langle\mathbf R_\Theta(t_i)q_i,\mathbf R_\Theta(t_{j_s})u_{j_s}\rangle
+ &=q_i^\top\mathbf R_\Theta(t_i)^\top\mathbf R_\Theta(t_{j_s})u_{j_s}\\
+ &=\langle q_i,\mathbf R_\Theta(t_{j_s}-t_i)u_{j_s}\rangle
+ =\langle q_i,\tilde u_s\rangle .
 \end{align*}
-All $2^3 - 1 = 7$ faces appear simultaneously from just $3$ elementwise additions and $2$ elementwise multiplications ($\mathcal{O}(kd)$ FLOPs)! Equally important for optimization: differentiating with respect to $z_1$ yields $\mathbf{1} + z_2 + z_3 + z_2 \odot z_3$. Even when $z_2 \approx 0$ and $z_3 \approx 0$ early in training, the constant $\mathbf{1}$ provides an unimpeded \textbf{gradient highway} straight into every neighbor slot---explaining why restoring all 7 faces cuts all-layer perplexity by $-60.5\%$ ($236.60 \to 93.44$ PPL).
-
-\subsection{Part (ii): Orthogonal Group Adjointness \& Relative-Lag RoPE}
-
-Standard Rotary Position Embeddings (RoPE) partition a $d$-dimensional vector into $d/2$ independent 2D coordinate planes. In plane $c \in \{1,\dots,d/2\}$ with angular frequency $\theta_c$, the rotation matrix at position $t$ is
-\[
-R(\theta_c t) = \begin{pmatrix} \cos(\theta_c t) & -\sin(\theta_c t) \\ \sin(\theta_c t) & \cos(\theta_c t) \end{pmatrix} \in SO(2).
-\]
-Two basic identities of $SO(2)$ make the proof a one-liner:
-\begin{enumerate}[leftmargin=1.5em, itemsep=0.15em, topsep=2pt]
-  \item \textbf{Transpose equals inverse rotation:} $R(\alpha)^\top = \begin{pmatrix}\cos\alpha & \sin\alpha\\ -\sin\alpha & \cos\alpha\end{pmatrix} = R(-\alpha)$ (since $\cos(-\alpha)=\cos\alpha$, $\sin(-\alpha)=-\sin\alpha$).
-  \item \textbf{Angle addition:} $R(\alpha)^\top R(\beta) = R(-\alpha)R(\beta) = R(\beta - \alpha)$ (by the angle-difference formulas for $\cos$ and $\sin$).
-\end{enumerate}
-Since $\mathbf{R}_\Theta(t) = \operatorname{diag}\bigl(R(\theta_1 t), \dots, R(\theta_{d/2} t)\bigr)$ is block-diagonal orthogonal, moving $\mathbf{R}_\Theta(t_i)$ across the inner product takes its transpose (adjoint):
-\[
-\bigl\langle \mathbf{R}_\Theta(t_i)\,q_i,\; \mathbf{R}_\Theta(t_{j_s})\,u_{j_s}\bigr\rangle
-= q_i^\top \mathbf{R}_\Theta(t_i)^\top \mathbf{R}_\Theta(t_{j_s})\,u_{j_s}
-= q_i^\top \mathbf{R}_\Theta(t_{j_s} - t_i)\,u_{j_s}
-= \bigl\langle q_i,\; \mathbf{R}_\Theta(t_{j_s} - t_i)\,u_{j_s}\bigr\rangle.
-\]
-Thus rotating each retrieved neighbor $u_{j_s}$ into query $i$'s local frame by the signed causal lag $t_{j_s} - t_i < 0$ reproduces exact RoPE attention on every $1$-face $F=\{s\}$ (at $g_s=\mathbf{1}, g_{\mathrm{self}}=\mathbf{0}$), while \emph{also} aligning $2$-faces and $3$-faces inside the same local query frame!
-
-\subsection{Part (iii): Exact Shift Equivariance (\texorpdfstring{$t \mapsto t + \Delta$}{t -> t + Delta}) for \texorpdfstring{$t_i \ge W-1$}{t\_i >= W-1}}
-
-Take any length-$W$ causal window $(x_t)_{t=T}^{T+W-1}$ and shift the entire sequence forward by $\Delta \in \mathbb{Z}_{>0}$ so the window now sits at indices $T+\Delta, \dots, T+\Delta+W-1$ (possibly far beyond $N_{\mathrm{train}}$). Track every single quantity in \texttt{SCHR-Simplicial} when $t_i \ge W-1$:
-\begin{enumerate}[leftmargin=1.5em, itemsep=0.15em, topsep=2pt]
-  \item \textbf{Content-only placement:} $p_{t+\Delta} = \sqrt{m}\,W_{\mathrm{pos}}x_{t+\Delta}/\|W_{\mathrm{pos}}x_{t+\Delta}\|_2 = p_t$, and similarly $q_{t+\Delta}=q_t$, $u_{t+\Delta}=u_t$.
-  \item \textbf{Spacetime selection distance:} For every lookback offset $\delta = t_i - t_j \in \{1,\dots,W-1\}$, the shifted pair $(t_i+\Delta, t_j+\Delta)$ has the exact same lag $\delta$ and identical coordinates $(p_i, R_s p_j)$, so $d_{a,s}^{\mathrm{Simp}}(t_i+\Delta, t_j+\Delta) = d_{a,s}^{\mathrm{Simp}}(t_i, t_j)$.
-  \item \textbf{Causal boundary validity:} Because $t_i \ge W-1$, the entire lookback window $\{t_i-W+1,\dots,t_i-1\}$ lies inside $[0, N-1]$ with zero left-padding truncation, so both windows have identical valid candidate masks and identical relative-lag rotations $\mathbf{R}_\Theta(-\delta)$.
-\end{enumerate}
-Consequently, the selected neighbor offsets, simplicial messages, hull widths, softmax weights $\gamma_{i,a}$, and layer outputs are \textbf{bit-identical} under $t \mapsto t+\Delta$, enabling zero-shot length extrapolation ($-29.7\%$ $2\times$-context PPL at $123.6\text{M}$).
-
-% --- FIGURE 2a: Prop 2 Part (i) & Part (iii) Steps ---
-\begin{figure}[H]
-\centering
-\resizebox{\textwidth}{!}{%
-\begin{tikzpicture}[proof diagram]
-  \path (0,0) rectangle (18,4.25);
-  \node[proof title] at (0.18,4) {\textcolor{schrgreen}{(a)}\quad Gradient through the first slot};
-  \draw[guide] (9.0,.1) -- (9.0,4.2);
-  \node[proof title] at (9.18,4) {\textcolor{schrgreen}{(b)}\quad Full causal windows with $W=5$};
-
-  \foreach \y/\labeltext/\a/\b/\res/\col in
-    {2.86/CP/z_2/z_3/0/schrorange,1.48/Simplicial/{1+z_2}/{1+z_3}/1/schrgreen}{
-    \node[right] at (.3,\y) {\labeltext};
-    \draw[->,\col] (2.4,\y)--(7.3,\y);
-    \foreach \x/\term in {3.4/\a,5.85/\b}
-      \node[draw=\col,fill=\col!6,minimum width=1.8cm,minimum height=.8cm] at (\x,\y) {$\times(\term)$};
-    \node[right,text=\col] at (7.33,\y) {$\to\res$};
-  }
-  \node at (4.5,.43) {Componentwise limit as $z_2,z_3\to0$};
-  \foreach \y/\query in {2.95/{t_i},1.45/{t_i+\Delta}}{
-    \foreach \i in {1,...,4}
-      \node[fill=schrgreen!12,minimum width=1cm,minimum height=.8cm] at (15.1-1.1*\i,\y) {$-\i$};
-    \node[fill=schrnavy,text=white,minimum width=1cm,minimum height=.8cm] at (15.1,\y) {$0$};
-    \node[right] at (15.9,\y) {$\query$};
-  }
-  \node at (13.5,.43) {Signed offsets from the query};
-\end{tikzpicture}%
-}
-\caption{\textbf{Proposition 2(i, iii).} The identity terms preserve a derivative of one in the zero-input limit. For content-only routing, translating a full window preserves every lag, even beyond training length. The prefix $t_i<W-1$ has fewer available keys.}
-\label{fig:prop2_steps}
-\end{figure}
-
-% --- FIGURE 2 ---
+For a query at time $10$ and a neighbor at time $7$, the neighbor's age is $3$.
+The rotation uses $7-10=-3$. Using $+3$ would rotate in the opposite direction.
 \begin{figure}[H]
 \centering
 \resizebox{\textwidth}{!}{%
@@ -679,83 +589,115 @@ Consequently, the selected neighbor offsets, simplicial messages, hull widths, s
 \caption{\textbf{Proposition 2.} The product $\prod_{s=1}^3(\mathbf 1+z_s)-\mathbf 1$ sums all seven faces in $\mathcal O(kd)$ operations. In each RoPE plane, rotating query (teal) and key (orange) together preserves their inner product and leaves the signed lag $t_j-t_i$.}
 \label{fig:prop2}
 \end{figure}
+\claim{Which score agrees with RoPE?}{
+Isolate a singleton term, set $g_s=\mathbf 1$ and disable self modulation with
+$g_{\mathrm{self}}=\mathbf 0$. Its inner product agrees exactly with pairwise RoPE.
+Other active faces and the top-face residual can change the full score.}
 
-\caveatbox{Proposition 2}{%
-\begin{itemize}[leftmargin=1.4em, itemsep=0.15em, topsep=1pt]
-  \item \textbf{Boundary transient ($t_i < W-1$):} Strict shift equivariance requires $t_i \ge W-1$ so the causal window $\{t_i-W+1,\dots,t_i-1\}$ is completely full. For early prefix tokens $t_i < W-1$, fewer than $W-1$ past tokens exist, so shifting $t_i = 2 \mapsto 2 + \Delta$ gives the shifted token \emph{more} causal history than the unshifted prefix token.
-  \item \textbf{Dedicated top-face residual:} In the full simplicial message $\mathrm{msg}_{i,a}^{\mathrm{Simp}}$ above, adding $\mathbb{I}_{\mathrm{all\_valid}}\cdot(w_{\mathrm{cp}}\odot\bigodot_{s=1}^{k-1}\tilde{u}_{i,j_{a,s}})$ alongside the factored complex preserves exact shift equivariance (since $\mathbb{I}_{\mathrm{all\_valid}} \equiv 1$ for all $t_i \ge k-1$) while giving pure $(k-1)$-way parity tasks an independent weight channel $w_{\mathrm{cp}}$.
-\end{itemize}
+\topic{A second consequence of the product}
+In one channel at $k=4$, differentiating the factored sum with respect to $z_1$
+gives $(1+z_2)(1+z_3)$. When both other inputs vanish, this derivative is one.
+The derivative of the pure product $z_1z_2z_3$ would be zero. The distinction explains
+how a slot can receive a gradient even when its partners are inactive.
+
+\clearpage
+\topic{Part (iii) \quad What stays fixed when a window moves?}
+Shift an entire window by $\Delta$ so that $x'_{t+\Delta}=x_t$ throughout.
+Both queries must have all $W-1$ preceding positions available, so their zero-based
+indices must be at least $W-1$. We compare the layer on those matched inputs.
+
+\step{Placement}
+With no absolute position term, the normalized placement
+$p_i=\sqrt m\,W_{\mathrm{pos}}x_i/\|W_{\mathrm{pos}}x_i\|_2$ is unchanged whenever
+the denominator is nonzero. The content features $q_i$ and $u_j$ also agree.
+
+\step{Selection}
+For $\delta=t_i-t_j\in\{1,\ldots,W-1\}$ the score is
+\[
+ d_{a,s}^{\mathrm{Simp}}(i,j)=\|p_i-R_s p_j\|_{M_a}^2+\lambda_a\log(1+\delta).
+\]
+The metric $M_a$, slot rotation $R_s$ and lag weight $\lambda_a$ are shared across
+positions. Each candidate retains its score. With the same mask and a tie rule
+that preserves relative order, the selected offsets agree.
+
+\step{Combination}
+The rotation $\mathbf R_\Theta(-\delta)$ is unchanged. Every face and the residual
+therefore agree. With shared projection directions the hull penalties and softmax
+weights $\gamma_{i,a}$ also agree. The output follows the shift, which is the
+definition of translation equivariance.
+\begin{figure}[H]
+\centering
+\resizebox{\textwidth}{!}{%
+\begin{tikzpicture}[proof diagram]
+  \path (0,0) rectangle (18,4.25);
+  \node[proof title] at (0.18,4) {\textcolor{schrgreen}{(a)}\quad Gradient through the first slot};
+  \draw[guide] (9.0,.1) -- (9.0,4.2);
+  \node[proof title] at (9.18,4) {\textcolor{schrgreen}{(b)}\quad Full causal windows with $W=5$};
+
+  \foreach \y/\labeltext/\a/\b/\res/\col in
+    {2.86/CP/z_2/z_3/0/schrorange,1.48/Simplicial/{1+z_2}/{1+z_3}/1/schrgreen}{
+    \node[right] at (.3,\y) {\labeltext};
+    \draw[->,\col] (2.4,\y)--(7.3,\y);
+    \foreach \x/\term in {3.4/\a,5.85/\b}
+      \node[draw=\col,fill=\col!6,minimum width=1.8cm,minimum height=.8cm] at (\x,\y) {$\times(\term)$};
+    \node[right,text=\col] at (7.33,\y) {$\to\res$};
+  }
+  \node at (4.5,.43) {Componentwise limit as $z_2,z_3\to0$};
+  \foreach \y/\query in {2.95/{t_i},1.45/{t_i+\Delta}}{
+    \foreach \i in {1,...,4}
+      \node[fill=schrgreen!12,minimum width=1cm,minimum height=.8cm] at (15.1-1.1*\i,\y) {$-\i$};
+    \node[fill=schrnavy,text=white,minimum width=1cm,minimum height=.8cm] at (15.1,\y) {$0$};
+    \node[right] at (15.9,\y) {$\query$};
+  }
+  \node at (13.5,.43) {Signed offsets from the query};
+\end{tikzpicture}%
 }
+\caption{\textbf{Proposition 2(i, iii).} The identity terms preserve a derivative of one in the zero-input limit. For content-only routing, translating a full window preserves every lag, even beyond training length. The prefix $t_i<W-1$ has fewer available keys.}
+\label{fig:prop2_steps}
+\end{figure}
+\limitnote{Boundary and experimental evidence}{
+A prefix may gain new candidates after a shift. In deeper models, matching raw
+tokens alone need not make the layer inputs identical. The proof concerns exact
+arithmetic on matched inputs, with no guarantee of predictive accuracy.}
 
-\notesbox{Proposition 2}{%
-\textbf{Key Hypotheses:} (1) $g_s = \mathbf{1}, g_{\mathrm{self}} = \mathbf{0}$ specialization for exact 1-face RoPE inner-product equivalence (with other faces isolated); (2) signed lag convention $t_{j_s} - t_i = -\Delta t < 0$ (reversing the sign would compute $\mathbf{R}_\Theta(t_i - t_{j_s}) = \mathbf{R}_\Theta(t_{j_s}-t_i)^\top$, flipping the rotation direction); (3) $t_i \ge W-1$ for exact shift equivariance; (4) content-only $p_i$ (zero absolute positional anchor $\alpha_{\mathrm{pos}} = 0$).
+In the $38$M comparison, perplexity fell from $236.60$ to $93.44$ ($60.5\%$)
+between Pure SCHR-CP and Pure SCHR-Simplicial. At $123.6$M and twice the training
+context, second-half perplexity was $52.63$ for Hybrid SCHR-Simplicial and $74.88$
+for RoPE-MHSA ($29.7\%$ lower). These comparisons change several design choices.
 
-\smallskip
-\textbf{Remark 1 (Subsumption vs.\ multi-face mixing):} When $g_s$ is learned and nonzero across all slots, the $2$-faces and $3$-faces mix with the $1$-faces inside the router dot product by design. Part~(ii) establishes \emph{subsumption}: standard pairwise RoPE lies strictly inside the \texttt{SCHR-Simplicial} parameter family (recovered whenever $g_s = \mathbf{1}$ on a single active slot and $g_{\mathrm{self}}=\mathbf{0}$), while learned gates blend 1-way RoPE matching with 2-way and $(k-1)$-way contractions.
+\chapterstart{p3}{Proposition 3}{How can slots look in different directions?}
+If every slot uses the same metric on the same candidates, all slots start with the
+same ranking. Rotating candidate keys separately gives each slot a different view.
+A rotation keeps the key on its sphere even as the distance to the query changes.
 
-\smallskip
-\textbf{Remark 2 (Shift invariance of higher-order faces $|F| \ge 2$):} For any face $F$, every constituent vector $\tilde{u}_{i,j_s} = \mathbf{R}_\Theta(t_{j_s}-t_i)u_{j_s}$ depends solely on the signed lag $t_{j_s}-t_i$, so their Hadamard product $\bigodot_{s\in F}(g_s \odot \tilde{u}_{i,j_s})$ is strictly invariant under $(t_i, t_{j_s}) \mapsto (t_i+\Delta, t_{j_s}+\Delta)$.
-}
-
-% ==============================================================================
-% SECTION 4: PROPOSITION 3
-% ==============================================================================
-\section{Proposition 3: Cayley \texorpdfstring{$SO(m)$}{SO(m)} Role Symmetry Breaking \& Scale Calibration}
-
-\statementbox{Proposition 3 (Whitepaper Section 2.2)}{%
-For any skew-symmetric matrix $S_s = \frac{1}{2}(A_s - A_s^\top) \in \mathfrak{so}(m)$:
-\begin{enumerate}[leftmargin=1.5em, itemsep=0.15em, topsep=2pt]
-  \item[\textnormal{(i)}] $I + S_s$ is invertible over $\mathbb{R}$ and $R_s := (I+S_s)^{-1}(I-S_s) \in SO(m)$ satisfies $\|R_s p\|_2 = \|p\|_2 = \sqrt{m}$ for every $p \in \sqrt{m}\,\mathbb{S}^{m-1}$, breaking vertex-role permutation symmetry ($R_s \ne R_{s'}$) without radial distortion.
-  \item[\textnormal{(ii)}] Because vertices on $\sqrt{m}\,\mathbb{S}^{m-1}$ have Euclidean norm $\sqrt{m}$, the unscaled width scales as $\overline{W}(S) = \Theta(\sqrt{m})$ for non-collapsed configurations; multiplying $\tau$ by $\sqrt{4/m}$ yields a scale-invariant penalty $\tau_{\mathrm{eff}}(m)\,\overline{W}(S) = \Theta(\tau)$ calibrated to the $m=4$ reference manifold.
-\end{enumerate}
-}
-
-\intuitionbox{Why Slot Symmetry Hurts, $\mathfrak{so}(m)$ vs.\ $SO(m)$, and Why Cayley Beats $\exp(S_s)$}{%
-In \texttt{SCHR-CP}, every neighbor slot uses the same distance $\|p_i - p_j\|_{M_a}^2$, so all $k-1$ slots fight over the exact same nearest tokens. To let Slot~1 search for a subject, Slot~2 for a verb, and Slot~3 for an object, we rotate candidate keys via distinct matrices $R_1, \dots, R_{k-1}$. If $R_s$ were an unconstrained matrix, gradient descent would stretch or shrink vectors off the sphere $\sqrt{m}\,\mathbb{S}^{m-1}$, distorting $\overline{W}(S)$. Constraining $R_s \in SO(m)$ (proper rotations) preserves norms identically. Parameterizing $SO(m)$ from unconstrained parameters $A_s \in \mathbb{R}^{m\times m}$ via the \textbf{Lie algebra} $\mathfrak{so}(m) = \{S : S^\top = -S\}$ and the \textbf{Cayley transform} $R_s = (I+S_s)^{-1}(I-S_s)$ requires only a tiny $m\times m$ ($4\times 4$) linear solve---faster and simpler to differentiate than the matrix exponential $\exp(S_s)$!
-}
-
-\subsection{Part (i): Step-by-Step Proof of Invertibility, Orthogonality, and \texorpdfstring{$\det = +1$}{det = +1}}
-
-Let $S_s = \frac{1}{2}(A_s - A_s^\top)$. Clearly $S_s^\top = \frac{1}{2}(A_s^\top - A_s) = -S_s$.
-
-\textbf{Step 1 (Invertibility of $I + S_s$ via the Transpose Trick):} For any real vector $v \in \mathbb{R}^m$, the scalar $v^\top S_s v$ equals its own transpose:
+\claim{Proposition 3 \quad / \quad Main paper \S3.2}{
+For real $A_s\in\mathbb R^{m\times m}$ set $S_s=(A_s-A_s^\top)/2$. The Cayley transform
 \[
-v^\top S_s v = (v^\top S_s v)^\top = v^\top S_s^\top v = -v^\top S_s v
-\quad\Longrightarrow\quad
-2\,v^\top S_s v = 0
-\quad\Longrightarrow\quad
-v^\top S_s v = 0.
+ R_s=(I+S_s)^{-1}(I-S_s)
 \]
-Therefore, for any nonzero $v \in \mathbb{R}^m \setminus \{0\}$,
-\[
-v^\top (I + S_s) v = \|v\|_2^2 + v^\top S_s v = \|v\|_2^2 > 0.
-\]
-Hence $(I + S_s)v \ne 0$ for all $v \ne 0$, proving $\ker(I + S_s) = \{0\}$ and $I + S_s$ is always invertible over $\mathbb{R}$. \emph{Spectral view:} every eigenvalue $\lambda$ of a real skew-symmetric matrix $S_s$ is purely imaginary ($\lambda \in i\mathbb{R}$), so $-1$ can never be an eigenvalue of $S_s$ and $\det(I + S_s) = \prod_r (1 + \lambda_r) \ge 1 > 0$. By the exact same reasoning, $I - S_s$ is also invertible.
+exists and belongs to $SO(m)$, the rotations preserving length and orientation.
+For a tuple $S=\sqrt m\,S_0$ of radius $\sqrt m$, the choice
+$\tau_{\mathrm{eff}}=\tau\sqrt{4/m}$ gives $\tau_{\mathrm{eff}}\W(S)=2\tau\W(S_0)$.}
 
-\textbf{Step 2 (Orthogonality $R_s^\top R_s = I$ via Commutativity):} First verify that $(I - S_s)$ commutes with $(I + S_s)^{-1}$. Clearly $(I + S_s)(I - S_s) = I - S_s^2 = (I - S_s)(I + S_s)$. Left- and right-multiplying by $(I + S_s)^{-1}$ gives
+\topic{Part (i) \quad Three checks for a proper rotation}
+\step{The solve exists}
+Write $B=S_s$ so $B^\top=-B$. The scalar $v^\top Bv$ equals its transpose
+$v^\top B^\top v=-v^\top Bv$, hence vanishes. For nonzero $v$,
 \[
-(I - S_s)(I + S_s)^{-1} = (I + S_s)^{-1}(I - S_s).
+ v^\top(I\pm B)v=\|v\|_2^2>0 .
 \]
-Now compute $R_s^\top$ using $(I \pm S_s)^\top = I \mp S_s$ and $(AB)^\top = B^\top A^\top$:
-\[
-R_s^\top = (I - S_s)^\top \bigl((I + S_s)^{-1}\bigr)^\top = (I + S_s)(I - S_s)^{-1}.
-\]
-Multiplying $R_s^\top R_s$ and applying commutativity of $(I - S_s)^{-1}$ with $(I + S_s)^{-1}$ (since their inverses commute!):
-\[
-R_s^\top R_s
-= (I + S_s)(I - S_s)^{-1}(I + S_s)^{-1}(I - S_s)
-= (I + S_s)(I + S_s)^{-1}(I - S_s)^{-1}(I - S_s)
-= I\cdot I = I.
-\]
-Thus $R_s \in O(m)$ and $\|R_s p\|_2^2 = p^\top R_s^\top R_s p = \|p\|_2^2 = m$ for every $p \in \sqrt{m}\,\mathbb{S}^{m-1}$.
+Neither matrix has a nonzero vector in its kernel. Both are invertible.
 
-\textbf{Step 3 (Proper Rotation $\det(R_s) = +1$):} Since $\det(M^\top) = \det(M)$ for every square matrix $M$,
+\step{Lengths are preserved}
+The factors $I+B$ and $I-B$ commute because their product in either order is
+$I-B^2$. Their inverses commute as well. Transposing gives
 \[
-\det(R_s) = \frac{\det(I - S_s)}{\det(I + S_s)} = \frac{\det\bigl((I + S_s)^\top\bigr)}{\det(I + S_s)} = \frac{\det(I + S_s)}{\det(I + S_s)} = +1.
+ R_s^\top=(I+B)(I-B)^{-1}=(I-B)^{-1}(I+B)=R_s^{-1}.
 \]
-Hence $R_s \in SO(m)$: a pure orientation-preserving rotation with zero reflections and zero radial distortion.
+Thus $\|R_s p\|_2^2=p^\top R_s^\top R_s p=\|p\|_2^2$.
 
-% --- FIGURE 3a: Prop 3 Part (i) Steps 1-3 ---
+\step{Orientation is preserved}
+Since $I-B=(I+B)^\top$, their determinants agree and $\det R_s=1$.
 \begin{figure}[H]
 \centering
 \resizebox{\textwidth}{!}{%
@@ -802,19 +744,26 @@ Hence $R_s \in SO(m)$: a pure orientation-preserving rotation with zero reflecti
 \caption{\textbf{Proposition 3(i).} Shifting the skew spectrum by one guarantees invertibility. The planar example uses $t=1/2$. The Cayley image excludes rotations with eigenvalue $-1$. Orthogonality and positive determinant preserve both lengths and handedness.}
 \label{fig:prop3_steps}
 \end{figure}
-
-\subsection{Part (ii): Dimension-Invariant Hull Pricing (\texorpdfstring{$\tau_{\mathrm{eff}} = \tau\sqrt{4/m}$}{tau\_eff = tau*sqrt(4/m)})}
-
-Write any tuple $S \subset \sqrt{m}\,\mathbb{S}^{m-1}$ as $S = \sqrt{m}\,S_0$ where $S_0 \subset \mathbb{S}^{m-1}$ lies on the unit sphere. By Proposition~1(i), pulling the scalar $\sqrt{m}$ out of the Gaussian inner product gives:
+\clearpage
+\topic{Part (ii) \quad Separate the radius from the shape}
+For $S=\sqrt m\,S_0$, projecting onto any line multiplies the projected range of
+$S_0$ by $\sqrt m$. Averaging over directions gives
 \[
-\overline{W}(S) = \sqrt{2\pi}\,\mathbb{E}_{g\sim\mathcal{N}(0,I_m)}\!\left[\max_{u \in S}\langle u, g\rangle\right]
-= \sqrt{2\pi m}\,\mathbb{E}_{g}\!\left[\max_{u_0 \in S_0}\langle u_0, g\rangle\right].
+ \W(S)=\sqrt m\,\W(S_0),\qquad
+ \tau_{\mathrm{eff}}(m)\W(S)=\tau\sqrt{4/m}\sqrt m\,\W(S_0)=2\tau\W(S_0).
 \]
-For non-collapsed configurations on $\mathbb{S}^{m-1}$, each $\langle u_0, g\rangle \sim \mathcal{N}(0,1)$ has unit variance, so $\mathbb{E}[\max_{u_0\in S_0}\langle u_0, g\rangle] = \Theta(\sqrt{\log k})$ is independent of $m$, leaving $\overline{W}(S) = \Theta(\sqrt{m\log k})$. Empirically in the 20-configuration ablation ($k=4, \tau=0.15$), $\overline{W}(S)$ climbs steadily across $m \in \{2, 4, 8, 16\}$ as $\mathbf{0.202 \to 1.409 \to 2.836 \to 4.412}$.
+At $m=4$ the coefficient remains $\tau$. At $m=16$ it halves. This keeps the
+penalty comparable when the normalized geometry is stable and the feature scores
+remain on the same scale.
 
-Meanwhile, the attention dot product $\frac{1}{\sqrt{d}}\langle q_i, \mathrm{msg}_{i,a}^{\mathrm{Simp}} \odot (\mathbf{1} + g_{\mathrm{self}}\odot u_i)\rangle$ has $\mathcal{O}(1)$ variance independent of $m$. Without rescaling, increasing $m$ over-penalizes the router logits by $\sqrt{m}$. Setting $\tau_{\mathrm{eff}}(m) := \tau\sqrt{4/m}$ cancels the $\sqrt{m}$ radial factor and anchors the penalty-to-logit ratio to the $m=4$ reference manifold.
-
-% --- FIGURE 3 ---
+\step{When the growth rate follows}
+Let $D_0$ be the diameter of $S_0$. Every projection contains the projection of a
+diameter segment. Combining its calibrated length with Proposition~1 gives
+\[
+ D_0\le \W(S_0)\le D_0\sqrt{2\pi\log k}.
+\]
+At fixed $k$, $D_0\le2$. If $D_0$ stays bounded away from zero, the original width
+is $\Theta(\sqrt m)$. Its exact value still depends on the arrangement of the points.
 \begin{figure}[H]
 \centering
 \resizebox{\textwidth}{!}{%
@@ -850,48 +799,49 @@ Meanwhile, the attention dot product $\frac{1}{\sqrt{d}}\langle q_i, \mathrm{msg
 \caption{\textbf{Proposition 3.} Slot rotations can change direction while preserving radius. At $k=4$ and $\tau=0.15$, multiplying by $\sqrt{4/m}$ leaves the $m=4$ value unchanged and halves the $m=16$ width from $4.412$ to $2.206$. The dashed curve is $1.409\sqrt{m/4}$.}
 \label{fig:prop3}
 \end{figure}
+The measured widths for $m=2,4,8,16$ were $0.202$, $1.409$, $2.836$ and $4.412$.
+After rescaling, the last value is still larger than $1.409$. This residual difference
+shows why removing the radius alone cannot equalize the measured penalties.
 
-\caveatbox{Proposition 3}{%
-\begin{itemize}[leftmargin=1.4em, itemsep=0.15em, topsep=1pt]
-  \item \textbf{Excluded $-1$ eigenvalue in the Cayley image:} The Cayley map $S \mapsto (I+S)^{-1}(I-S)$ is a bijection from $\mathfrak{so}(m)$ onto $\{R \in SO(m) : \det(I+R) \ne 0\}$---meaning exact $180^\circ$ rotations (matrices having $-1$ as an eigenvalue) lie on the boundary at infinity ($\|S_s\| \to \infty$). In practice, $180^\circ$ rotations are approached arbitrarily closely and the set of excluded rotations has Haar measure zero.
-  \item \textbf{Why $m=2$ sits below $\sqrt{m/4}$:} At $m=2$, $4$ points on a 1D circle $\sqrt{2}\,\mathbb{S}^1$ cluster much more tightly than in $\mathbb{R}^4$ (giving $\overline{W}=0.202$ rather than $1.409/\sqrt{2} \approx 1.00$). The $\Theta(\sqrt{m})$ law assumes non-collapsed, roughly isotropic configurations across $m \ge 4$.
-\end{itemize}
-}
+\limitnote{What a slot rotation permits}{
+Distinct rotations can produce different rankings, but training can also learn
+identical rotations. A single finite Cayley transform excludes rotations with
+eigenvalue $-1$ because $I+R_s=2(I+S_s)^{-1}$ is invertible. A planar half-turn
+can be approached arbitrarily closely or composed from two quarter-turns.}
+For $m=4$ each slot requires a $4\times4$ linear solve. The proof gives orthogonality
+in real arithmetic. Numerical implementations check it within a tolerance.
 
-\notesbox{Proposition 3}{%
-\textbf{Key Hypotheses:} (1) $S_s^\top = -S_s$ strictly enforced via $\frac{1}{2}(A_s - A_s^\top)$ on every forward pass; (2) real matrix arithmetic so eigenvalues of $S_s$ are purely imaginary ($\lambda \in i\mathbb{R} \implies -1 \notin \sigma(S_s)$); (3) non-collapsed point configurations on $\sqrt{m}\,\mathbb{S}^{m-1}$ for $\overline{W}(S) = \Theta(\sqrt{m})$; (4) $\mathcal{O}(1)$ logit variance via $1/\sqrt{d}$ scaling and RMSNorm.
-
-\smallskip
-\textbf{Remark 1 (Expressivity despite the excluded $-1$ eigenvalue):} Because $\{R \in SO(m) : -1 \in \sigma(R)\}$ has Haar measure zero, any desired $180^\circ$ rotation is approximated to arbitrary precision (or achieved exactly by composing two $90^\circ$ rotations), and in \texttt{SCHR-Simplicial} the learnable linear map $W_{\mathrm{pos}}$ already absorbs global sign flips.
-
-\smallskip
-\textbf{Remark 2 (Cayley vs.\ matrix exponential and Householder reflections):} Computing $\exp(S_s)$ requires Pad\'e approximants and scaling-and-squaring, whereas for $m=4$ Cayley is a single $4\times 4$ linear solve with trivial analytic backward pass and exact machine-precision orthogonality ($\|R_s^\top R_s - I\|_F < 10^{-6}$ in \texttt{fp32}). Householder reflections have $\det = -1$ and require chaining $m$ vectors to span $SO(m)$.
-}
-
-% ==============================================================================
-% SECTION 5: PROPOSITION 4
-% ==============================================================================
-\section{Proposition 4: \texorpdfstring{\texttt{3SUM}}{3SUM} Marginal Metric Separability Boundary}
-
-\statementbox{Proposition 4 (Whitepaper Section 2.3)}{%
-Consider balanced \texttt{Match3} over $L$ context tokens $a_1,\dots,a_L \in \mathbb{Z}_M$ and a query $a_q \in \mathbb{Z}_M$, testing $\exists\, 1 \le i < j \le L$ with $a_i + a_j + a_q \equiv 0 \pmod M$. Suppose a $1$-layer router scores each candidate context vertex $j$ via a separable metric $d_{a,s}(q, j) = \|p_q - R_s p_j\|_{M_a}^2 + \lambda_a\log(1 + t_q - t_j)$ prior to contraction. When context tokens $(a_1,\dots,a_L)$ are uniform random modulo $M$ (with $M \gg L$, e.g.\ $M=97, L=16$), any single pair $(a_q, a_j)$ carries \textbf{zero marginal discrimination} between a true witness $j \in \{i^*, j^*\}$ and a distractor $j$: specifically, the conditional distribution of $a_j$ given $(a_q, \text{label}=1)$ for a random non-unique element is uniform over $\mathbb{Z}_M$, and the probability that $A$ independent sweeps select a valid pair $(i^*, j^*)$ without conditioning on the joint sum $a_i + a_j$ is bounded by $\mathcal{O}\bigl(A / \binom{L}{2}\bigr)$.
-}
-
-\intuitionbox{Structured Multi-Word Relations vs.\ Cryptographic Group Sums}{%
-Why does \texttt{SCHR} beat pairwise attention on \emph{Scattered 3-Fold XOR} ($68.3\%$ vs.\ $56.6\%$ at $38\text{M}$), yet hit a brick wall at $50\%$ chance on modular \texttt{Match3}? In Scattered XOR, tokens belong to shared semantic/parity groups, so a query token $p_q$ \emph{can} tell from $(x_q, x_j)$ alone which context tokens belong to its group. In \texttt{Match3} over $\mathbb{Z}_M$, modular addition behaves like a \textbf{one-time pad}: knowing $a_q = 17$ and $a_j = 42 \pmod{97}$ gives you \emph{zero clue} whether $a_j$ is part of a valid triple unless you simultaneously inspect the other $L-1$ tokens to see if $a_i \equiv -(17+42) \equiv 38 \pmod{97}$ happens to be present!
-}
-
-\subsection{Step-by-Step Proof Walkthrough}
-
-\textbf{Step 1 (Separable Marginal Scoring):} Before any $k$-way simplicial contraction runs, hard $\mathrm{argmin}$ selection ranks each context token $j \in \{1,\dots,L\}$ using $d_{a,s}(q,j)$. Crucially, $d_{a,s}(q,j)$ is a function of $(x_q, x_j, t_q - t_j)$ alone---it is completely \emph{blind} to every other context element $x_i$ ($i \ne j$).
-
-\textbf{Step 2 (Group Bijection in $\mathbb{Z}_M \implies$ Zero Marginal Mutual Information):} Fix any query $a_q \in \mathbb{Z}_M$ and consider a positive instance ($\text{label}=1$) containing a witness pair $(i^*, j^*)$ satisfying $a_{i^*} + a_{j^*} + a_q \equiv 0 \pmod M$. For \emph{every} residue $r \in \mathbb{Z}_M$, the group equation $a_{i^*} + r \equiv -a_q \pmod M$ has a \emph{unique} partner solution $a_{i^*} \equiv -(a_q + r) \pmod M$. Because the witness pair is drawn uniformly over valid pairs, marginalizing over $a_{i^*}$ yields:
+\chapterstart{p4}{Proposition 4}{Can one score reveal a useful pair?}
+In \texttt{Match3}, the query is $a_q$ and the $L$ context tokens are residues modulo $M$.
+A positive answer requires two distinct indices $i<j$ such that
 \[
-\mathbb{P}(a_{j^*} = r \mid a_q, \text{label}=1) = \frac{1}{M} = \mathbb{P}(a_j = r \mid a_q, \text{label}=0) \qquad \forall\, r \in \mathbb{Z}_M.
+ a_i+a_j+a_q\equiv0\pmod M.
 \]
-Hence the conditional distribution of $(a_q, a_j)$ is identical for witnesses and distractors! In information-theoretic terms, the mutual information between $a_j$ and the event ``$j$ is a witness'' conditioned on $a_q$ is \textbf{strictly zero}: no choice of embeddings $p_q, p_j$, rotations $R_s$, or metrics $M_a$ can assign a lower marginal score to $j^*$ than to a random distractor.
+For $M=97$, query $17$ and candidate $42$, the required partner is $38$.
+The candidate tells us exactly what to search for. It cannot tell us whether $38$
+is present. We call a pair that satisfies the equation a \emph{witness}.
 
-% --- FIGURE 4a: Prop 4 Steps 1-2 ---
+\claim{Proposition 4 \quad / \quad Main paper \S3.3 \quad / \quad Scope of the argument}{
+For a fixed query, an endpoint of a uniformly sampled valid ordered pair has the same
+distribution as a uniform distractor. A separate counting argument bounds the chance
+of finding a designated witness when its location remains uniform given the inspected
+pairs. The second claim requires an additional assumption about selection.}
+
+\topic{What a single candidate reveals}
+\step{Identify the available information}
+In the one-layer setting the score
+$d_{a,s}(q,j)=\|p_q-R_s p_j\|_{M_a}^2+\lambda_a\log(1+t_q-t_j)$ depends on
+the query, one token and its lag. Assume the token features have no information
+from other context positions and compare candidates at a fixed lag.
+
+\step{Count the valid partners}
+For each $r\in\mathbb Z_M$ there is one possible partner
+$f(r)=-(a_q+r)\bmod M$. Since $f(f(r))=r$, this map permutes the residues.
+Exactly one of the $M$ valid ordered value pairs has first endpoint $r$. Hence
+\[
+ \Pr(a_{j^*}=r\mid a_q,\text{uniformly planted pair})=
+ \frac1M=\Pr(a_j=r\mid a_q,\text{uniform distractor}).
+\]
 \begin{figure}[H]
 \centering
 \resizebox{\textwidth}{!}{%
@@ -919,16 +869,34 @@ Hence the conditional distribution of $(a_q, a_j)$ is identical for witnesses an
 \caption{\textbf{Proposition 4, steps 1--2.} Each score uses only the query and a single context token. For fixed $a_q$, the map $r\mapsto -(a_q+r)\bmod M$ permutes residues. Sampling valid pairs uniformly gives every witness residue probability $1/M$, just as for distractors.}
 \label{fig:prop4_steps}
 \end{figure}
+Under this sampling model the residue carries zero conditional mutual information
+about its source. Conditioning an entire sequence on having no valid pair can
+change the distribution. The equality above does not establish uniformity in that
+negative class.
 
-\textbf{Step 3 (Combinatorial Hit-Rate Bound):} Without conditioning on the joint sum $a_i + a_j$, each sweep $a \in \{1,\dots,A\}$ selects at most one unordered candidate pair (or $\binom{k-1}{2} = \mathcal{O}(1)$ pairs) blindly from the $\binom{L}{2}$ unordered context pairs. By a union bound over $A$ sweeps, the probability of hitting the witness pair $(i^*, j^*)$ is at most
+\clearpage
+\topic{What counting pairs can establish}\label{coverage}
+Let $\mathcal B$ be the set of distinct unordered pairs inspected across $A$ sweeps.
+Each sweep retrieves at most $k-1$ neighbors. Even if we inspect every pair among
+them, $|\mathcal B|\le A\binom{k-1}{2}$.
+
+\step{State the sampling assumption}
+Suppose a designated witness location $J$ is uniform over the $\binom L2$ pairs
+and independent of $\mathcal B$. Conditional on the inspected set,
 \[
-\mathbb{P}(\text{hit witness}) \;\le\; \mathcal{O}\!\left(\frac{A}{\binom{L}{2}}\right).
+ \Pr(J\in\mathcal B\mid\mathcal B)=
+ \frac{|\mathcal B|}{\binom L2}
+ \le\min\!\left\{1,\frac{A\binom{k-1}{2}}{\binom L2}\right\}.
 \]
-For $L=16$ and $A=4$ sweeps, $\binom{16}{2} = 120$, so $A/\binom{L}{2} = 4/120 \approx 3.3\%$. Because hard $\mathrm{argmin}$ selection is non-differentiable (\texttt{no\_grad}), the router receives zero useful gradient and remains trapped at $50\%$ chance accuracy.
+For fixed $k$ this gives $\mathcal O(A/\binom L2)$. Independence between sweeps
+is unnecessary. At $L=16$ and $A=4$, inspecting one pair per sweep covers at most
+$4/120\approx3.3\%$. At $k=4$ all three pairs per sweep cover at most $12/120=10\%$.
 
-\textbf{Step 4 (Connection to Sanford et al.\ (2023) \& The 3-Regime Trichotomy):} Sanford et al.\ (2023) proved an analogous representational lower bound for standard pairwise self-attention: a $1$-layer Transformer needs $\Omega(N)$ width to detect \texttt{Match3} triples across $N$ tokens. Combining both results yields a clean \textbf{3-regime trichotomy} confirmed empirically in Table~3 of the whitepaper: (1) \emph{Scattered XOR} (group-structured parity) favors \texttt{SCHR} ($62.0\%$); (2) \emph{2-Key MQAR} (sequential 2-hop binding) favors differentiable 2-layer \texttt{RoPE-MHSA} ($100.0\%$ vs.\ $23.4\%$ for \texttt{Pure SCHR-Simplicial}); (3) \emph{Unstructured \texttt{Match3}} hits a shared theoretical wall ($\sim 50\%$ chance across all 8 architectures).
-
-% --- FIGURE 4 ---
+\limitnote{Why this is a blind-search baseline}{
+Ranking compares scores across tokens. Even if individual scores have identical
+marginals, their joint behavior can depend on which tokens form a pair. The marginal
+proof alone cannot give the independence above. Finding any of several witnesses
+is also a different event from finding a designated one.}
 \begin{figure}[H]
 \centering
 \resizebox{\textwidth}{!}{%
@@ -961,49 +929,58 @@ For $L=16$ and $A=4$ sweeps, $\binom{16}{2} = 120$, so $A/\binom{L}{2} = 4/120 \
 \caption{\textbf{Proposition 4.} Individual residues have identical marginal distributions, yet a joint test can identify a witness (star). The measurements at right use two layers, $d=128$, and three seeds. Only Match3 puts all eight models near chance.}
 \label{fig:prop4}
 \end{figure}
+\topic{What the experiments show}
+Across three seeds the eight models averaged $49.84\%$--$50.90\%$ on balanced
+\texttt{Match3}, near the $50\%$ chance level. These were two-layer experiments.
+The hit probability above is a retrieval statistic, so it cannot predict classification
+accuracy. Hard selection blocks differentiation through the chosen indices, while
+the hull penalty can still send gradients to placement parameters.
 
-\caveatbox{Proposition 4}{%
-\begin{itemize}[leftmargin=1.4em, itemsep=0.15em, topsep=1pt]
-  \item \textbf{Single-layer separable assumption:} Proposition~4 applies to a \emph{1-layer} router whose selection metric $d_{a,s}(q,j)$ is separable in $j$. In principle, a deep multi-layer network with $\Omega(L^2)$ width could compute pairwise sums in Layer~1 and match $-a_q$ in Layer~2, or an explicit $\mathcal{O}(N^2)$ pair-key index could bypass the boundary at quadratic memory cost.
-  \item \textbf{Uniformity ($M \gg L$):} If context residues were non-uniform or drawn from a structured subgroup (e.g., clustered near $0 \pmod M$), then $(a_q, a_j)$ could carry nonzero marginal mutual information and become partially routable.
-\end{itemize}
-}
+Group identifiers can help select tokens on scattered XOR. The separate $38$M study
+reported $68.3\%$ for Pure SCHR-CP and $56.6\%$ for RoPE-MHSA. Compositional two-key
+retrieval instead tests sequential binding. The different outcomes in
+Figure~\ref{fig:prop4} illustrate why task structure matters.
 
-\notesbox{Proposition 4}{%
-\textbf{Key Hypotheses:} (1) $1$-layer separable scoring $d_{a,s}(q,j)$ independent of $x_i$ ($i \ne j$); (2) uniform random residues in $\mathbb{Z}_M$ with $M \gg L$ (avoiding pigeonhole collisions where almost every instance is trivially positive); (3) balanced binary label ($\text{label} \in \{0,1\}$ with probability $1/2$); (4) fixed sweep budget $A \ll \binom{L}{2}$.
-
-\smallskip
-\textbf{Remark 1 (Why 2-layer empirical models also remain at $50\%$):} Even in a 2-layer model, Layer~1 still has only $A=4$ sweeps (or $d=128$ width for pairwise attention) to store $\binom{16}{2}=120$ unstructured pairwise sums without interference, and hard \texttt{no\_grad} selection provides zero gradient signal to learn a hash-table encoding in Layer~1.
-
-\smallskip
-\textbf{Remark 2 (Counting all $\binom{k-1}{2}$ pairs per sweep):} When $k=4$ selects $3$ neighbors per sweep, each sweep inspects $\binom{3}{2} = 3$ pairs rather than $1$, which is captured by the asymptotic bound $\mathcal{O}(A / \binom{L}{2})$ (explicitly $\le \frac{A\binom{k-1}{2}}{\binom{L}{2}}$). At $k=4, A=4, L=16$, even counting all $3$ pairs per sweep inspects at most $12/120 = 10\%$ of pairs with no gradient to steer selection toward the witness.
-}
-
-% ==============================================================================
-% SECTION 6: SUMMARY OF KEY EQUATIONS & ASSUMPTIONS
-% ==============================================================================
-\section{Summary of Key Equations \& Assumptions}
-
-Table~\ref{tab:summary_invariants} consolidates the core mathematical invariants, exact hypotheses, and corresponding software test anchors across all four propositions for quick reference.
+\chapterstart{checks}{Reference}{How to check the arguments}
+Start with the mathematical identity in each row. The corresponding test checks
+a finite example or numerical implementation. The general statements rely on the
+proofs and their assumptions.
 
 \begin{table}[H]
-\centering
-\scriptsize
-\renewcommand{\arraystretch}{1.24}
-\begin{tabularx}{\textwidth}{@{} p{0.45cm} >{\raggedright\arraybackslash}p{2.55cm} >{\raggedright\arraybackslash}X >{\raggedright\arraybackslash}p{4.15cm} @{}}
+\small
+\renewcommand{\arraystretch}{1.32}
+\begin{tabularx}{\linewidth}{@{}l >{\raggedright\arraybackslash}X >{\raggedright\arraybackslash}p{5.3cm}@{}}
 \toprule
-\textbf{\#} & \textbf{Topic} & \textbf{Core Invariant \& Required Assumptions} & \textbf{Code / Test Anchor} \\
+\textbf{Proof} & \textbf{Check} & \textbf{Test or evidence}\\
 \midrule
-1 & \textbf{Calibration $c_m$ \& Gaussian bridge} & $c_m\,\mathbb{E}[\|g\|_2] = \sqrt{2/\pi}$ via $|g_1| = \|g\|_2|\theta_1|$; $\overline{W}(\{0, L e_1\}) = L$ for all $m \ge 2$; translation-invariant even without centering. & \texttt{SudakovFerniqueCalibrator} (\texttt{test\_geometry.py}) \\
-2 & \textbf{Low-arity \& Sudakov ratios} & $k=2$ ($1.00\times$) and $k=3$ telescoping identity ($2.00\times$ exact); $\bar{d}/D$ factor explicit; $k=6$ ($6.68\times$) is the isotropic/regular-simplex reference. & \texttt{test\_geometry.py} \& Whitepaper Table~4 \\
-3 & \textbf{Simplicial faces \& RoPE sign} & $\prod_{s=1}^3(\mathbf{1}+z_s)-\mathbf{1}$ expands to all $7$ faces in $\mathcal{O}(kd)$; $R(t_i)^\top R(t_j) = R(t_j - t_i)$ with \emph{negative} causal lag $t_j - t_i < 0$. & \texttt{RoleRotatedSimplicialRouter} (\texttt{test\_geometry.py}) \\
-4 & \textbf{Shift equivariance boundary} & Content-only $p_i$ ($\alpha_{\mathrm{pos}}=0$) in \texttt{SCHR-Simplicial} and full causal history $t_i \ge W-1$ guarantee strict invariance under $t \mapsto t+\Delta$. & \texttt{test\_geometry.py} (shift invariance test) \\
-5 & \textbf{Cayley $SO(m)$ \& $\sqrt{4/m}$ scaling} & $v^\top S_s v = 0 \implies I+S_s$ invertible, $R_s^\top R_s = I$, $\det(R_s) = +1$, $-1 \notin \sigma(R_s)$ caveat, and $\tau_{\mathrm{eff}} = \tau\sqrt{4/m}$ anchored at $m=4$. & \texttt{CayleyOrthogonalProjector} (\texttt{test\_geometry.py}) \\
-6 & \textbf{\texttt{3SUM} boundary \& trichotomy} & $1$-layer separable scoring + $M \gg L$ uniform residues $\implies$ zero marginal MI and $\mathcal{O}(A/\binom{L}{2})$ hit rate; matches empirical 3-regime table. & Whitepaper Section~2.3 \& Table~3 \\
+\hyperref[p1]{1(i)} & A segment of length $L$ has width $L$ in every dimension. Translating it preserves the range. & \texttt{projection\_constant\_\allowbreak matches\_closed\_form}\\[8pt]
+\hyperref[p1]{1(ii--iii)} & A triangle gives $2\times$. The $3.29\times$ reference for four points assumes equal chords. & \texttt{expected\_gaussian\_\allowbreak range\_values}\newline\texttt{regular\_simplex\_wire\_ratios}\\[8pt]
+\hyperref[p2]{2(i, iii)} & Three neighbors yield seven terms. Match window inputs and valid masks before shifting. & \texttt{simplicial\_contraction\_\allowbreak translation\_invariance\_\allowbreak and\_subfaces}\\[8pt]
+\hyperref[p2]{2(ii)} & The isolated singleton uses the signed lag $t_j-t_i$. & \texttt{rotary\_phase\_dot\_product\_\allowbreak equivalence}\\[8pt]
+\hyperref[p3]{3(i)} & Check $R_s^\top R_s=I$ and $\det R_s=1$. Start from a real skew-symmetric matrix. & \texttt{cayley\_transform\_preserves\_\allowbreak orthogonality\_and\_norm}\\[8pt]
+\hyperref[p3]{3(ii)} & Compare normalized shapes after removing the radius with $\sqrt{4/m}$. & Main paper, Table~3\newline Geometric ablation\\[8pt]
+\hyperref[p4]{4} & Compare marginal distributions first. Verify independence before interpreting pair coverage as a hit rate. & Main paper, Table~2\newline Reasoning experiments\\
 \bottomrule
 \end{tabularx}
-\caption{Summary of key equations, exact assumptions, and unit-test anchors across Propositions 1--4.}
+\caption{Test names omit the common \texttt{test\_} prefix. Find them in \texttt{tests/unit/test\_geometry.py}. Table numbers refer to the main paper.}
 \label{tab:summary_invariants}
 \end{table}
 
+\topic{Reading the experimental comparisons}
+The language-model comparisons in \S5.1 and Table~4 of the main paper report
+perplexity under different model and context settings. The geometric ratios in
+Table~3 compare costs. The reasoning tasks in Table~2 report accuracy.
+A change in any one of these quantities need not imply a change in the others.
+
+\step{Related result}
+Sanford, Hsu and Telgarsky, \emph{Representational Strengths and Limitations of
+Transformers} (NeurIPS 2023), study representational limits for self-attention.
+Their one-layer \texttt{Match3} analysis concerns a different model. It does not
+supply the independence assumption used in the pair count on page~\pageref{coverage}.
+
+\claim{Returning to the three neighbors}{
+The router can price four points, combine seven subsets of three neighbors and
+give each slot its own direction. All three results concern the tuple the router
+actually selects. Whether that tuple contains the evidence the query needs is a
+separate question about retrieval.}
 \end{document}

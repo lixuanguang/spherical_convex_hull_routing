@@ -25,7 +25,7 @@
 
 \definecolor{schrnavy}{HTML}{153751}
 \definecolor{schrgreen}{HTML}{00766F}
-\definecolor{schrorange}{HTML}{C47817}
+\definecolor{schrorange}{HTML}{B66312}
 \definecolor{schrslate}{HTML}{465D70}
 \definecolor{schrbg}{HTML}{F2F7F9}
 \tikzset{
@@ -48,7 +48,7 @@
   linkcolor=schrnavy,
   citecolor=schrnavy,
   urlcolor=schrnavy,
-  pdftitle={Beyond Flat 2D Attention: How Geometry Compresses Context, Cuts Compute, and Speeds Up AI},
+  pdftitle={How language models connect clues},
   pdfauthor={\ifanonymous Anonymous Authors\else Xuanguang Li\fi},
   pdfsubject={A Visual Layman's Guide to Spherical Convex-Hull Routing (SCHR)},
   pdfkeywords={Attention Is All You Need, Transformers, Geometry, Context Extrapolation, Compression, GPU Speed, SCHR}
@@ -62,8 +62,8 @@
   {\normalfont\Large\bfseries\sffamily\color{schrnavy}}}
 \makeatother
 
-\captionsetup{font=small, labelfont={bf,sf}, textfont=sf, skip=4pt}
-\setlength{\parskip}{0.38em}
+\captionsetup{font=small, labelfont={bf,sf}, textfont=sf, skip=8pt}
+\setlength{\parskip}{0.65em}
 \setlength{\parindent}{0pt}
 \setlength{\textfloatsep}{8pt plus 2pt minus 2pt}
 \setlength{\intextsep}{7pt plus 2pt minus 2pt}
@@ -71,129 +71,77 @@
 \pagestyle{fancy}
 \fancyhf{}
 \renewcommand{\headrulewidth}{0pt}
-\fancyfoot[L]{\footnotesize\sffamily\color{schrslate}Beyond Flat 2D Attention --- A Visual Guide to Spherical Convex-Hull Routing (SCHR)}
+\fancyfoot[L]{\footnotesize\sffamily\color{schrslate}Spherical Convex-Hull Routing \quad / \quad A visual guide}
 \fancyfoot[R]{\footnotesize\sffamily\color{schrslate}Page \thepage\ of \pageref*{LastPage}}
 \fancypagestyle{plain}{%
   \fancyhf{}%
   \renewcommand{\headrulewidth}{0pt}%
 }
 
-% Plain-English Algebra Decoder helper (at most 2 in the entire guide)
-\newcommand{\algebrabox}[3]{%
-  \par\smallskip\noindent
-  \begin{tikzpicture}
-    \node[
-      draw=schrnavy!25,
-      fill=schrbg,
-      rounded corners=2pt,
-      line width=0.8pt,
-      inner sep=7.5pt,
-      text width=\dimexpr\textwidth-18pt\relax,
-      align=left
-    ] {%
-      {\small\bfseries\sffamily\color{schrnavy} SIMPLE MATH INTUITION \textemdash\ #1}\par\vspace{2pt}
-      {\centering $\displaystyle #2$\par}\vspace{2pt}
-      {\small\color{schrslate!95!black} #3}%
-    };
-  \end{tikzpicture}\par\smallskip
-}
 
+\newcommand{\topic}[1]{\par\medskip{\large\sffamily\bfseries\color{schrgreen}#1\par}\nobreak}
+\newcommand{\lesson}[2]{%
+  \par\medskip
+  \begingroup\setlength{\fboxsep}{11pt}%
+  \colorbox{schrbg}{\parbox{\dimexpr\linewidth-2\fboxsep\relax}{%
+  \color{schrnavy}\sffamily\raggedright\textbf{#1}\enspace #2}}\par\endgroup}
+\renewcommand{\thesection}{0\arabic{section}}
+\linespread{1.12}
 \begin{document}
 \thispagestyle{plain}
+\color{schrnavy}
+{\sffamily\bfseries\color{schrgreen} A VISUAL GUIDE \quad / \quad SPHERICAL CONVEX-HULL ROUTING\par}
+\vspace{9pt}
+{\sffamily\bfseries\fontsize{30}{35}\selectfont How language models connect clues\par}
+\medskip
+\ifanonymous
+  {\small\sffamily Anonymous Authors\par}
+\else
+  {\small\sffamily Xuanguang Li \quad / \quad Independent Researcher \quad / \quad December 2026\par}
+\fi
+\bigskip
+{\color{schrgreen}\hrule height 1.3pt}
+\bigskip
+{\Large\itshape Alice keeps the key unless her access is revoked.\par}
+Who holds the key? Alice. Can she keep it? That depends on the word \emph{unless} and the condition that follows. A small word can change how you read the whole sentence.
 
-% ==============================================================================
-% PAGE 1: HERO BANNER + 4 CARDS + ATTENTION EVOLUTION BRIDGE
-% ==============================================================================
-\noindent
-\begin{tikzpicture}
-  \node[
-    draw=schrnavy!35,
-    fill=schrbg,
-    rounded corners=2pt,
-    line width=1.0pt,
-    inner sep=9pt,
-    text width=\dimexpr\textwidth-20pt\relax,
-    align=center
-  ] {%
-    {\scriptsize\bfseries\sffamily\color{schrgreen} VISUAL LAYMAN'S GUIDE TO NEXT-GEN AI}\par\vspace{2pt}
-    {\LARGE\bfseries\sffamily\color{schrnavy} Beyond Flat 2D Attention:\\How Geometry Compresses Context,\\Cuts Compute, and Speeds Up AI}\par\vspace{4pt}
-    {\normalsize\itshape\color{schrslate} A Visual Layman's Guide to \textbf{Spherical Convex-Hull Routing (SCHR)}}\par\vspace{5pt}
-    \ifanonymous
-      {\small\bfseries Anonymous Authors}\par
-    \else
-      {\small\bfseries Xuanguang Li} \quad\textbar\quad {\small Independent Researcher}\\[1pt]
-      {\small \href{mailto:lixuanguang@gmail.com}{\texttt{lixuanguang@gmail.com}}} \quad\textbar\quad {\small ORCID: \href{https://orcid.org/0009-0002-8165-2184}{\texttt{0009-0002-8165-2184}}}\\[2pt]
-      {\footnotesize\color{schrslate} December 2026 \quad\textbullet\quad Preprint DOI: \href{https://doi.org/10.5281/zenodo.25315734}{\texttt{10.5281/zenodo.25315734}}}\\[1pt]
-      {\footnotesize\color{schrslate} Code: \href{https://github.com/lixuanguang/spherical_convex_hull_routing}{\texttt{github.com/lixuanguang/spherical\_convex\_hull\_routing}}}
-    \fi
-  };
-\end{tikzpicture}
+A language model faces a related problem as it predicts the next piece of text. It reads in pieces called \textbf{tokens}, which can be whole words, parts of words or punctuation. At each step, it needs a way to use the clues that came before.
 
-\begingroup
-\renewcommand\thefootnote{}\footnote{%
-Manuscript text and vector figures licensed under \href{https://creativecommons.org/licenses/by/4.0/}{Creative Commons Attribution 4.0 International (CC BY 4.0)}. Accompanying \texttt{schr} Python software package and piecewise runnable notebook (\texttt{schr\_simplicial\_routing\_benchmark.ipynb}) licensed under \href{https://opensource.org/licenses/Apache-2.0}{Apache License 2.0}.%
-}
-\addtocounter{footnote}{-1}
-\endgroup
+\section{How can a model bring clues together?}
+\textbf{Attention} lets a model weigh earlier clues. In a standard Transformer~\cite{vaswani2017attention}, each token gets a score for every earlier token and itself. The model uses those scores to blend information from many places at once. As a passage grows, so does the number of comparisons.
 
-\vspace{3pt}
-\noindent
-\begin{tikzpicture}
-  \fill[schrbg] (0,0) rectangle (18,1.65);
-  \foreach \x in {4.5,9,13.5} \draw[ruleline] (\x,.24)--(\x,1.41);
-  \foreach \x/\valueText/\metric/\detail in {
-    2.25/{60.1\%}/{Less compute per token}/{Pure router at 8,192 tokens},
-    6.75/{213,300}/{Tokens per second}/{35\% above FlashAttention},
-    11.25/{3.3$\times$--6.8$\times$}/{Wire cost reduction}/{Groups of 4 and 6 tokens},
-    15.75/{2$\times$}/{Training context length}/{29.7\% lower perplexity}}{
-    \node[font=\sffamily\large\bfseries,text=schrgreen] at (\x,1.24) {\valueText};
-    \node[font=\sffamily\footnotesize\bfseries,text=schrnavy] at (\x,.75) {\metric};
-    \node[font=\sffamily\scriptsize,text=schrslate] at (\x,.33) {\detail};
-  }
-\end{tikzpicture}
+\textbf{Spherical Convex-Hull Routing (SCHR)} gives the model a second way to connect clues. It puts tokens on a map and picks small groups of neighbors. Within each group it can combine individual clues, pairs and triples. Choosing which clues to bring together is called \emph{routing}.
 
-\section{Why Geometry? Upgrading the 2017 Transformer}
-
-Every major AI assistant today descends from the landmark 2017 paper \emph{Attention Is All You Need}~\cite{vaswani2017attention}. That architecture compares words using a \textbf{flat 2D spreadsheet} (\emph{Words} $\times$ \emph{Words}): every word looks backward and scores every other word \textbf{two at a time}. It is an astonishingly simple idea---and it has a built-in ceiling. As documents stretch longer, a flat 2D table grows quadratically ($\text{Length}^2$), and connecting 3 or 4 clues together forces words to pass whispers across multiple layers.
-
-Over the past decade, researchers tackled pieces of this puzzle one by one:
-\begin{itemize}[leftmargin=1.3em, itemsep=2.5pt, topsep=1pt]
-  \item \textbf{FlashAttention (2022)~\cite{dao2022flashattention}:} Makes GPU memory trips much faster for the exact same flat 2D spreadsheet, yet still runs quadratic pairwise math as documents grow.
-  \item \textbf{Reformer (2020)~\cite{kitaev2020reformer} \& Routing Transformers:} Sort similar words into faster buckets so models avoid checking everyone, yet still compare words strictly two at a time.
-  \item \textbf{Zoology (2024)~\cite{arora2024zoology}:} Showed that throwing away standard 2D attention completely hurts exact 1-on-1 dictionary lookup---pointing directly to \textbf{hybrid models} that mix classic layers with fast layers.
-  \item \textbf{Simplicial Attention (2019--2025)~\cite{roy2025fast}:} Connects 3 words together as triangles instead of pairs, yet checking all word triangles explodes compute cost and drops simple 1-word and 2-word signals.
-\end{itemize}
-
-\textbf{Spherical Convex-Hull Routing (SCHR)} bridges all three engineering bottlenecks at once using simple sphere geometry: wrapping nearby words in a single shared shape to \textbf{compress information}, selecting just 4 focused groups to \textbf{cut compute}, and searching tiny 4-number coordinates to \textbf{beat FlashAttention on real GPUs}.
-
+\topic{Three ways to build the model}
 \begin{table}[H]
 \centering
-\scriptsize
-\setlength{\tabcolsep}{4.0pt}
-\caption{\textbf{From 2017 to Geometry:} How each breakthrough solved one hurdle---and how our geometric approach connects the rest.}
-\label{tab:layman_bridge}
-\resizebox{\textwidth}{!}{%
-\begin{tabular}{@{}llll@{}}
+\renewcommand{\arraystretch}{1.47}
+\begin{tabular*}{\linewidth}{@{}l@{\extracolsep{\fill}}ll@{}}
 \toprule
-Prior Milestone & Simple Analogy & Remaining Bottleneck & How Geometry Bridges It \\
+\textbf{Model} & \textbf{What each layer does} & \textbf{What it tests} \\
 \midrule
-Attention Is All You Need (2017) & Flat 2D word-by-word table & Pairwise only \& quadratic $\text{Length}^2$ cost & Connects multi-word shapes in linear time \\
-FlashAttention / Reformer & Faster waiter / speed-dating tables & Still compares words two at a time & Groups $k$ words on tiny 4-number maps \\
-Zoology Hybrid Insight (2024) & Exact dictionary lookup check & Pure fast layers miss exact pairs & Mixes 3 standard layers + 1 geometric layer \\
-Simplicial Triangles (2025) & 3-way word roundtables & Exploding cost \& loses 1-/2-word cues & Packs all pieces together + cuts compute 60\% \\
+Standard & Uses attention throughout & A familiar starting point \\
+Pure SCHR & Routes groups throughout & How much work routing saves \\
+1:3 hybrid & Routes once per four layers & How well the two work together \\
 \bottomrule
-\end{tabular}%
-}
+\end{tabular*}
+\caption{Each layer is one round of processing. A 12-layer hybrid uses nine standard layers and three routing layers.}
+\label{tab:layman_bridge}
 \end{table}
 
+\lesson{The main finding.}{Pure routing used the fewest estimated operations on long passages. The hybrid made better predictions. To see why those results can coexist, follow the clues on the next page.}
+\vfill
+\ifanonymous\else
+{\small\sffamily\href{mailto:lixuanguang@gmail.com}{lixuanguang@gmail.com} \quad / \quad
+\href{https://orcid.org/0009-0002-8165-2184}{ORCID 0009-0002-8165-2184} \quad / \quad
+\href{https://doi.org/10.5281/zenodo.25315734}{Preprint DOI 10.5281/zenodo.25315734}\par}
+\fi
+{\footnotesize\sffamily\color{schrslate} Text and figures licensed under \href{https://creativecommons.org/licenses/by/4.0/}{CC BY 4.0}. The \texttt{schr} package and benchmark notebook use the \href{https://opensource.org/licenses/Apache-2.0}{Apache License 2.0}.\par}
+
 \newpage
+\section{Two ways to read the same sentence}
 
-% ==============================================================================
-% PAGE 2: VISUAL CENTERPIECE - FLAT 2D GRID VS n-DIM CONTEXT SHAPES
-% ==============================================================================
-\section{From a Flat 2D Grid to \texorpdfstring{$n$}{n}-Dimensional Context Shapes}
-
-Think about reading a legal clause: \emph{``Alice keeps key unless revoked.''} Knowing what \emph{``revoked''} cancels requires holding \textbf{4 words in mind at once}. A standard Transformer sees only a flat 2D table of word pairs, so it must link two pairs separately and merge them later across deeper layers. If instead we place words on a curved sphere, 3 words form a \textbf{triangle}, 4 words form a \textbf{3D pyramid}, and $n$ words form an \textbf{context hull of dimension at most $n-1$}---holding rich group context together cleanly without building a massive $N^n$ table.
+Keep five words from Alice's sentence. For this illustration, let each word stand for one token. In the grid below, start at \emph{key} on the left and move across to column \emph{Alice}. Cell A shows a possible link between the key and its holder. Cell B links the condition to \emph{unless}.
 
 \begin{figure}[H]
 \centering
@@ -220,7 +168,7 @@ Think about reading a legal clause: \emph{``Alice keeps key unless revoked.''} K
   }
   \node[strong] at (13.88,11.25) {Two clues in separate cells};
   \node[fill=schrbg,align=center,inner sep=10pt] (merged) at (13.88,8.15)
-    {Later layers can combine the clues.\\[4pt]\textbf{Alice keeps the key unless it is revoked.}};
+    {Later layers can combine the clues.\\[4pt]\textbf{Alice keeps the key unless access is revoked.}};
   \foreach \p in {A,B} \draw[->,thick,schrslate] (pair\p.south)--(pair\p.south |- merged.north);
   \node[heading] at (0,6.55) {(b) Group routing};
   \node[labeltext,anchor=east] at (18,6.55) {Each dot represents one word projected onto a sphere.};
@@ -254,28 +202,24 @@ Think about reading a legal clause: \emph{``Alice keeps key unless revoked.''} K
       \node[text=schrgreen] at (0,-3.04) {\ratio};
     \end{scope}
   }
-  \node[labeltext] at (9,.15) {Compression compares the sum of pairwise distances with the width of one hull.};
+  \node[labeltext] at (9,.15) {Ratio of summed pair distances to normalized average hull width};
 \end{tikzpicture}
-\caption{\textbf{Why geometry scales context naturally.} \textbf{(a)} Each highlighted cell links a word to an earlier one. Pale cells mark future words hidden by the causal mask. \textbf{(b)} Placing words on a sphere lets groups wrap inside 2D triangles, 3D pyramids, and higher-dimensional hulls---capturing $n$-word context directly without an $N^n$ grid explosion.}
+\caption{\textbf{Read a row, then look at a group.} The palest cells lie in the future, so the model cannot use them yet. The globes sketch groups in fewer dimensions. The numbers below them compare two ways of measuring spread, explained on the next page.}
 \label{fig:g_2d_to_nd}
 \end{figure}
 
-\begin{tikzpicture}
-  \node[draw=schrnavy!25, fill=schrbg, rounded corners=2pt, inner sep=8pt, text width=\dimexpr\textwidth-18pt\relax] {%
-    \small\textbf{\sffamily\color{schrnavy} KEY IDEA IN ONE SENTENCE:} Standard Transformers connect words along \textbf{flat 2D lines}; SCHR places words on a \textbf{higher-dimensional sphere} so multi-word context becomes a \textbf{compact shape} whose size stays tiny as documents grow.%
-  };
-\end{tikzpicture}
+\topic{How to read the map}
+The grid records scores. The model can represent words in many dimensions even when the grid has only two axes. For routing, it learns a short list of numbers for each token and scales each list to the same length. That puts the points on the surface of a sphere.
+
+\lesson{Try a group of four.}{At \emph{revoked}, imagine the router selects \emph{Alice}, \emph{key} and \emph{unless}. Those three earlier clues can now interact in one step. This selection is illustrative. Actual choices depend on the trained model.}
 
 \newpage
+\section{What happens inside a group?}
 
-% ==============================================================================
-% PAGE 3: OUTCOME 1 - INFORMATION COMPRESSION
-% ==============================================================================
-\section{Outcome 1: Information Compression --- One Rubber Band Beats Six Wires}
+\topic{First, measure how spread out the points are}
+Imagine four pins on a board. You can measure the six distances between pairs of pins and add them up. Or you can stretch a rubber band around all four. The region inside the band is their \textbf{convex hull}. In more dimensions the same idea gives a solid shape.
 
-Suppose 4 nearby words represent one tight concept. If you bill every pair inside that team separately, you draw \textbf{6 overlapping wires}---double-counting the same shared neighborhood again and again. Instead, SCHR stretches \textbf{1 shared rubber band} (convex hull) around the group on the sphere. Because overlapping clues do not re-stretch the band, pricing a group by its rubber-band shadow compresses wiring cost by \textbf{3.3$\times$ at 4 words} and \textbf{6.8$\times$ at 6 words}, tightly focusing learned word neighborhoods from a messy \textbf{74$^\circ$ scatter} down to a crisp \textbf{23$^\circ$ cone}.
-
-Even better, simply multiplying three words together ($A \times B \times C$) breaks on real English because one off-topic word ($0$) wipes out the whole group and erases single words and 2-word idioms. Expanding $(1+A)(1+B)(1+C)-1$ keeps \textbf{single words and pairs available even when the full product vanishes}---slashing pure group-routing confusion by \textbf{60.5\%} ($236.6 \to 93.4$ perplexity) while keeping multi-clue reasoning intact.
+Shine a light across the shape. Its shadow on a line runs from the leftmost point to the rightmost one. Measure that span from many angles and average the results. A stray point can widen the shadow, while a point inside the hull leaves it unchanged.
 
 \begin{figure}[H]
 \centering
@@ -283,8 +227,8 @@ Even better, simply multiplying three words together ($A \times B \times C$) bre
   \node[heading] at (0,6.6) {(a) Four words on a sphere};
   \node[heading] at (9.2,6.6) {(b) Which clues survive when $C=0$?};
   \draw[ruleline] (0,6.18)--(18,6.18) (9,.25)--(9,6.18);
-  \foreach \x/\scaleFactor/\col/\titleText/\angleText in {
-    2.2/1/schrorange/{Six pairwise links}/74,6.65/.55/schrgreen/{One convex hull}/23}{
+  \foreach \x/\scaleFactor/\col/\titleText/\isPair in {
+    2.2/1/schrorange/{Six pairwise links}/1,6.65/1/schrgreen/{One convex hull}/0}{
     \begin{scope}[shift={(\x,3.74)}]
       \globe{1.78}
       \begin{scope}[scale=\scaleFactor]
@@ -292,67 +236,61 @@ Even better, simply multiplying three words together ($A \times B \times C$) bre
         \coordinate (b) at (.18,1.28);
         \coordinate (c) at (1.22,-.22);
         \coordinate (d) at (-.28,-.97);
-        \ifnum\angleText=74
+        \ifnum\isPair=1
           \draw[\col,thick] (a)--(c) (b)--(d);
         \else
           \fill[\col!23] (a)--(b)--(c)--(d)--cycle;
-          \draw[schrslate,densely dashed] (a)--(-1.24,-2.35) (c)--(1.22,-2.35);
-          \draw[<->,schrnavy,thick] (-1.24,-2.25)--(1.22,-2.25);
-          \node[labeltext,fill=white,inner sep=1pt] at (0,-3.48) {Shadow width};
+          \draw[schrslate,densely dashed] (a)--(-1.24,-1.56) (c)--(1.22,-1.56);
+          \draw[<->,schrnavy,thick] (-1.24,-1.49)--(1.22,-1.49);
+          \node[labeltext,fill=white,inner sep=1pt] at (0,-1.85) {Shadow width};
         \fi
         \draw[\col,very thick] (a)--(b)--(c)--(d)--cycle;
         \foreach \p in {a,b,c,d} \node[vertex,fill=\col] at (\p) {};
       \end{scope}
       \node[strong] at (0,-2.47) {\titleText};
-      \node[labeltext] at (0,-3.03) {$\angleText^\circ$ spread};
+      \node[labeltext] at (0,-3.03) {\ifnum\isPair=1 Sum of distances\else Average width\fi};
     \end{scope}
   }
-  \node[strong,text=schrgreen] at (4.43,.04) {Compression: $3.3\times$ for 4 words, $6.8\times$ for 6};
+  \node[strong,text=schrgreen] at (4.43,.04) {Ratio: $3.3\times$ for 4 words, $6.8\times$ for 6};
   \node[labeltext,anchor=west] at (9.35,5.65) {Triple alone};
   \node[strong] at (14.85,5.65) {$ABC=0$};
-  \node[labeltext,anchor=west] at (9.35,4.93) {All seven terms};
+  \node[labeltext,anchor=west] at (9.35,4.93) {Seven terms};
   \node[strong,text=schrgreen] at (14.85,4.93) {$A+B+AB$};
   \draw[ruleline] (9.45,4.35)--(17.85,4.35);
   \node[strong,anchor=west] at (9.35,3.82) {Validation perplexity};
   \node[labeltext,anchor=east] at (17.95,3.82) {Lower is better};
-  \foreach \y/\name/\v/\col in {2.87/{Triple only}/236.6/schrorange,1.88/{All terms}/93.4/schrgreen}{
+  \foreach \y/\name/\v/\col in {2.87/{CP router}/236.6/schrorange,1.88/{Simplicial}/93.4/schrgreen}{
     \node[anchor=east] at (11.52,\y) {\name};
     \fill[\col] (11.65,\y-.24) rectangle ++({.0202*\v},.48);
     \node[anchor=west,strong] at (11.7+.0202*\v,\y) {\v};
   }
   \node[text=schrgreen,strong] at (13.65,.65) {60.5\% lower perplexity};
 \end{tikzpicture}
-\caption{\textbf{Geometry compresses both wires and context.} \textbf{(a)} Wrapping one rubber band around 4 words replaces 6 pairwise wires, compressing wire cost by $3.3\times$ ($6.8\times$ at 6 words) and focusing clusters from $74^\circ \to 23^\circ$. \textbf{(b)} When $C=0$, the triple vanishes but $A$, $B$, and $AB$ remain. At the $38\text{M}$ scale, the seven-term model reduces perplexity by $60.5\%$ compared with the triple alone.}
+\caption{\textbf{Two different comparisons.} (a) The sum of pair distances is about 3.3 times the normalized average width for groups of four. This ratio describes geometry. It tells us nothing directly about bytes saved. (b) The bars compare predictions by two pure routing models on held-out text.}
 \label{fig:g_compression}
 \end{figure}
 
-% Ultra-friendly algebra callout #1 and #2 (ONLY 2 in the entire guide!)
-\algebrabox{1. Measuring the Rubber Band From Any Flashlight Angle}{%
-  \text{Group Shadow} \;=\; \text{Rightmost Edge} \;-\; \text{Leftmost Edge}
-}{%
-  Shine a flashlight across the sphere from random angles and measure how wide the group's shadow stretches ($\max - \min$). Tightly related words cast a tiny shadow (cheap); stray noise stretches the band wide (expensive).%
-}
+\topic{Then, combine the clues}
+Let $A$, $B$ and $C$ stand for signals from the three earlier tokens in our example. Multiplying them gives $ABC$. If $C$ is zero, the product is zero, even if $A$ and $B$ still tell us something useful about Alice and the key. A small change keeps all seven combinations available.
+\[
+ (1+A)(1+B)(1+C)-1 =
+ \underbrace{A+B+C}_{\text{three singles}} +
+ \underbrace{AB+AC+BC}_{\text{three pairs}} +
+ \underbrace{ABC}_{\text{one triple}}
+\]
+Set $C$ to zero again. Now $A+B+AB$ survives. The simpler router (CP) uses the triple alone. The newer router (Simplicial) keeps all seven terms.
 
-\algebrabox{2. How One High-School Identity Packs All 7 Context Pieces at Once}{%
-  (1 + A)(1 + B)(1 + C) - 1 \;=\; \underbrace{(A + B + C)}_{\text{3 single words}} \;+\; \underbrace{(AB + AC + BC)}_{\text{3 word pairs}} \;+\; \underbrace{ABC}_{\text{1 three-way group}}
-}{%
-  Instead of scoring 7 subsets (or 63 subsets for 6 words) in separate loops, adding $1$, multiplying $3$ times, and subtracting $1$ captures single words, pairs, and the full team simultaneously---helping a 1:3 hybrid beat standard attention across every random seed ($64.3 \to 62.2$ perplexity, $p = 0.026$).%
-}
+\lesson{Reading the bars.}{Perplexity measures how surprised a model is by the actual next tokens. Lower is better. In the study with 38 million learned parameters outside the word table, the newer pure router scored 93.4 versus 236.6. It also changed how partners and positions were handled, so the formula alone cannot explain the whole gain.}
 
 \newpage
+\section{How much work does routing save?}
 
-% ==============================================================================
-% PAGE 4: OUTCOME 2 - REDUCING COMPUTATIONAL COST
-% ==============================================================================
-\section{Outcome 2: Lower Compute Cost --- Breaking the Long-Document Wall}
+Imagine doubling a passage. Standard attention now has twice as many tokens to process, and each token has roughly twice as many places to look. That means about four times as many comparisons in total.
 
-Reading 8,192 words shouldn't require checking $8{,}192^2$ (67 million) word pairs---or $8{,}192^4$ (4.5 quadrillion!) four-word groups. Instead of scanning every possible group in the document, each word in SCHR uses two geometric shortcuts:
-\begin{itemize}[leftmargin=1.3em, itemsep=2.5pt, topsep=1pt]
-  \item \textbf{Role Compasses (\emph{Who / Action / Context}):} Slightly rotating each partner slot on the sphere makes sure ``Dog bites man'' stays distinct from ``Man bites dog'' without distorting sphere distance.
-  \item \textbf{Four Zoom Lenses:} Each word runs 4 quick sweeps tuned to different reading distances---from neighboring phrases to long-range memory---selecting 4 complementary groups in strict \textbf{linear time}.
-\end{itemize}
+\topic{How the router limits the search}
+For each new token, the router looks back through a window with a fixed maximum size. It forms four groups, each with the current token and three partners. All four search the same window. Different preferences favor different distances, so one group might draw on the nearby phrase and another on earlier text.
 
-As documents expand from 512 to 8,192 words, standard 2D attention's compute per word keeps climbing steeply (\textbf{81.6M $\to$ 176.0M ops/word}). Our \textbf{1:3 Hybrid} cuts compute by \textbf{-15.0\%}, while our \textbf{Pure Geometric Router} stays \textbf{completely flat at 70.2M ops/word}---saving \textbf{60.1\% compute} at 8,192 words!
+The router can also turn the map in a different direction for each partner. Imagine looking for a person in one direction and an action in another. The model learns these directions. The labels in the drawing are examples, and the model has no built-in grammar rules.
 
 \begin{figure}[H]
 \centering
@@ -368,12 +306,13 @@ As documents expand from 512 to 8,192 words, standard 2D attention's compute per
     }
     \node[vertex,fill=schrorange] at (0,0) {};
     \node[strong] at (0,1.76) {Role rotations};
-    \node[strong] at (0,-2.54) {Four search ranges};
+    \node[strong] at (0,-2.54) {Four distance preferences};
   \end{scope}
-  \foreach \y/\start/\name in {3.75/4.6/Local,2.94/3.9/Phrase,2.13/3.1/Sentence,1.32/2.15/Long}{
+  \foreach \y/\start/\name in {3.75/4.6/Local,2.94/3.9/Phrase,2.13/3.1/Sentence,1.32/2.18/Long}{
     \node[labeltext,anchor=west] at (.22,\y) {\name};
     \draw[ruleline] (2.15,\y)--(5.38,\y);
-    \draw[schrgreen,line width=4pt] (\start,\y)--(5.38,\y);
+    \shade[left color=schrgreen!12,right color=schrgreen] (2.15,\y-.1) rectangle (\start,\y+.1);
+    \fill[schrgreen] (\start,\y-.1) rectangle (5.38,\y+.1);
     \node[vertex,fill=schrorange] at (5.38,\y) {};
   }
   \node[labeltext] at (3,.48) {Earlier words $\longleftarrow$ current word};
@@ -398,31 +337,21 @@ As documents expand from 512 to 8,192 words, standard 2D attention's compute per
     \node[align=center,text=schrgreen,strong] at (2,23) {60.1\% fewer operations per token\\at 8,192 tokens with pure SCHR};
   \end{scope}
 \end{tikzpicture}
-\caption{\textbf{Reduced hybrid compute and constant per-token cost for pure routing.} \textbf{(a)} Role compasses keep word order clear while 4 distance-tuned zoom lenses capture local phrases to global context in linear time. \textbf{(b)} Standard 2D attention climbs with document length ($176.0\text{M}$ ops/word at $8{,}192$), whereas our Pure Geometric Router stays flat at $70.2\text{M}$ ($-60.1\%$ compute).}
+\caption{\textbf{Each step to the right doubles the passage length.} The lines estimate arithmetic operations per token for one forward pass. Both routing models use the Simplicial design. At 8,192 tokens, the hybrid saves 15.0\% against standard attention. Its line still rises because three in every four layers use standard attention.}
 \label{fig:g_compute}
 \end{figure}
+\topic{Why the green line stays level}
+A fixed window puts a ceiling on the router's work per token. At 70.2 million operations per token, a pure router still does twice as much total work on a passage twice as long.
 
-\begin{tikzpicture}
-  \node[draw=schrgreen!30, fill=schrgreen!5, rounded corners=2pt, inner sep=8pt, text width=\dimexpr\textwidth-18pt\relax] {%
-    \small\textbf{\sffamily\color{schrgreen!80!black} WHY THIS SCALES CLEANLY:} Even across our 20-architecture sweep on 32.8 million training words, a group size of \textbf{4 words} hits the sweet spot---delivering the lowest language error while keeping compute linear in sequence length.%
-  };
-\end{tikzpicture}
+\lesson{Why four tokens?}{In an initial comparison of 20 CP hybrid designs trained on 32.8 million tokens each, groups of four gave the best prediction score among the group sizes tested. The next question is how fast a chip can do the work.}
 
 \newpage
+\section{Does less arithmetic mean faster training?}
 
-% ==============================================================================
-% PAGE 5: OUTCOME 3 - TOKEN PROCESSING SPEED (REAL A100 BENCHMARKS)
-% ==============================================================================
-\section{Outcome 3: Faster Word Processing --- Beating FlashAttention on GPUs}
+A graphics processor (GPU) spends time moving numbers as well as multiplying them. Imagine looking up three books. You could carry every candidate to your desk before deciding, or check a catalog first and fetch only the books you chose.
 
-Elegant geometry does not automatically run fast on real AI chips. Modern GPUs spend most of their time shuttling data in and out of memory---not multiplying numbers. When we wrote the naive sliding-window version of our router, copying full 512-number word vectors into a giant grid allocated \textbf{1,070 MB of temporary workspace} on the GPU, choking throughput to \textbf{79,600 words/sec}.
-
-Our \textbf{Direct Compass Jump} eliminates that traffic jam completely:
-\begin{itemize}[leftmargin=1.3em, itemsep=2.5pt, topsep=1pt]
-  \item \textbf{Search tiny, jump big:} Each word's compass location uses just \textbf{4 numbers} instead of 512 ($128\times$ smaller---only \textbf{8.4 MB} instead of 1,070 MB!).
-  \item \textbf{Zero redundant copies:} We pick the winning partners on that tiny 8.4 MB map and read the full word vectors straight from flat memory, cutting element copy traffic by \textbf{10.6$\times$} with \textbf{0.00 mathematical difference}.
-  \item \textbf{Outpaces FlashAttention:} Fused with PyTorch's compiler on an NVIDIA A100 GPU, our hybrids run at \textbf{181,500 to 213,300 words/sec}---up to \textbf{35\% faster} than FlashAttention (\textbf{157,400 words/sec}) at virtually the same memory footprint!
-\end{itemize}
+\topic{The cost of copying every candidate}
+The first implementation copied 512 numbers for each candidate token into a temporary workspace. The revised version searched a map with just four numbers per token, then read the full set of numbers for the selected partners. The workspace shrank from 1,070 to 8.4 megabytes. The model's output matched in the reported forward-pass check.
 
 \begin{figure}[H]
 \centering
@@ -445,50 +374,50 @@ Our \textbf{Direct Compass Jump} eliminates that traffic jam completely:
   \foreach \v in {0,50,100,150,200}
     \draw[ruleline] (4.58+.05*\v,5.56)--++(0,-4.87) node[below,labeltext] {\v};
   \foreach \y/\name/\v/\col/\delta in {
-    5.11/{Window copy}/79.6/schrorange/{},
-    4.11/{Direct jump}/106.4/schrslate/{},
+    5.11/{CP window copy}/79.6/schrorange/{},
+    4.11/{CP direct (eager)}/106.4/schrslate/{},
     3.11/FlashAttention/157.4/schrnavy/{},
-    2.11/{Full-context hybrid}/181.5/schrgreen/{+15\%},
-    1.11/{Compressed hybrid}/213.3/schrgreen/{+35\%}}{
+    2.11/{Simplicial (compiled)}/181.5/schrgreen/{+15\%},
+    1.11/{CP (compiled)}/213.3/schrgreen/{+35\%}}{
     \node[anchor=east] at (4.42,\y) {\name};
     \fill[\col] (4.58,\y-.26) rectangle ++(.05*\v,.52);
     \node[anchor=west,strong] at (4.67+.05*\v,\y) {\v\quad\textcolor{schrgreen}{\delta}};
   }
   \draw[dashed,schrnavy] (4.58+.05*157.4,2.85)--++(0,-2.16);
 \end{tikzpicture}
-\caption{\textbf{Eliminating the 1,070 MB memory bottleneck makes geometric routing faster than FlashAttention.} \textbf{(a)} Finding partners on a tiny 8.4 MB 4-number map cuts copy traffic by $10.6\times$. \textbf{(b)} Measured NVIDIA A100 training speed ($12$ layers, batch $16$, $512$-word context): both compiled geometric hybrids surpass standard FlashAttention.}
+\caption{\textbf{Training speed on one NVIDIA A100 GPU.} Each batch contained 16 passages of 512 tokens each. All models had 12 layers. The first two bars compare ways to move data in the CP hybrid. The last two show the hybrids after an additional software optimization using PyTorch's compiler.}
 \label{fig:g_speed}
 \end{figure}
 
-\begin{tikzpicture}
-  \node[draw=schrnavy!25, fill=schrbg, rounded corners=2pt, inner sep=8pt, text width=\dimexpr\textwidth-18pt\relax] {%
-    \small\textbf{\sffamily\color{schrnavy} HARDWARE INSIGHT:} On GPUs, moving less data beats doing slightly less math. Choosing partners in tiny 4D coordinates unlocks compiler fusion so higher-order context runs \textbf{faster} than standard 2D FlashAttention.%
-  };
-\end{tikzpicture}
+\topic{Which version was fastest?}
+Changing how the model fetched data reduced copying by a factor of 10.6. On its own, this brought the simpler hybrid to 106,400 tokens per second, still behind the standard model using FlashAttention~\cite{dao2022flashattention} at 157,400.
+
+After compilation the simpler hybrid (CP) reached \textbf{213,300 tokens per second}. The hybrid that keeps all seven combinations (Simplicial) reached \textbf{181,500}. Both trained faster than the standard model in this test.
+
+\lesson{What the benchmark covers.}{The chart measures training at 512 tokens. It leaves open how fast the models would generate an answer or train on the 8,192-token passages from the previous page.}
 
 \newpage
+\section{What if the passage is twice as long?}
 
-% ==============================================================================
-% PAGE 6: 2X CONTEXT MEMORY + HYBRID STACK + SUMMARY & READING LINKS
-% ==============================================================================
-\section{Keeping Context When Documents Double in Length (GPT-2 Small)}
+Suppose Alice gets the key near the start of a story, but her access changes much later. Can a model still use earlier clues beyond the length it saw during training?
 
-What happens when an AI model trained strictly on \textbf{512-word passages} is handed \textbf{1,024-word documents} twice as long without retraining? Models that stamp fixed page numbers onto the sphere stumble badly once they pass page 512 ($106.8$ confusion score). Standard 2D attention drifts upward to a $74.9$ confusion score.
+After training on 512-token passages, each model read 1,024 tokens. Only the second half counted toward the score. This measures prediction beyond the training length.
 
-Because our upgraded router drops fixed page stamps and measures distance purely with a \textbf{relative distance ruler}, it holds multi-word context smoothly past word 512---cutting second-half error by \textbf{29.7\%} ($74.9 \to 52.6$), improving WikiText-2 out-of-domain fluency ($150.4 \to 148.6$), and lifting \textbf{OpenAI LAMBADA} story-ending accuracy across 5,153 test passages by \textbf{+16.2\%} ($6.87\% \to 7.98\%$).
+\topic{Two ways to describe a position}
+Suppose the model is reading token 512 and the clue appears at token 500. The CP router uses the clue's position in the passage, \emph{token 500}. The Simplicial router uses the distance back to the clue, \emph{12 tokens ago}. Move both tokens 100 places later and the distance stays the same.
 
 \begin{figure}[H]
 \centering
-\begin{tikzpicture}[guide,yscale=1.35]
+\begin{tikzpicture}[guide,yscale=1.12]
   \node[heading] at (0,8.9) {(a) Perplexity on tokens 513--1,024};
   \node[heading] at (9.2,8.9) {(b) One cycle of the 1:3 hybrid};
   \draw[ruleline] (0,8.45)--(18,8.45) (9,.2)--(9,8.45);
   \foreach \v in {0,30,60,90,120}
     \draw[ruleline] (1,2.25+.045*\v) node[left,labeltext] {\v}--++(7.5,0);
   \foreach \x/\name/\v/\col in {
-    2.25/{Fixed-position\\router}/106.8/schrorange,
+    2.25/{CP hybrid\\Fixed position}/106.8/schrorange,
     4.75/{Standard\\attention}/74.9/schrnavy,
-    7.25/{Relative-position\\hybrid}/52.6/schrgreen}{
+    7.25/{Simplicial hybrid\\Relative position}/52.6/schrgreen}{
     \fill[\col] (\x-.68,2.25) rectangle ++(1.36,.045*\v);
     \node[above,strong] at (\x,2.25+.045*\v) {\v};
     \node[below,labeltext,align=center] at (\x,2.13) {\name};
@@ -496,66 +425,54 @@ Because our upgraded router drops fixed page stamps and measures distance purely
   \node[strong,text=schrgreen] at (4.55,.55) {29.7\% lower than standard attention};
   \draw[->,thick,schrslate] (10,2.15) node[below,labeltext] {Input}--(10,7.3) node[above,labeltext] {Output};
   \foreach \i in {1,2,3}{
-    \node[fill=schrnavy,text=white,minimum width=6.65cm,minimum height=1.34cm]
+    \node[fill=schrnavy,text=white,minimum width=6.65cm,minimum height=1.22cm]
       at (14.3,1.48+1.22*\i) {\i\quad Standard attention};
   }
-  \node[fill=schrgreen,text=white,strong,minimum width=6.65cm,minimum height=1.34cm]
+  \node[fill=schrgreen,text=white,strong,minimum width=6.65cm,minimum height=1.22cm]
     at (14.3,6.68) {4\quad Geometric group routing};
   \node[labeltext,align=center] at (13.75,.82) {Three layers compare pairs.\\The fourth combines groups.};
 \end{tikzpicture}
-\caption{\textbf{Double-length memory and hybrid synergy at 124M (GPT-2 Small) scale.} \textbf{(a)} Beyond the 512-token training window, the relative-position hybrid reduces perplexity by $29.7\%$ compared with standard attention. \textbf{(b)} Mixing 3 standard layers with 1 geometric layer combines exact 1-on-1 lookup with compressed multi-word context.}
+\caption{\textbf{Results at GPT-2 Small scale, with about 124 million parameters.} Both routing models use the four-layer pattern on the right. The relative-position hybrid also changes how it combines clues. Scores come from a single training run per model at this scale.}
 \label{fig:g_extrap}
 \end{figure}
 
+\topic{How big was the difference?}
+On ordinary-length text the standard model and newer hybrid were close, at 47.72 and 47.58 perplexity. On the longer passages, the gap widened to 74.9 versus 52.6. On a different collection of text, WikiText-2, the gap was smaller again, at 150.4 versus 148.6.
+
+\lesson{An everyday way to count success.}{In the LAMBADA test, the model has to guess the exact final word of a story. Out of 5,153 passages, the newer hybrid got 411 right (7.98\%) and the standard model got 354 (6.87\%). That is 57 more correct endings, a gain of 1.11 percentage points.}
+
 \newpage
+\section{Which model would you choose?}
 
-% ==============================================================================
-% PAGE 7: MATH CHEAT SHEET + TAKEAWAYS & READING LINKS
-% ==============================================================================
-\section*{Plain-English Cheat Sheet for the Math}
+Alice's sentence needed both a specific link and a condition. A hybrid gives the model opportunities to look up individual clues and combine them in groups. The results show why it is worth keeping both options.
 
-\noindent
-\begin{tikzpicture}
-  \node[draw=schrnavy!25, fill=schrbg, rounded corners=2pt, line width=0.8pt, inner sep=8pt, text width=\dimexpr\textwidth-18pt\relax, align=left] {%
-    \small
-    \begin{enumerate}[leftmargin=1.4em, itemsep=3pt, topsep=0pt]
-      \item \textbf{Normalized Gaussian Mean Width $\overline{W}(S)$ \& Sudakov--Fernique:} Take $k$ points on a sphere, project them onto 64 random 1D lines, measure the span ($\max - \min$) on each line, and average those spans. \textbf{Sudakov--Fernique} is the theorem proving that this average 1D shadow grows very slowly ($\sqrt{\log k}$) compared to adding up all $\binom{k}{2} \propto k^2$ pairwise distances.
-      \item \textbf{Cayley $SO(m)$ Role Rotations:} If you pick 3 nearest neighbors to token $p_i$ using the same distance metric, all 3 slots fight for the exact same ``closest'' tokens. Multiplying by a learnable rotation matrix $R_s = (I + S_s)^{-1}(I - S_s)$ lets Slot~1 look in one direction on the sphere, Slot~2 in another, and Slot~3 in a third---without stretching vectors off the sphere.
-      \item \textbf{Full Simplicial Complex Factorization:} Multiplying 3 neighbor vectors together ($u_1 \odot u_2 \odot u_3$) kills the signal if any one neighbor is near zero. Writing $(1 + g_1 u_1)(1 + g_2 u_2)(1 + g_3 u_3) - 1$ algebraically expands into all single vectors ($u_1, u_2, u_3$), all pairs ($u_1 u_2, \dots$), and the triple ($u_1 u_2 u_3$) in one cheap elementwise pass.
-    \end{enumerate}
-  };
-\end{tikzpicture}
+\topic{For prediction, keep standard attention in the mix}
+In the smaller study on page 3, standard attention scored \textbf{64.3} perplexity. The newer pure router scored \textbf{93.4}. Combining them in a 1:3 hybrid brought the score to \textbf{62.2}, averaged over three training runs. A simpler hybrid using fixed groups was close at 62.3, so this study leaves open how much the learned map itself contributed.
 
-\section*{Three Big Takeaways \& Where to Explore Next}
+\topic{For speed, check which hybrid was timed}
+The simpler CP hybrid trained fastest on the A100. That same design struggled on double-length passages in the larger study. The newer Simplicial hybrid gave the best long-passage predictions of the three models tested there.
 
-\noindent
-\begin{tikzpicture}
-  \node[draw=schrnavy!40, fill=schrbg, rounded corners=2pt, inner sep=8pt, text width=\dimexpr\textwidth-18pt\relax, align=left] {%
-    \small
-    \begin{enumerate}[leftmargin=1.4em, itemsep=2.5pt, topsep=0pt]
-      \item \textbf{Compression:} Wrapping groups on a sphere replaces 6 pairwise wires with 1 rubber band ($3.3\times$--$6.8\times$ wire savings) while preserving single words, pairs, and group interactions together ($-60.5\%$ pure confusion).
-      \item \textbf{Lower Compute:} Using 4 distance-tuned zoom lenses per word cuts compute by \textbf{-15\%} in a 1:3 hybrid and keeps pure routing flat at \textbf{-60.1\%} fewer ops/word on 8,192-word documents.
-      \item \textbf{Speed \& Context:} Searching tiny 4D coordinates beats FlashAttention (\textbf{213,300 vs.\ 157,400 words/sec} on A100), and relative distance rulers reduce perplexity at 2$\times$ length by \textbf{29.7\%} at GPT-2 Small scale.
-    \end{enumerate}
-  };
-\end{tikzpicture}
+\topic{For exact lookup, try a direct test}
+In a separate task, the model had to follow two linked clues to retrieve a value. Standard attention reached 100\% accuracy. The newer hybrid reached 25.6\%. A lower average perplexity on prose can coexist with poor recall on a specific task.
 
-\vspace{4pt}
-\noindent
-\begin{tikzpicture}
-  \node[draw=schrnavy!25, fill=schrnavy!4, rounded corners=2pt, inner sep=8pt, text width=\dimexpr\textwidth-18pt\relax, align=left] {%
-    {\small\bfseries\sffamily\color{schrnavy} Full Formal Whitepaper, Open-Source Library \& Key Reading}\par\vspace{2pt}
-    {\footnotesize\raggedright
-      \textbullet\ \textbf{Whitepaper \& Code:} Formal proofs in \texttt{paper/schr\_whitepaper.pdf}\ifanonymous\else~\cite{li2026schr}\fi; zero-dependency verifier \texttt{schr} (\texttt{schr-reproduce}); piecewise A100 Colab notebook \texttt{schr\_simplicial\_routing\_benchmark.ipynb}\ifanonymous\else\ at \href{https://github.com/lixuanguang/spherical_convex_hull_routing}{\texttt{github.com/lixuanguang/spherical\_convex\_hull\_routing}}\fi.\par\vspace{1pt}
-      \textbullet\ \textbf{Landmark Papers:} Vaswani et al.~\cite{vaswani2017attention} (\emph{Attention Is All You Need}); Kitaev et al.~\cite{kitaev2020reformer} (\emph{Reformer}); Dao et al.~\cite{dao2022flashattention} (\emph{FlashAttention}); Arora et al.~\cite{arora2024zoology} (\emph{Zoology}); Su et al.~\cite{su2024roformer} (\emph{RoPE}); Roy et al.~\cite{roy2025fast} (\emph{Fast and Simplex}).
-    }%
-  };
-\end{tikzpicture}
+\lesson{What to remember.}{A group can be compact on a map, cheap to process or useful for prediction. Each claim needs its own test. The strongest result here is that a model can keep most of its standard attention layers and still benefit from routing.}
 
+\topic{Further reading}
+For the original attention design, see~\cite{vaswani2017attention}. Reformer~\cite{kitaev2020reformer} narrows the search, and FlashAttention~\cite{dao2022flashattention} reduces memory traffic. Zoology~\cite{arora2024zoology} examines recall. For the mathematics of position and three-way interactions, see~\cite{su2024roformer,roy2025fast}.
+
+\ifanonymous
+The accompanying paper gives the proofs and experiment settings.
+\else
+The \href{https://doi.org/10.5281/zenodo.25315734}{full paper}~\cite{li2026schr} gives the proofs and experiment settings. The \href{https://github.com/lixuanguang/spherical_convex_hull_routing}{project repository} includes the \texttt{schr-reproduce} verifier and an A100 benchmark notebook.
+\fi
+
+\vfill
+{\color{schrslate!40}\hrule}
+\medskip
 \begingroup
 \renewcommand{\section}[2]{}
 \begin{thebibliography}{7}
-\tiny\raggedright
+\footnotesize\raggedright
 \setlength{\itemsep}{0.5pt}
 \setlength{\parsep}{0pt}
 \setlength{\parskip}{0pt}
