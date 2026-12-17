@@ -23,6 +23,12 @@ Standard AI models built on *Attention Is All You Need* (Vaswani et al., 2017) r
 - **Stronger Reasoning & 2× Length Extrapolation at GPT-2 Small Scale (`123.6M`):** Zero-shot on OpenAI LAMBADA (`5,153` passages), `Hybrid SCHR-Simplicial` boosts final-word accuracy by **`+16.2%` relative** (`7.98%` vs `6.87%`, $p = 0.0316$) and cuts perplexity on 2× longer documents (512 → 1024 tokens) by **`-29.7%`** (`3.9633` vs `4.3158` NLL).
 - **Faster Than FlashAttention (`181.5k–213.3k` vs `157.4k tok/s`):** Eliminating 4D window-unfold HBM traffic together with `torch.compile` surpasses Flash `RoPE-MHSA` throughput on an A100-80GB while cutting FLOPs/token by **15.0%** (hybrid) and **60.1%** (pure) at $N=8192$.
 
+### Plain-English Cheat Sheet for the Math
+
+1. **Normalized Gaussian Mean Width $`\overline{W}(S)`$ & Sudakov–Fernique:** Take $k$ points on a sphere, project them onto 64 random 1D lines, measure the span (`max - min`) on each line, and average those spans. **Sudakov–Fernique** is the theorem proving that this average 1D shadow grows very slowly ($`\sqrt{\log k}`$) compared to adding up all $`\binom{k}{2} \propto k^2`$ pairwise distances.
+2. **Cayley $SO(m)$ Role Rotations:** If you pick 3 nearest neighbors to token $`p_i`$ using the same distance metric, all 3 slots fight for the exact same "closest" tokens. Multiplying by a learnable rotation matrix $`R_s = (I + S_s)^{-1}(I - S_s)`$ lets Slot 1 look in one direction on the sphere, Slot 2 in another, and Slot 3 in a third—without stretching vectors off the sphere.
+3. **Full Simplicial Complex Factorization:** Multiplying 3 neighbor vectors together ($`u_1 \odot u_2 \odot u_3`$) kills the signal if any one neighbor is near zero. Writing $`(1 + g_1 u_1)(1 + g_2 u_2)(1 + g_3 u_3) - 1`$ algebraically expands into all single vectors ($`u_1, u_2, u_3`$), all pairs ($`u_1 u_2, \dots`$), and the triple ($`u_1 u_2 u_3`$) in one cheap elementwise pass.
+
 ---
 
 ## Documents & Quickstart
