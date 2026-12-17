@@ -14,13 +14,13 @@ Reference Python analytical and PyTorch library (`schr`), piecewise runnable NVI
 
 ## In Plain English: Why Group Routing Matters
 
-Standard AI models built on *Attention Is All You Need* (Vaswani et al., 2017) read text **one pair of words at a time** ($k=2$): every word compares itself individually to every earlier word, like guests whispering across a crowded room ($\mathcal{O}(N^2)$ cost). Because attention only scores pairs directly, multi-word logic—such as binding *"Alice + Bob $\to$ Paris"* or solving 3-way parity—has to play multi-layer "telephone." Yet checking every $k$-word combination explicitly via naive higher-order tables explodes as $\mathcal{O}(N^k)$ ($N^4 \approx 6.9 \times 10^{10}$ tuples at $N=512$).
+Standard AI models built on *Attention Is All You Need* (Vaswani et al., 2017) read text **one pair of words at a time** ($k=2$): every word compares itself individually to every earlier word, like guests whispering across a crowded room ($\mathcal{O}(N^2)$ cost). Because attention only scores pairs directly, multi-word logic—such as binding *"Alice + Bob → Paris"* or solving 3-way parity—has to play multi-layer "telephone." Yet checking every $k$-word combination explicitly via naive higher-order tables explodes as $\mathcal{O}(N^k)$ ($N^4 \approx 6.9 \times 10^{10}$ tuples at $N=512$).
 
-**Spherical Convex-Hull Routing (`SCHR`)** makes $k$-way group routing linear in sequence length while capturing true multi-word interactions. Instead of paying separately for every pairwise wire inside a $k$-word clique ($\binom{k}{2}$ edges), `SCHR` maps tokens onto a sphere $\sqrt{m}\,\mathbb{S}^{m-1}$ and prices group formation by the width of a single shared geometric "rubber band"—the **convex-hull mean width** $\overline{W}(S)$—compressing routing wire cost by **$3.29\times$** at $k=4$. Upgrading naive multiplicative `SCHR-CP` into **`SCHR-Simplicial`** adds role-specific compasses (Cayley $SO(m)$ rotations), a relative-lag clock (Relative-Lag RoPE), and an all-faces safety net $\prod_{s=1}^{k-1}(1+g_s\odot\tilde{u}_{j_s})-1$ so 1-way, 2-way, and $(k-1)$-way signals compose cleanly without collapsing:
+**Spherical Convex-Hull Routing (`SCHR`)** makes $k$-way group routing linear in sequence length while capturing true multi-word interactions. Instead of paying separately for every pairwise wire inside a $k$-word clique ($k(k-1)/2$ edges), `SCHR` maps tokens onto a sphere $\sqrt{m}\mathbb{S}^{m-1}$ and prices group formation by the width of a single shared geometric "rubber band"—the **convex-hull mean width** $\overline{W}(S)$—compressing routing wire cost by **3.29×** at $k=4$. Upgrading naive multiplicative `SCHR-CP` into **`SCHR-Simplicial`** adds role-specific compasses (Cayley $SO(m)$ rotations), a relative-lag clock (Relative-Lag RoPE), and an all-faces safety net $\prod_{s=1}^{k-1}(1+g_s\odot\tilde{u}_{j_s})-1$ so 1-way, 2-way, and $(k-1)$-way signals compose cleanly without collapsing:
 
-- **Rescues Pure Attention-Free Routing (`-60.5%` PPL):** Replacing standard self-attention across all 12 layers drops validation perplexity by **60.5%** (`236.60` $\to$ `93.44` PPL; `-0.9290` nats across 3 seeds at `38M`).
+- **Rescues Pure Attention-Free Routing (`-60.5%` PPL):** Replacing standard self-attention across all 12 layers drops validation perplexity by **60.5%** (`236.60` → `93.44` PPL; `-0.9290` nats across 3 seeds at `38M`).
 - **Statistically Significant Language Modeling Gain (`p = 0.026`):** A `1:3` `Hybrid SCHR-Simplicial` Transformer beats an iso-parameter `RoPE-MHSA` baseline across 3 seeds (`4.1299 ± 0.0044` vs `4.1630 ± 0.0064` NLL, $p = 0.026$).
-- **Stronger Reasoning & $2\times$ Length Extrapolation at GPT-2 Small Scale (`123.6M`):** Zero-shot on OpenAI LAMBADA (`5,153` passages), `Hybrid SCHR-Simplicial` boosts final-word accuracy by **`+16.2%` relative** (`7.98%` vs `6.87%`, $p = 0.0316$) and cuts perplexity on $2\times$ longer documents ($512 \to 1024$ tokens) by **`-29.7%`** (`3.9633` vs `4.3158` NLL).
+- **Stronger Reasoning & 2× Length Extrapolation at GPT-2 Small Scale (`123.6M`):** Zero-shot on OpenAI LAMBADA (`5,153` passages), `Hybrid SCHR-Simplicial` boosts final-word accuracy by **`+16.2%` relative** (`7.98%` vs `6.87%`, $p = 0.0316$) and cuts perplexity on 2× longer documents (512 → 1024 tokens) by **`-29.7%`** (`3.9633` vs `4.3158` NLL).
 - **Faster Than FlashAttention (`181.5k–213.3k` vs `157.4k tok/s`):** Eliminating 4D window-unfold HBM traffic together with `torch.compile` surpasses Flash `RoPE-MHSA` throughput on an A100-80GB while cutting FLOPs/token by **15.0%** (hybrid) and **60.1%** (pure) at $N=8192$.
 
 ---
@@ -63,9 +63,13 @@ If you use **Spherical Convex-Hull Routing (`SCHR`)**, the `schr` Python library
 <summary><strong>Mathematical Formulation &amp; Architectural Evolution (SCHR-CP &rarr; SCHR-Simplicial)</strong></summary>
 
 1. **Sudakov–Fernique Spherical Calibration (`schr.geometry.SudakovFerniqueCalibrator`):**
-   Tokens are projected onto the hypersphere $\sqrt{m}\,\mathbb{S}^{m-1}$ and candidate $k$-tuples $S = \{p_i, p_{j_1}, \dots, p_{j_{k-1}}\}$ are priced by directional convex-hull mean width normalized by the exact isotropic projection constant:
-   $$c_m = \exp\!\left(\ln\Gamma\!\left(\frac{m}{2}\right) - \frac{1}{2}\ln\pi - \ln\Gamma\!\left(\frac{m+1}{2}\right)\right), \qquad \overline{W}(S) = \frac{1}{c_m}\,\mathbb{E}_{u \sim \text{Unif}(\mathbb{S}^{m-1})}\!\left[\max_{p \in S}\langle u, p\rangle - \min_{p \in S}\langle u, p\rangle\right].$$
-   By the Sudakov–Fernique Gaussian comparison inequality, pairwise clique cost divided by convex-hull width obeys $\mathcal{C}_{\text{pair}}(S)/\overline{W}(S) = \Omega(k^2/\sqrt{\log k})$, calibrating to $1.00\times$ ($k=2$), $2.00\times$ ($k=3$), $3.2885\times$ ($k=4$), and $6.6783\times$ Gaussian / $\approx 6.75\times$ finite-$m=4$ ($k=6$).
+   Tokens are projected onto the hypersphere $\sqrt{m}\mathbb{S}^{m-1}$ and candidate $k$-tuples $S = \lbrace p_i, p_{j_1}, \dots, p_{j_{k-1}}\rbrace$ are priced by directional convex-hull mean width normalized by the exact isotropic projection constant:
+
+   $$
+   c_m = \exp\left(\ln\Gamma\left(\frac{m}{2}\right) - \frac{1}{2}\ln\pi - \ln\Gamma\left(\frac{m+1}{2}\right)\right), \qquad \overline{W}(S) = \frac{1}{c_m}\mathbb{E}_{u \sim \text{Unif}(\mathbb{S}^{m-1})}\left[\max_{p \in S}\langle u, p\rangle - \min_{p \in S}\langle u, p\rangle\right].
+   $$
+
+   By the Sudakov–Fernique Gaussian comparison inequality, pairwise clique cost divided by convex-hull width obeys $\mathcal{C}_{\text{pair}}(S)/\overline{W}(S) = \Omega(k^2/\sqrt{\log k})$, calibrating to 1.00× ($k=2$), 2.00× ($k=3$), 3.2885× ($k=4$), and 6.6783× Gaussian / ≈ 6.75× finite-$m=4$ ($k=6$).
 
 2. **Zero-Unfold `SCHR-CP` (`schr.neural.SphericalHullRouter`):**
    Replaces the $O(B N W r)$ 4D `unfold` materialization (`>2.15 GB`/layer traffic) with direct sequence gathering (`10.58x` lower gather element traffic at $N=512, W=128, A=4, k=4$), while preserving bit-exact equivalence (`fwd max|diff| = 0.0`, `bwd rel diff = 2.52e-5`).
@@ -73,9 +77,9 @@ If you use **Spherical Convex-Hull Routing (`SCHR`)**, the `schr` Python library
 3. **Failure Diagnosis of Naive `SCHR-CP` & Upgrade to `SCHR-Simplicial` (`schr.neural.RoleRotatedSimplicialRouter`):**
    Controlled ablation isolates why all-layer `Pure SCHR-CP` degrades to `5.4663` NLL (`236.60` PPL): slot-symmetric candidate selection coupled with top-face-only Hadamard products $\bigodot_{s=1}^{k-1} u_{j_s}$ induces *lower-face and positional blindness*. `SCHR-Simplicial` resolves all four failure modes:
    - **Cayley $SO(m)$ Role Rotations (`schr.geometry.CayleyOrthogonalProjector`):** Isometric role maps $R_s = (I + S_s)^{-1}(I - S_s)$ break vertex permutation symmetry without matrix exponentials.
-   - **Multi-Scale Causal Log-Lag Spacetime Sweeps:** Selects distinct without-replacement role neighbors via $\|p_i - R_s p_j\|_{M_a}^2 + \lambda_a \ln(1 + \Delta t)$.
+   - **Multi-Scale Causal Log-Lag Spacetime Sweeps:** Selects distinct without-replacement role neighbors via $\lVert p_i - R_s p_j\rVert_{M_a}^2 + \lambda_a \ln(1 + \Delta t)$.
    - **Translation-Invariant Relative-Lag RoPE:** Rotates each retrieved neighbor $u_{j_s}$ into query $i$'s local frame using signed lag $\Delta t_s = t_{j_s} - t_i$, preserving $\langle \text{RoPE}(q, t_i), \text{RoPE}(u, t_j)\rangle = \langle q, \text{RoPE}(u, -(t_i - t_j))\rangle$ and strict shift invariance ($t \mapsto t + \Delta$) beyond training lengths.
-   - **Full Simplicial Complex Contraction & Dimension-Invariant Pricing:** Contracts all $2^{k-1} - 1$ non-empty faces via $\prod_{s=1}^{k-1}(1 + g_s \odot \tilde{u}_{j_s}) - 1$ plus the dedicated $(k-1)$-way top parity face, priced with $\tau\sqrt{4/m}\,\overline{W}(S_{\text{role}})$.
+   - **Full Simplicial Complex Contraction & Dimension-Invariant Pricing:** Contracts all $2^{k-1} - 1$ non-empty faces via $\prod_{s=1}^{k-1}(1 + g_s \odot \tilde{u}_{j_s}) - 1$ plus the dedicated $(k-1)$-way top parity face, priced with $\tau\sqrt{4/m}\overline{W}(S_{\text{role}})$.
 
 </details>
 
