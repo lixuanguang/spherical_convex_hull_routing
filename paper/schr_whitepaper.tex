@@ -114,7 +114,7 @@ This distinction suggests three tests. Can a model retain recall when every laye
 % ==============================================================================
 
 \paragraph{Higher-order and simplicial Transformers.}
-Generalizing dot-product attention to multilinear or simplicial interactions dates back to the 2-simplicial Transformer of Clift et al.~\cite{clift2019logic}, which introduced trilinear value contractions for logical reasoning in reinforcement learning. Sanford, Hsu, and Telgarsky~\cite{sanford2023representational} formalized the separation between pairwise attention and higher-order primitives on \texttt{Match2} vs.\ \texttt{Match3}, motivating 3-way operations. Recently, Roy et al.~\cite{roy2025fast} scaled 2-simplicial attention with Triton kernels (\emph{Fast and Simplex}), improving token efficiency on reasoning and coding. Subsequent studies analyzed Lipschitz smoothing and $N$-simplicial RoPE~\cite{dussolle2025smoothing}, as well as linearized random-feature 2-simplicial attention~\cite{das2026linearized}. SCHR differs in two ways: (i) it routes $k$-tuples of arbitrary arity ($k=2,3,4,6$) in $\mathcal{O}(N W m)$ via spherical convex-hull pricing rather than local dense $W^2$ enumeration or kernel linearization, and (ii) SCHR-Simplicial evaluates all $2^{k-1}-1$ simplicial faces in $\mathcal{O}(k d)$ rather than isolating the top $(k-1)$-way product (the $(k-2)$-face).
+Generalizing dot-product attention to multilinear or simplicial interactions dates back to the 2-simplicial Transformer of Clift et al.~\cite{clift2019logic}, which introduced trilinear value contractions for logical reasoning in reinforcement learning. Sanford, Hsu, and Telgarsky~\cite{sanford2023representational} formalized the separation between pairwise attention and higher-order primitives on \texttt{Match2} vs.\ \texttt{Match3}, motivating 3-way operations. Recently, Roy et al.~\cite{roy2025fast} scaled 2-simplicial attention with Triton kernels (\emph{Fast and Simplex}), improving token efficiency on reasoning and coding. Subsequent studies analyzed Lipschitz smoothing and $N$-simplicial RoPE~\cite{dussolle2025smoothing}, as well as linearized random-feature 2-simplicial attention~\cite{das2026linearized}. SCHR differs in two ways: (i) it selects and prices $k$-tuples ($k=2,3,4,6$) in $\mathcal{O}(N(Wm+d))$ mixing work for fixed sweep count, arity, and quadrature size---scaling linearly in $k$ rather than enumerating $\mathcal{O}(W^{k-1})$ local tuples or using kernel linearization, and (ii) SCHR-Simplicial evaluates all $2^{k-1}-1$ simplicial faces in $\mathcal{O}(k d)$ rather than isolating the top $(k-1)$-way product (the $(k-2)$-face).
 
 \paragraph{Content-based sparse routing and dilated mixing.}
 To break quadratic complexity in pairwise attention, Reformer~\cite{kitaev2020reformer} clustered queries and keys via locality-sensitive hashing, while Routing Transformer~\cite{roy2021routing} used online $k$-means centroids on the unit sphere. Both target pairwise key selection and do not price multi-vertex convex hulls or contract higher-order simplicial tensors. Fixed dilated window patterns provide a zero-parameter geometric baseline; our controlled ablation in Section~\ref{sec:experiments} directly isolates fixed dilated $k$-way strides against unpriced spherical routing and convex-hull-priced SCHR under matched 1:3 hybrid budgets.
@@ -148,7 +148,7 @@ Hybrid 1:3 & Subsets and pairs & $O(N^2d)$ & $6Nd+(W-1)(d+m)$\\
 \label{sec:method}
 % ==============================================================================
 
-Let $X \in \mathbb{R}^{B \times N \times d}$ denote an input sequence of $N$ token representations in dimension $d$. An SCHR layer of arity $k \ge 2$ forms, when enough history is available, for every causal target index $i \in \{0,\dots,N-1\}$ and each of $A$ routing sweeps (horizon scales) $a \in \{1,\dots,A\}$, a $k$-tuple of sequence positions $(i, j_{a,1}, \dots, j_{a,k-1})$ with $j_{a,s} \in \{\max(0, i - W + 1), \dots, i-1\}$ inside a causal lookback window $W-1$. Here $B$ is batch size and $W$ includes the current position. At the start of a sequence, empty slots are masked. For $k=4$, $A=4$, and $W=128$, each query receives at most four triples from 127 candidates. Each sweep contributes one message to a softmax over sweeps.
+Let $X \in \mathbb{R}^{B \times N \times d}$ denote an input sequence of $N$ token representations in dimension $d$. An SCHR layer of arity $k \ge 2$ forms, when enough history is available, for every causal target index $i \in \{0,\dots,N-1\}$ with 0-based token timestamp $t_i = i$ (so $t_i - t_j = i - j$) and each of $A$ routing sweeps (horizon scales) $a \in \{1,\dots,A\}$, a $k$-tuple of sequence positions $(i, j_{a,1}, \dots, j_{a,k-1})$ with $j_{a,s} \in \{\max(0, i - W + 1), \dots, i-1\}$ inside a causal lookback window $W-1$. Here $B$ is batch size and $W$ includes the current position. At the start of a sequence, empty slots are masked. For $k=4$, $A=4$, and $W=128$, each query receives at most four triples from 127 candidates. Each sweep contributes one message to a softmax over sweeps.
 
 \subsection{Spherical Placement and Gaussian Convex-Hull Mean Width}
 
@@ -207,7 +207,7 @@ In SCHR-CP, each sweep $a \in \{1,\dots,A\}$ selects the $k-1$ nearest causal ne
 d_a^{\mathrm{CP}}(i, j) = \|p_i - p_j\|_{M_a}^2, \qquad
 \mathrm{msg}_{i,a}^{\mathrm{CP}} = w_{\mathrm{cp}} \odot \bigodot_{s=1}^{k-1} u_{j_{a,s}},
 \end{equation}
-where $u = \mathrm{RMSNorm}(W_u x) \in \mathbb{R}^{B \times N \times d}$ ($r = d$ rank), scored against query $q_i = W_q x_i$ via $\mathrm{logit}_{i,a}^{\mathrm{CP}} = \frac{1}{\sqrt{d}}\langle q_i,\, \mathrm{msg}_{i,a}^{\mathrm{CP}} \odot u_i \rangle - \tau\,\overline{W}(\sqrt{M_a}\,S_{i,a})$. A zero in any neighbor channel forces that channel of the product to zero. Separate singleton and pair terms are absent for $k=4$.
+where $u = \mathrm{RMSNorm}(W_u x) \in \mathbb{R}^{B \times N \times d}$ ($r = d$ rank), scored against query $q_i = W_q x_i$ via $\mathrm{logit}_{i,a}^{\mathrm{CP}} = \frac{1}{\sqrt{d}}\langle q_i,\, \mathrm{msg}_{i,a}^{\mathrm{CP}} \odot u_i \rangle - \tau\,\overline{W}(\sqrt{M_a}\,S_{i,a})$. When fewer than $k-1$ past tokens exist ($i < k-1$), missing neighbor slots take $u = \mathbf{1}$ and query coordinates $p_i$. A zero in any neighbor channel forces that channel of the product to zero. Separate singleton and pair terms are absent for $k=4$.
 
 \begin{figure}[t]
 \centering
@@ -327,7 +327,7 @@ where $u = \mathrm{RMSNorm}(W_u x) \in \mathbb{R}^{B \times N \times d}$ ($r = d
 SCHR-Simplicial changes selection, position encoding, contraction and pricing together (Figure~\ref{fig:architecture}).
 \begin{enumerate}[leftmargin=1.5em,itemsep=0.2em]
     \item \textbf{Cayley $SO(m)$ Role Rotations:} For each neighbor slot $s \in \{1,\dots,k-1\}$, a learnable skew-symmetric generator $S_s = \frac{1}{2}(A_s - A_s^\top)$ defines $R_s = (I + S_s)^{-1}(I - S_s) \in SO(m)$.
-    \item \textbf{Multi-Scale Causal Spacetime Selection (Without Replacement):} Within sweep $a$, slots $s=1,\dots,k-1$ greedily select distinct past tokens $j_{a,s} \in \{i-W+1,\dots,i-1\} \setminus \{j_{a,1},\dots,j_{a,s-1}\}$ minimizing
+    \item \textbf{Multi-Scale Causal Spacetime Selection (Without Replacement):} Within sweep $a$, slots $s=1,\dots,k-1$ greedily select distinct past tokens $j_{a,s} \in \{\max(0, i-W+1),\dots,i-1\} \setminus \{j_{a,1},\dots,j_{a,s-1}\}$ minimizing
     \begin{equation}
     \label{eq:spacetime_dist}
     d_{a,s}^{\mathrm{Simp}}(i, j) = \|p_i - R_s p_j\|_{M_a}^2 + \lambda_a \log(1 + t_i - t_j),
@@ -338,7 +338,7 @@ SCHR-Simplicial changes selection, position encoding, contraction and pricing to
     \label{eq:rel_rope}
     \tilde{u}_{i, j_{a,s}} = \mathbf{R}_{\Theta}(t_{j_{a,s}} - t_i)\,u_{j_{a,s}},
     \end{equation}
-    and zero-masked if $t_i<s$. For pricing, any missing neighbor takes the query coordinates.
+    and zero-masked when $i < s$ (fewer than $s$ past tokens exist). For pricing, any missing neighbor takes the query coordinates.
     \item \textbf{Full Simplicial Complex Contraction \& Radially Normalized Hull Pricing:} Using learnable slot gates $g_s \in \mathbb{R}^d$ (initialized to $1/\sqrt{k-1}$), anchor gate $g_{\mathrm{self}} \in \mathbb{R}^d$ (init $0.5$), and CP weights $w_{\mathrm{cp}} \in \mathbb{R}^d$ (init $0.5$), SCHR-Simplicial aggregates all faces and routes across sweeps $a=1,\dots,A$:
     \begin{align}
     \label{eq:full_simplicial}
@@ -523,13 +523,13 @@ and gathered directly from the flat $3\text{D}$ tensor $u \in \mathbb{R}^{B \tim
 \label{prop:space_complexity}
 Consider an SCHR layer of width $d$, sphere dimension $m \le d$, causal window $W$, arity $k$, and $A$ sweeps at batch size $B$ and sequence length $N$. We count the illustrated tensors, assuming fixed arity, sweep count and quadrature size. The decoding counts are analytical.
 \begin{enumerate}[leftmargin=1.5em,itemsep=0.15em]
-    \item[\textnormal{(i)}] \textbf{Parallel workspace.} A materialized value window occupies $\Theta(BNWd)$ elements. Scanning placements and gathering only $A(k-1)$ selected values requires $\Theta(BN(Wm+Akd))$ elements for fixed arity and sweep count.
+    \item[\textnormal{(i)}] \textbf{Parallel workspace.} A materialized value window occupies $\Theta(BNWd)$ elements. A single coordinate window scan plus $A(k-1)$ gathered values and coordinates uses $BN\bigl(Wm + A(k-1)(d+m)\bigr)$ elements, i.e., $\Theta(BN(Wm+d))$ for fixed arity and sweep count with $m \le d$ (or $\Theta(BN(Wm+Akd))$ retaining $A,k$).
     \item[\textnormal{(ii)}] \textbf{Autoregressive decoding state cache ($N \ge W$):} Global RoPE-MHSA caches $(K_{1:N}, V_{1:N})$ of size $2 N d$ elements/layer ($\Theta(N L d)$; $192.00\text{ MiB}$ across $L=12, d=512$ at $N=8192$ in \texttt{bf16}), whereas an SCHR layer requires only a rolling ring buffer of $(u_t \in \mathbb{R}^d, p_t \in \mathbb{R}^m)$ over the last $W_{\mathrm{eff}}-1$ tokens ($W_{\mathrm{eff}}=\min(W,N)$) of constant size $(W_{\mathrm{eff}}-1)(d+m) = \Theta(W(d+m))$ independent of $N$ ($1.50\text{ MiB}$ across $L=12$ for Pure SCHR-Simplicial at $N=8192$, a $99.22\%$ / $128.0\times$ reduction; $144.37\text{ MiB}$ or $-24.80\%$ for the 1:3 Hybrid).
 \end{enumerate}
 \end{proposition}
 
 \begin{proof}
-The entries in a materialized value tensor number $BNWd$. Replacing its last dimension by $m$ gives the coordinate count, and gathering $A(k-1)$ slots per query gives $BNA(k-1)d$ value entries. These sizes describe individual tensors at a common precision, excluding gradients and temporary buffers. For decoding, no future query can access a token older than $W-1$ steps in an SCHR layer, so its value and placement can be evicted together. Multiplying by two bytes and summing over layers gives the stated estimates, using the unrounded pure cache size for the hybrid.
+The entries in a materialized value tensor number $BNWd$. Replacing its last dimension by $m$ gives $BNWm$ coordinate scan entries, and gathering $A(k-1)$ slots per query adds $BNA(k-1)(d+m)$ value and coordinate entries, totaling $BN\bigl(Wm + A(k-1)(d+m)\bigr)$ elements, i.e., $\Theta(BN(Wm+d))$ for fixed $A,k$ and $m \le d$ ($\Theta(BN(Wm+Akd))$ retaining $A,k$). These sizes describe individual tensors at a common precision, excluding gradients and temporary buffers. For decoding, no future query can access a token older than $W-1$ steps in an SCHR layer, so its value and placement can be evicted together. Multiplying by two bytes and summing over layers gives the stated estimates, using the unrounded pure cache size for the hybrid.
 \end{proof}
 
 For $B=16$, $N=d=512$, $W=128$, $m=4$ and $A=k=4$, a dense \texttt{bf16} value window occupies $1.074$ GB. A $BNWm$ coordinate array uses $16.78$ MB in FP32, and twelve \texttt{bf16} values per query use $100.66$ MB. These are illustrative sizes. The implementation computes differences for multiple slots together and can allocate additional sweep and slot dimensions. The cache figures assume two bytes for both placements and values.
@@ -539,66 +539,70 @@ For $B=16$, $N=d=512$, $W=128$, $m=4$ and $A=k=4$, a dense \texttt{bf16} value w
 \begin{tikzpicture}[>=Stealth, font=\sffamily\scriptsize]
   % ==================== PANEL (a): Naive 4D Value Unfold ====================
   \draw[rounded corners=4pt, draw=schrslate!55, dashed, thick, fill=schrpaper] (0.0, 2.35) rectangle (6.30, 6.85);
-  \node[font=\sffamily\scriptsize, text=schrblue] at (0.72, 6.48) {$\{q_i\}_{i=1}^N$};
-  \node[font=\sffamily\scriptsize, text=schrblue] at (3.92, 6.48) {$\{U_i^j\}_{i=1,\,j=1}^{N,\,W-1}$};
+  \node[font=\sffamily\scriptsize, text=schrblue] at (0.68, 6.48) {$\{q_i\}_{i=0}^{N-1}$};
+  \node[font=\sffamily\scriptsize, text=schrblue] at (3.85, 6.48) {$\{U_i^{\hat{\jmath}}\}_{i=0,\,\hat{\jmath}=0}^{N-1,\,W-2}$};
 
-  % Rows i=1, 2, ..., N
-  \foreach \y/\idx in {5.65/1, 4.85/2, 3.25/N}{
-    \draw[thick, schrslate] (0.65, \y-0.23) -- (0.65, \y-0.41) -- (5.35, \y-0.41);
-    \draw[thick, schrslate] (1.92, \y-0.23) -- (1.92, \y-0.41);
-    \draw[thick, schrslate] (2.82, \y-0.23) -- (2.82, \y-0.41);
-    \draw[thick, schrslate] (5.35, \y-0.23) -- (5.35, \y-0.41);
+  % Rows i=0, 1, ..., N-1
+  \foreach \y/\idx in {5.65/0, 4.85/1, 3.25/{N{-}1}}{
+    \draw[thick, schrslate] (0.69, \y-0.23) -- (0.69, \y-0.41) -- (5.25, \y-0.41);
+    \draw[thick, schrslate] (1.90, \y-0.23) -- (1.90, \y-0.41);
+    \draw[thick, schrslate] (2.84, \y-0.23) -- (2.84, \y-0.41);
+    \draw[thick, schrslate] (5.25, \y-0.23) -- (5.25, \y-0.41);
 
-    \node[draw=schrslate, thick, fill=schrgold!55, rounded corners=2pt, minimum width=0.64cm, minimum height=0.46cm, text=schrblue] at (0.65, \y) {$q_{\idx}$};
-    \node[draw=schrcp!70!black, very thick, fill=schrcp!25, rounded corners=2pt, minimum width=0.66cm, minimum height=0.46cm, text=schrblue] at (1.92, \y) {$U_{\idx}^1$};
-    \node[draw=schrcp!70!black, very thick, fill=schrcp!25, rounded corners=2pt, minimum width=0.66cm, minimum height=0.46cm, text=schrblue] at (2.82, \y) {$U_{\idx}^2$};
-    \node[draw=schrcp!70!black, very thick, fill=schrcp!25, rounded corners=2pt, minimum width=0.92cm, minimum height=0.46cm, text=schrblue] at (5.35, \y) {$U_{\idx}^{W\!-\!1}$};
+    \node[draw=schrslate, thick, fill=schrgold!55, rounded corners=2pt, minimum width=0.76cm, minimum height=0.46cm, inner sep=1.5pt, text=schrblue] at (0.69, \y) {$q_{\idx}$};
+    \node[draw=schrcp!70!black, very thick, fill=schrcp!25, rounded corners=2pt, minimum width=0.80cm, minimum height=0.46cm, inner sep=1.5pt, text=schrblue] at (1.90, \y) {$U_{\idx}^0$};
+    \node[draw=schrcp!70!black, very thick, fill=schrcp!25, rounded corners=2pt, minimum width=0.80cm, minimum height=0.46cm, inner sep=1.5pt, text=schrblue] at (2.84, \y) {$U_{\idx}^1$};
+    \node[draw=schrcp!70!black, very thick, fill=schrcp!25, rounded corners=2pt, minimum width=1.18cm, minimum height=0.46cm, inner sep=1.5pt, text=schrblue] at (5.25, \y) {$U_{\idx}^{W\!-\!2}$};
   }
-  \foreach \x in {0.65, 1.92, 2.82, 5.35}{
+  \foreach \x in {0.69, 1.90, 2.84, 5.25}{
     \fill[schrblue] (\x, 4.18) circle (1.1pt) (\x, 4.02) circle (1.1pt) (\x, 3.86) circle (1.1pt);
   }
-  \fill[schrblue] (3.88, 4.14) circle (1.2pt) (4.06, 4.02) circle (1.2pt) (4.24, 3.90) circle (1.2pt);
+  \fill[schrblue] (3.76, 4.14) circle (1.2pt) (3.94, 4.02) circle (1.2pt) (4.12, 3.90) circle (1.2pt);
   \foreach \y in {5.65, 4.85, 3.25}{
-    \fill[schrslate] (3.88, \y) circle (1.0pt) (4.06, \y) circle (1.0pt) (4.24, \y) circle (1.0pt);
+    \fill[schrslate] (3.76, \y) circle (1.0pt) (3.94, \y) circle (1.0pt) (4.12, \y) circle (1.0pt);
   }
 
   \node[font=\sffamily\footnotesize\bfseries, text=schrblue] at (3.15, 2.02) {(a) Naive 4D Value Unfold};
   \node[font=\sffamily\scriptsize, text=schrcp!85!black] at (3.15, 1.66) {$\Theta(B N W d)$ space ($1.07\text{ GB}$/layer)};
 
   % ==================== CENTER: Convex-Hull Softmax Weights ====================
-  \node[font=\sffamily\scriptsize, text=schrblue] at (7.45, 6.48) {$\{\gamma_{i,a}\}_{i=1,a=1}^{N,A}$};
-  \foreach \y/\lbl in {5.65/{1,a}, 4.85/{2,a}, 3.25/{N,a}}{
-    \filldraw[rounded corners=2pt, fill=schrcp!38, draw=schrblue!75, thick] (7.22, \y-0.15) rectangle (7.82, \y+0.31);
-    \filldraw[rounded corners=2pt, fill=schrcp!26, draw=schrblue!80, thick] (7.14, \y-0.21) rectangle (7.74, \y+0.25);
-    \node[draw=schrblue, thick, fill=schrgold!45, rounded corners=2pt, minimum width=0.60cm, minimum height=0.46cm, text=schrblue, inner sep=1pt] at (7.36, \y-0.04) {$\gamma_{\lbl}$};
+  \node[font=\sffamily\scriptsize, text=schrblue] at (7.45, 6.48) {$\{\gamma_{i,a}\}_{i=0,a=1}^{N-1,A}$};
+  \foreach \y/\lbl in {5.65/{0,a}, 4.85/{1,a}, 3.25/{N\!-\!1,a}}{
+    \filldraw[rounded corners=2pt, fill=schrcp!38, draw=schrblue!75, thick] (7.08, \y-0.15) rectangle (7.96, \y+0.31);
+    \filldraw[rounded corners=2pt, fill=schrcp!26, draw=schrblue!80, thick] (7.00, \y-0.21) rectangle (7.88, \y+0.25);
+    \node[draw=schrblue, thick, fill=schrgold!45, rounded corners=2pt, minimum width=0.88cm, minimum height=0.46cm, text=schrblue, inner sep=1pt] at (7.36, \y-0.04) {$\gamma_{\lbl}$};
   }
   \fill[schrblue] (7.45, 4.18) circle (1.1pt) (7.45, 4.02) circle (1.1pt) (7.45, 3.86) circle (1.1pt);
 
   % Hollow arrows to center
-  \draw[draw=schrblue, thick, fill=white] (6.40, 4.44) -- (6.72, 4.44) -- (6.72, 4.37) -- (6.95, 4.50) -- (6.72, 4.63) -- (6.72, 4.56) -- (6.40, 4.56) -- cycle;
-  \draw[draw=schrblue, thick, fill=white] (8.50, 4.44) -- (8.18, 4.44) -- (8.18, 4.37) -- (7.95, 4.50) -- (8.18, 4.63) -- (8.18, 4.56) -- (8.50, 4.56) -- cycle;
+  \draw[draw=schrblue, thick, fill=white] (6.36, 4.44) -- (6.64, 4.44) -- (6.64, 4.37) -- (6.86, 4.50) -- (6.64, 4.63) -- (6.64, 4.56) -- (6.36, 4.56) -- cycle;
+  \draw[draw=schrblue, thick, fill=white] (8.54, 4.44) -- (8.26, 4.44) -- (8.26, 4.37) -- (8.04, 4.50) -- (8.26, 4.63) -- (8.26, 4.56) -- (8.54, 4.56) -- cycle;
 
   % ==================== PANEL (b): Zero-Unfold Scan & Direct Gather ====================
   \draw[rounded corners=4pt, draw=schrteal!55, dashed, thick, fill=schrpaper] (8.60, 2.35) rectangle (16.20, 6.85);
-  \node[font=\sffamily\scriptsize, text=schrblue] at (9.35, 6.48) {$\{q_i,\, p_i\}_{i=1}^N$};
-  \node[font=\sffamily\scriptsize, text=schrblue] at (15.42, 6.48) {$\{u_j\}_{j=1}^N$};
+  \node[font=\sffamily\scriptsize, text=schrblue] at (9.68, 6.48) {$\{q_i,\, p_i\}_{i=0}^{N-1}$};
+  \node[font=\sffamily\scriptsize, text=schrblue] at (15.40, 6.48) {$\{u_j\}_{j=0}^{N-1}$};
 
   % Nodes in Panel (b)
-  \foreach \y/\idx in {5.65/1, 4.85/2, 3.25/N}{
-    \node[draw=schrteal, very thick, fill=schrgold!55, rounded corners=2pt, minimum width=0.72cm, minimum height=0.48cm, text=schrblue] (bq\idx) at (9.35, \y) {$q_{\idx}$};
-    \node[draw=schrblue!80, thick, fill=schrcp!25, rounded corners=2pt, minimum width=0.72cm, minimum height=0.48cm, text=schrblue] (bu\idx) at (15.42, \y) {$u_{\idx}$};
+  \foreach \y/\idx/\name in {5.65/0/0, 4.85/1/1, 3.25/{N{-}1}/N}{
+    \node[draw=schrslate, thick, fill=schrgold!55, rounded corners=2pt, minimum width=0.72cm, minimum height=0.46cm, inner sep=1.5pt, text=schrblue] (bq\name) at (9.22, \y) {$q_{\idx}$};
+    \node[draw=schrteal, very thick, fill=white, rounded corners=2pt, minimum width=0.76cm, minimum height=0.46cm, inner sep=1.5pt, text=schrblue] (bp\name) at (10.12, \y) {$p_{\idx}$};
+    \node[draw=schrblue!80, thick, fill=schrcp!25, rounded corners=2pt, minimum width=0.78cm, minimum height=0.46cm, inner sep=1.5pt, text=schrblue] (bu\name) at (15.40, \y) {$u_{\idx}$};
   }
-  \fill[schrblue] (9.35, 4.18) circle (1.1pt) (9.35, 4.02) circle (1.1pt) (9.35, 3.86) circle (1.1pt);
-  \fill[schrblue] (15.42, 4.18) circle (1.1pt) (15.42, 4.02) circle (1.1pt) (15.42, 3.86) circle (1.1pt);
+  \fill[schrblue] (9.22, 4.18) circle (1.1pt) (9.22, 4.02) circle (1.1pt) (9.22, 3.86) circle (1.1pt);
+  \fill[schrblue] (10.12, 4.18) circle (1.1pt) (10.12, 4.02) circle (1.1pt) (10.12, 3.86) circle (1.1pt);
+  \fill[schrblue] (15.40, 4.18) circle (1.1pt) (15.40, 4.02) circle (1.1pt) (15.40, 3.86) circle (1.1pt);
 
   % Sparse causal direct gather links (strictly j < i)
-  \draw[->, thick, schrteal] (bq2.east) -- (bu1.west);
-  \draw[->, thick, schrteal] (bqN.east) -- (15.00, 4.15);
-  \draw[->, thick, schrteal] (bqN.east) -- (15.00, 3.85);
+  \draw[->, thick, schrteal] (bp1.east) -- (bu0.west);
+  \draw[->, thick, schrteal] (bpN.east) -- (14.98, 4.15);
+  \draw[->, thick, schrteal] (bpN.east) -- (14.98, 3.85);
 
   % Clear callout pills inside Panel (b) without crossing edges
-  \node[draw=schrteal!50, fill=white, rounded corners=2pt, inner sep=2.5pt, font=\sffamily\scriptsize, text=schrteal] at (12.38, 5.93) {FP32 scan, $m=4$};
-  \node[draw=schrblue!35, fill=white, rounded corners=2pt, inner sep=2.2pt, font=\sffamily\scriptsize, text=schrblue] at (12.38, 2.78) {Gather, then rotate by relative lag};
+  \node[draw=schrteal!50, fill=white, rounded corners=2pt, inner sep=2.5pt, font=\sffamily\scriptsize, text=schrteal] at (12.72, 6.02) {FP32 scan, $m=4$};
+  \node[draw=schrblue!75, dashed, thick, fill=white, rounded corners=2pt, minimum width=0.38cm, minimum height=0.36cm] at (10.16, 2.68) {};
+  \draw[->, thin, schrteal] (10.04, 2.62) arc (200:20:0.12cm);
+  \node[draw=schrblue!35, fill=white, rounded corners=2pt, inner sep=2.4pt, font=\sffamily\scriptsize, text=schrblue, anchor=west] at (10.46, 2.68) {$\mathbf{R}_{\Theta}$: Gather, then rotate by relative lag};
 
   \node[font=\sffamily\footnotesize\bfseries, text=schrblue] at (12.40, 2.02) {(b) Zero-Unfold Scan \& Direct Gather};
   \node[font=\sffamily\scriptsize, text=schrteal] at (12.40, 1.66) {$16.8$ MB scan (FP32) $+$ $100.7$ MB gather (bf16)};
@@ -621,7 +625,7 @@ For $B=16$, $N=d=512$, $W=128$, $m=4$ and $A=k=4$, a dense \texttt{bf16} value w
   \draw[->, thin, schrteal] (0.43, 0.24) arc (200:20:0.12cm);
   \node[anchor=west, font=\sffamily\scriptsize, text=schrblue] at (0.88, 0.30) {Relative-Lag RoPE $\mathbf{R}_{\Theta}(\Delta t)$};
 
-  \node[draw=schrteal, thick, fill=schrgold!55, rounded corners=1.5pt, minimum width=0.22cm, minimum height=0.22cm, inner sep=0pt] (lg1) at (5.12, 0.30) {};
+  \node[draw=schrteal, very thick, fill=white, rounded corners=1.5pt, minimum width=0.22cm, minimum height=0.22cm, inner sep=0pt] (lg1) at (5.12, 0.30) {};
   \node[draw=schrblue!80, thick, fill=schrcp!25, rounded corners=1.5pt, minimum width=0.22cm, minimum height=0.22cm, inner sep=0pt] (lg2) at (5.64, 0.30) {};
   \draw[->, thick, schrteal] (lg1.east) -- (lg2.west);
   \node[anchor=west, font=\sffamily\scriptsize, text=schrblue] at (5.88, 0.30) {Sparse Direct Gather ($12$ links)};
@@ -683,7 +687,7 @@ Pure SCHR-Simplicial & 37,829,948 & $61.0 \pm 4.2$ & $4.5373 \pm 0.0063$ & $+0.3
 \node[anchor=west,font=\sffamily\footnotesize\bfseries] at (0,5.95) {Architecture};
 \node[font=\sffamily\footnotesize\bfseries] at (6.1,5.95) {(a) Validation NLL $\downarrow$};
 \node[font=\sffamily\footnotesize\bfseries] at (10.2,5.95) {(b) PPL $\downarrow$};
-\node[font=\sffamily\footnotesize\bfseries] at (14.1,5.95) {Scattered XOR (\%) $\uparrow$};
+\node[font=\sffamily\footnotesize\bfseries] at (14.1,5.95) {(c) Scattered XOR (\%) $\uparrow$};
 \foreach \x/\val in {4/4.12,5.4/4.14,6.8/4.16,8.2/4.18,8.85/60,9.7/120,10.55/180,11.4/240,13/50,14.3/60,15.6/70}{
   \pgfmathsetmacro{\floorY}{\x<8.5 ? 2.1 : 0.2}
   \draw[schrslate!22] (\x,\floorY) -- (\x,5.25) node[above,text=schrslate] {\val};
@@ -712,7 +716,7 @@ Pure SCHR-Simplicial & 37,829,948 & $61.0 \pm 4.2$ & $4.5373 \pm 0.0063$ & $+0.3
 }
 \node[schrslate,align=center,fill=white] at (6.1,1.1) {All-layer NLLs exceed\\the displayed range};
 \end{tikzpicture}
-\caption{Unified 8-architecture $38\text{M}$ decomposition across 3 seeds ($196.6\text{M}$ tokens/seed, $\mathrm{ddof}=1$). \textbf{(a)}~Within the 1:3 hybrid tier, convex-hull pricing reduces the sample SD by $2.4\times$ over Unpriced ($\pm 0.0063$ vs.\ $\pm 0.0153$), while Hybrid SCHR-Simplicial achieves the lowest NLL ($4.1299 \pm 0.0044$, $p=0.026$ vs.\ RoPE-MHSA). Whiskers show one sample SD. \textbf{(b)}~The dashed line marks chance. Pure SCHR-Simplicial cuts perplexity by $60.5\%$ relative to Pure SCHR-CP ($236.60 \to 93.44$), while retaining higher-order XOR capability ($61.0\%$).}
+\caption{Unified 8-architecture $38\text{M}$ decomposition across 3 seeds ($196.6\text{M}$ tokens/seed, $\mathrm{ddof}=1$). \textbf{(a)}~Within the 1:3 hybrid tier, convex-hull pricing reduces the sample SD by $2.4\times$ over Unpriced ($\pm 0.0063$ vs.\ $\pm 0.0153$), while Hybrid SCHR-Simplicial achieves the lowest NLL ($4.1299 \pm 0.0044$, $p=0.026$ vs.\ RoPE-MHSA). Whiskers show one sample SD. \textbf{(b)}~Pure SCHR-Simplicial cuts perplexity by $60.5\%$ relative to Pure SCHR-CP ($236.60 \to 93.44$). \textbf{(c)}~The dashed line marks $50\%$ chance; Pure SCHR-Simplicial retains $61.0\%$ XOR accuracy.}
 \label{fig:master_38m}
 \end{figure}
 
@@ -762,18 +766,18 @@ Pure SCHR-Simplicial (All) & $50.39 \pm 0.65$ & $23.40 \pm 1.18$ & Hybrid SCHR-S
 \subsection{20-Configuration Geometric Ablation over \texorpdfstring{$(k, \tau, m)$}{(k, tau, m)}}
 \label{sec:ablation}
 
-Table~\ref{tab:ablation_20} and Figure~\ref{fig:ablations}b--c report all $20$ ablation configurations of Hybrid SCHR-CP (1:3) across arity $k \in \{2,3,4,6\}$, frozen $\tau \in \{0.00, 0.05, 0.15, 0.50\}$, and sphere dimension $m \in \{2,4,8,16\}$ ($1{,}000$ steps / $32.8\text{M}$ FineWeb-Edu tokens; 8-group $(k-1)$-fold XOR):
+Table~\ref{tab:ablation_20} and Figure~\ref{fig:ablations}b--c report $20$ configurations over $k \in \{2,3,4,6\}$, $\tau \in \{0.00, 0.05, 0.15, 0.50\}$, and $m \in \{2,4,8,16\}$, pairing a 12-layer Hybrid SCHR-CP (1:3) LM ($d=512$, $32.8\text{M}$ FineWeb-Edu tokens) with a 2-layer Pure SCHR-CP probe ($d=128$, 8-group $(k-1)$-fold parity):
 \begin{enumerate}[leftmargin=1.5em,itemsep=0.2em]
     \item \textbf{Arity $k=4$ minimizes LM NLL while $k=6$ degrades:} Language modeling NLL improves monotonically from $k=2$ ($5.2642$ at $\tau=0.15$) to $k=3$ ($5.1807$) and reaches its minimum at $k=4$ ($\mathbf{5.1582}$ NLL / $173.85$ PPL), before degrading sharply at $k=6$ ($5.4466$). Meanwhile, empirical $\mathcal{C}_{\mathrm{pair}}/\mathcal{C}_{\mathrm{hull}}$ follows Proposition~\ref{prop:sudakov} tightly: $1.00\times \to 2.00\times \to 3.29\times \to 6.75\times$.
-    \item \textbf{Price sensitivity.} At $k=4$, parity accuracy rose from $52.73\%$ without pricing to $63.16\%$ at $\tau=0.15$. A learned coefficient initialized at $0.15$ ended at $0.1523$ ($66.02\%$ parity). One initialization cannot establish a preferred equilibrium.
-    \item \textbf{Ambient sphere dimension $m$ trades off capacity vs.\ over-penalization:} Expanding $m$ ($2 \to 4 \to 8$) boosts parity ($51.15\% \to 63.16\% \to 72.41\%$), but under unscaled $\tau=0.15$ causes $\overline{W}(S)$ to grow sharply with $m$ ($0.202 \to 1.409 \to 2.836 \to 4.412$, reflecting both the $\sqrt{m}$ sphere radius and wider nearest-neighbor angular spacing on $\mathbb{S}^{m-1}$), raising LM NLL from $5.1582$ ($m=4$) to $5.1706$ ($m=16$). This motivated Proposition~\ref{prop:cayley}(ii)'s $\tau\sqrt{4/m}$ normalization.
+    \item \textbf{Price sensitivity.} At $k=4$, 2-layer Pure SCHR-CP probe parity rose from $52.73\%$ ($\tau=0$) to $63.16\%$ ($\tau=0.15$) and $66.02\%$ with learnable $\tau$ (init $0.15$; final value unarchived), while the 12-layer Hybrid SCHR-CP LM converged to $\tau^*=0.1523$ ($5.1623$ NLL). One initialization cannot fix an equilibrium.
+    \item \textbf{Ambient sphere dimension $m$ trades off capacity vs.\ over-penalization:} Expanding $m$ ($2 \to 4 \to 8$) boosts probe parity ($51.15\% \to 63.16\% \to 72.41\%$), but under unscaled $\tau=0.15$ causes $\overline{W}(S)$ to grow sharply with $m$ ($0.202 \to 1.409 \to 2.836 \to 4.412$, reflecting both the $\sqrt{m}$ sphere radius and wider nearest-neighbor angular spacing on $\mathbb{S}^{m-1}$), raising LM NLL from $5.1582$ ($m=4$) to $5.1706$ ($m=16$). This motivated Proposition~\ref{prop:cayley}(ii)'s $\tau\sqrt{4/m}$ normalization.
 \end{enumerate}
 
 \begin{table*}[t]
 \centering
 \scriptsize
 \setlength{\tabcolsep}{4.0pt}
-\caption{Complete 20-configuration geometric ablation of Hybrid SCHR-CP (1:3) over contraction arity $k$, hull penalty $\tau$, and sphere dimension $m$ ($32.8\text{M}$ FineWeb-Edu tokens; matched-arity $(k-1)$-fold scattered parity at 8 groups). Configuration $(k=4, \tau=0.15, m=4)$ appears once as the grid pivot.}
+\caption{20-configuration ablation over $k$, $\tau$, and $m$: 2-layer Pure SCHR-CP probes ($d=128$, 8-group $(k-1)$-fold parity) paired with 12-layer Hybrid SCHR-CP (1:3) LMs ($d=512$, $32.8\text{M}$ FineWeb-Edu tokens). Last row initializes $\tau=0.15$ (LM $\tau^*=0.1523$; probe final $\tau$ unarchived). Pivot $(4,0.15,4)$ appears once.}
 \label{tab:ablation_20}
 \begin{tabular}{ccccccc|ccccccc}
 \toprule
@@ -789,7 +793,7 @@ $k$ & $\tau$ & $m$ & Parity (\%) & Val NLL $\downarrow$ & $\overline{W}(S)$ & $\
 3 & 0.15 & 4 & 80.44 & 5.1807 & 0.849 & $2.00\times$ & 4 & 0.15 & 2 & 51.15 & 5.1603 & 0.202 & $3.30\times$ \\
 3 & 0.50 & 4 & 82.13 & 5.1803 & 0.857 & $2.00\times$ & 4 & 0.15 & 8 & \textbf{72.41} & 5.1625 & 2.836 & $3.29\times$ \\
 4 & 0.00 & 4 & 52.73 & 5.1621 & 1.548 & $3.29\times$ & 4 & 0.15 & 16 & 71.97 & 5.1706 & 4.412 & $3.29\times$ \\
-4 & 0.05 & 4 & 56.35 & 5.1607 & 1.371 & $3.29\times$ & 4 & $\tau^* \!\to\! 0.1523$ & 4 & 66.02 & 5.1623 & 1.396 & $3.29\times$ \\
+4 & 0.05 & 4 & 56.35 & 5.1607 & 1.371 & $3.29\times$ & 4 & $\tau_{\mathrm{LM}}^*\!\to\!0.1523$ & 4 & 66.02 & 5.1623 & 1.396 & $3.29\times$ \\
 \bottomrule
 \end{tabular}
 \end{table*}
@@ -834,10 +838,10 @@ $k$ & $\tau$ & $m$ & Parity (\%) & Val NLL $\downarrow$ & $\overline{W}(S)$ & $\
 \addplot[schrblue,mark=*] coordinates {(2,51.15) (4,63.16) (8,72.41) (16,71.97)};
 \addlegendentry{Fixed $\tau=0.15$}
 \addplot[schrcp,only marks,mark=diamond*,mark size=3pt] coordinates {(4,66.02)};
-\addlegendentry{Learned $\tau^*=0.1523$}
+\addlegendentry{Learned $\tau$ (init $0.15$)}
 \end{axis}
 \end{tikzpicture}
-\caption{Geometric and arity ablations. Panels (a) and (b) use $m=4$. Panels (b) and (c) use Hybrid SCHR-CP with $\tau=0.15$ unless marked. \textbf{(a)} Whiskers show one sample SD. The dashed line marks chance. Holding the 3-fold XOR task fixed ($k_{\mathrm{task}}=4$), Pure SCHR-CP exhibits an inverted-U pattern peaking at $k=4$ ($62.03\%$). \textbf{(b)} On FineWeb-Edu ($32.8\text{M}$ tokens), Val NLL reaches its minimum at $k=4$ ($5.1582$) while empirical $\mathcal{C}_{\mathrm{pair}}/\mathcal{C}_{\mathrm{hull}}$ ($1.00\times \to 6.75\times$) tracks the isotropic benchmark in Proposition~\ref{prop:sudakov}. \textbf{(c)} At $k=4$, increasing sphere dimension $m$ lifts parity from $51.1\%$ to $72.4\%$ ($m=8$), while unscaled $\tau=0.15$ pushes LM NLL past its $m=4$ optimum ($5.1582 \to 5.1706$); learnable $\tau^*$ moves to $0.1523$.}
+\caption{Geometric and arity ablations ($m=4$ in (a)--(b); $\tau=0.15$ in (b)--(c) unless marked). \textbf{(a)}~Holding the 3-fold XOR task fixed ($k_{\mathrm{task}}=4$), 2-layer Pure SCHR-CP exhibits an inverted-U pattern peaking at $k=4$ ($62.03\%$; whiskers: one sample SD; dashed line: $50\%$ chance). \textbf{(b)}~For 12-layer Hybrid SCHR-CP (1:3) on FineWeb-Edu ($32.8\text{M}$ tokens), Val NLL reaches its minimum at $k=4$ ($5.1582$) while empirical $\mathcal{C}_{\mathrm{pair}}/\mathcal{C}_{\mathrm{hull}}$ ($1.00\times \to 6.75\times$) tracks Proposition~\ref{prop:sudakov}. \textbf{(c)}~At $k=4$, increasing $m$ lifts 2-layer Pure SCHR-CP probe parity from $51.1\%$ to $72.4\%$ ($m=8$; learnable $\tau$ initialized at $0.15$ reaches $66.02\%$), while in the 12-layer Hybrid SCHR-CP (1:3) LM, unscaled $\tau=0.15$ pushes NLL past its $m=4$ optimum ($5.1582 \to 5.1706$) and learnable $\tau^*$ ends at $0.1523$.}
 \label{fig:ablations}
 \end{figure}
 
@@ -995,7 +999,7 @@ Large & RoPE-MHSA & 85.0M (123.6M) & 3.8653 & 47.72 & 150.42 & 6.87 & 790.21 & 4
   \end{scope}
 }
 \end{tikzpicture}
-\caption{(a) Validation loss at $123.6$M parameters and differences from global attention. The right-hand plot includes Dilated. (b) Estimated forward cost per token at $d=512$, $L=12$. At $N=8192$, the Simplicial hybrid and pure model use $15.0\%$ and $60.1\%$ fewer estimated FLOPs, respectively. (c) Open and filled circles mark first- and second-half NLL at twice the training length. SW denotes sliding-window attention.}
+\caption{(a) Validation loss at $123.6$M parameters and differences from global attention. The middle difference plot includes Dilated. (b) Estimated forward cost per token at $d=512$, $L=12$. At $N=8192$, the Simplicial hybrid and pure model use $15.0\%$ and $60.1\%$ fewer estimated FLOPs, respectively. (c) Open and filled circles mark first- and second-half NLL at twice the training length. SW denotes sliding-window attention.}
 \label{fig:scaling_ood}
 \end{figure}
 

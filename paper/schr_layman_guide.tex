@@ -175,7 +175,7 @@ Keep five words from Alice's sentence. For this illustration, let each word stan
   \draw[ruleline] (0,6.15)--(18,6.15);
   \foreach \x/\n/\shape/\ratio in {
     2.25/2/Segment/{Reference pair},6.75/3/Triangle/{$2.0\times$},
-    11.25/4/Tetrahedron/{$3.3\times$},15.75/6/{Projected hull}/{$6.8\times$}}{
+    11.25/4/Tetrahedron/{$3.3\times$},15.75/6/{Projected hull}/{$6.7\times$}}{
     \begin{scope}[shift={(\x,3.55)},yscale=.8772]
       \node[strong] at (0,2.35) {\n\ words};
       \globe{1.65}
@@ -251,7 +251,7 @@ Shine a light across the shape. Its shadow on a line runs from the leftmost poin
       \node[labeltext] at (0,-3.03) {\ifnum\isPair=1 Sum of distances\else Average width\fi};
     \end{scope}
   }
-  \node[strong,text=schrgreen] at (4.43,.04) {Ratio: $3.3\times$ for 4 words, $6.8\times$ for 6};
+  \node[strong,text=schrgreen] at (4.43,.04) {Ratio: $3.3\times$ for 4 words, $6.7\times$ for 6};
   \node[labeltext,anchor=west] at (9.35,5.65) {Triple alone};
   \node[strong] at (14.85,5.65) {$ABC=0$};
   \node[labeltext,anchor=west] at (9.35,4.93) {Seven terms};
