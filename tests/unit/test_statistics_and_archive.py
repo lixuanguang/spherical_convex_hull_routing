@@ -217,6 +217,59 @@ class TestBenchmarkArchiveReader(unittest.TestCase):
                 pairwise_compiled_tok_per_sec=100.0,
             )
 
+    def test_followup_scaling_omitted_telemetry_fields_stay_none(self) -> None:
+        """Verify omitted hull_cost, final_wire_ratio, and tok_per_sec are None, not sentinels."""
+        payload = {
+            "schema_name": "schr_followup_summary",
+            "vulnerability_1_systems_compiled": {},
+            "vulnerability_2_scaling_controls": {
+                "small_14M": {
+                    "hybrid_sliding_window_rope_1to3": {
+                        "non_emb_params": 14162304,
+                        "final_nll": 4.25,
+                        "final_ppl": 70.10,
+                    }
+                }
+            },
+            "vulnerability_3_pricing_ablation": {},
+        }
+        with tempfile.TemporaryDirectory() as tmp_dir:
+            archive_file = Path(tmp_dir) / "followup_missing_telemetry.json"
+            archive_file.write_text(json.dumps(payload), encoding="utf-8")
+            controls = BenchmarkArchiveReader.load_followup_scaling_controls(archive_file)
+            self.assertEqual(len(controls), 1)
+            rec = controls[0]
+            self.assertIsNone(rec.hull_cost)
+            self.assertIsNone(rec.final_wire_ratio)
+            self.assertIsNone(rec.tok_per_sec)
+
+        with self.assertRaises(ValueError):
+            ScalingEvaluationRecord(
+                tier="small_14M",
+                architecture=RoutingArchitecture.PAIRWISE_ROPE,
+                d_model=384,
+                n_layers=8,
+                n_heads=6,
+                non_emb_params=14_162_304,
+                total_params=33_479_040,
+                final_nll=4.25,
+                final_ppl=70.10,
+                hull_cost=-0.1,
+            )
+        with self.assertRaises(ValueError):
+            ScalingEvaluationRecord(
+                tier="small_14M",
+                architecture=RoutingArchitecture.PAIRWISE_ROPE,
+                d_model=384,
+                n_layers=8,
+                n_heads=6,
+                non_emb_params=14_162_304,
+                total_params=33_479_040,
+                final_nll=4.25,
+                final_ppl=70.10,
+                tok_per_sec=0.0,
+            )
+
     def test_reproduce_tables_cli_runs_cleanly(self) -> None:
         """Verify CLI table reproduction entrypoint exits 0 and prints verified summaries."""
         buffer = io.StringIO()

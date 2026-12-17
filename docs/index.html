@@ -282,8 +282,8 @@
           <thead><tr><th scope="col">Model</th><th scope="col">Cache (MiB)</th><th scope="col">MFLOPs per token</th></tr></thead>
           <tbody>
             <tr><th scope="row">Global attention</th><td>192.00</td><td>175.96</td></tr>
-            <tr><th scope="row">Hybrid SCHR-Simplicial</th><td>144.37</td><td>149.53</td></tr>
-            <tr><th scope="row">Pure SCHR-Simplicial</th><td>1.50</td><td>70.24</td></tr>
+            <tr><th scope="row">Hybrid SCHR-Simplicial</th><td>144.37</td><td>149.51</td></tr>
+            <tr><th scope="row">Pure SCHR-Simplicial</th><td>1.50</td><td>70.14</td></tr>
           </tbody>
         </table>
         <p class="note">These calculations cover per-sequence decoding state and forward work. The 144.75 MiB estimate for the SW-RoPE hybrid allocates 128 key/value slots per local layer, including the current token. Only 127 slots hold past tokens. The study did not time cached decoding or training at 8,192 tokens.</p>

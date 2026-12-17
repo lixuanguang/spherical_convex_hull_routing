@@ -127,6 +127,10 @@ class RoutingArchitecture(StrEnum):
     PURE_SCHR_CP = "pure_schr_cp"
     HYBRID_SCHR_SIMPLICIAL = "hybrid_schr_simplicial_1to3"
     PURE_SCHR_SIMPLICIAL = "pure_schr_simplicial"
+    HYBRID_UNPRICED_SIMPLICIAL = "hybrid_unpriced_simplicial_1to3"
+    HYBRID_PRODUCT_SIMPLICIAL = "hybrid_product_simplicial_1to3"
+    PURE_PRODUCT_SIMPLICIAL = "pure_product_simplicial"
+    INTRALAYER_HEADSPLIT_SIMPLICIAL = "intralayer_headsplit_simplicial"
 
     @classmethod
     def main_track_architectures(cls) -> tuple[RoutingArchitecture, ...]:
@@ -156,6 +160,7 @@ class RoutingArchitecture(StrEnum):
             RoutingArchitecture.DILATED_WINDOW,
             RoutingArchitecture.PURE_SCHR_CP,
             RoutingArchitecture.PURE_SCHR_SIMPLICIAL,
+            RoutingArchitecture.PURE_PRODUCT_SIMPLICIAL,
         )
 
     def is_hybrid_higher_order(self) -> bool:
@@ -169,6 +174,8 @@ class RoutingArchitecture(StrEnum):
             RoutingArchitecture.HYBRID_UNPRICED_SPHERICAL,
             RoutingArchitecture.HYBRID_SCHR_CP,
             RoutingArchitecture.HYBRID_SCHR_SIMPLICIAL,
+            RoutingArchitecture.HYBRID_UNPRICED_SIMPLICIAL,
+            RoutingArchitecture.HYBRID_PRODUCT_SIMPLICIAL,
         )
 
     def uses_simplicial_spacetime(self) -> bool:
@@ -180,6 +187,42 @@ class RoutingArchitecture(StrEnum):
         return self in (
             RoutingArchitecture.HYBRID_SCHR_SIMPLICIAL,
             RoutingArchitecture.PURE_SCHR_SIMPLICIAL,
+            RoutingArchitecture.HYBRID_UNPRICED_SIMPLICIAL,
+            RoutingArchitecture.HYBRID_PRODUCT_SIMPLICIAL,
+            RoutingArchitecture.PURE_PRODUCT_SIMPLICIAL,
+            RoutingArchitecture.INTRALAYER_HEADSPLIT_SIMPLICIAL,
+        )
+
+    def uses_product_sphere_routing(self) -> bool:
+        """Return True if higher-order routing operates on a multi-head product sphere.
+
+        Returns:
+            True for multi-head product-sphere simplicial and intra-layer headsplit models.
+        """
+        return self in (
+            RoutingArchitecture.HYBRID_PRODUCT_SIMPLICIAL,
+            RoutingArchitecture.PURE_PRODUCT_SIMPLICIAL,
+            RoutingArchitecture.INTRALAYER_HEADSPLIT_SIMPLICIAL,
+        )
+
+    def uses_intralayer_headsplit(self) -> bool:
+        """Return True if every block splits heads between RoPE attention and product-sphere.
+
+        Returns:
+            True for the intra-layer headsplit hybrid architecture.
+        """
+        return self == RoutingArchitecture.INTRALAYER_HEADSPLIT_SIMPLICIAL
+
+    def uses_differentiable_routing(self) -> bool:
+        """Return True if the architecture enables straight-through differentiable routing.
+
+        Returns:
+            True for Path B differentiable product-sphere architectures.
+        """
+        return self in (
+            RoutingArchitecture.HYBRID_PRODUCT_SIMPLICIAL,
+            RoutingArchitecture.PURE_PRODUCT_SIMPLICIAL,
+            RoutingArchitecture.INTRALAYER_HEADSPLIT_SIMPLICIAL,
         )
 
     def uses_fixed_dilated_window(self) -> bool:
@@ -197,12 +240,13 @@ class RoutingArchitecture(StrEnum):
         """Return True if the architecture freezes hull pricing temperature tau at zero.
 
         Returns:
-            True for dilated and unpriced spherical controls.
+            True for dilated and unpriced spherical or simplicial controls.
         """
         return self in (
             RoutingArchitecture.DILATED_WINDOW,
             RoutingArchitecture.HYBRID_DILATED,
             RoutingArchitecture.HYBRID_UNPRICED_SPHERICAL,
+            RoutingArchitecture.HYBRID_UNPRICED_SIMPLICIAL,
         )
 
     def uses_sliding_window_rope(self) -> bool:
@@ -232,6 +276,18 @@ class RoutingArchitecture(StrEnum):
             ),
             RoutingArchitecture.PURE_SCHR_SIMPLICIAL: (
                 "Pure SCHR-Simplicial (All Layers, Role-Rotated Spacetime)"
+            ),
+            RoutingArchitecture.HYBRID_UNPRICED_SIMPLICIAL: (
+                "Hybrid Unpriced SCHR-Simplicial 1:3 (tau=0)"
+            ),
+            RoutingArchitecture.HYBRID_PRODUCT_SIMPLICIAL: (
+                "Hybrid Product-Sphere Simplicial 1:3 (STE)"
+            ),
+            RoutingArchitecture.PURE_PRODUCT_SIMPLICIAL: (
+                "Pure Product-Sphere Simplicial (All Layers, STE)"
+            ),
+            RoutingArchitecture.INTRALAYER_HEADSPLIT_SIMPLICIAL: (
+                "Intra-Layer Head-Split RoPE + Product-Sphere Simplicial"
             ),
         }
         return labels[self]
@@ -272,6 +328,10 @@ class SphericalRouterConfig:
     is_zero_tau: bool = False
     is_naive_unfold: bool = False
     max_seq_len: int = 4096
+    is_calibrated_pricing: bool = False
+    num_router_heads: int = 1
+    is_differentiable_routing: bool = False
+    can_use_triton_kernel: bool = True
 
     def __post_init__(self) -> None:
         """Validate all spherical router hyperparameters after initialization.
@@ -295,7 +355,20 @@ class SphericalRouterConfig:
         RangeValidator.require_positive_int(self.causal_window, "causal_window", minimum=2)
         RangeValidator.require_positive_int(self.num_width_dirs, "num_width_dirs", minimum=1)
         RangeValidator.require_positive_int(self.max_seq_len, "max_seq_len", minimum=1)
+        RangeValidator.require_positive_int(
+            self.num_router_heads, "num_router_heads", minimum=1
+        )
         RangeValidator.require_finite_float(self.init_tau, "init_tau", minimum=0.0)
+        for flag_name in (
+            "is_fixed_dilated",
+            "is_zero_tau",
+            "is_naive_unfold",
+            "is_calibrated_pricing",
+            "is_differentiable_routing",
+            "can_use_triton_kernel",
+        ):
+            if not isinstance(getattr(self, flag_name), bool):
+                raise ValueError(f"{flag_name} must be a bool.")
 
 
 @dataclass(frozen=True, slots=True)
@@ -348,10 +421,65 @@ class ModelConfig:
             )
         if not isinstance(self.router, SphericalRouterConfig):
             raise ValueError("router must be a SphericalRouterConfig instance.")
+        if self.architecture.uses_intralayer_headsplit() and self.n_heads < 2:
+            raise ValueError(
+                f"n_heads ({self.n_heads}) must be >= 2 for intra-layer headsplit routing."
+            )
+        if (
+            self.architecture.uses_product_sphere_routing()
+            and not self.architecture.uses_intralayer_headsplit()
+        ):
+            eff_heads = self.effective_router_heads()
+            if self.d_model % eff_heads != 0:
+                raise ValueError(
+                    f"d_model ({self.d_model}) must be divisible by "
+                    f"num_router_heads ({eff_heads})."
+                )
+            router_head_dim = self.d_model // eff_heads
+            if router_head_dim % 2 != 0:
+                raise ValueError(
+                    f"Per-router-head dim ({router_head_dim}) must be even for RoPE."
+                )
         if self.out_classes is not None:
             RangeValidator.require_positive_int(self.out_classes, "out_classes", minimum=1)
         if self.mlp_hidden is not None:
             RangeValidator.require_positive_int(self.mlp_hidden, "mlp_hidden", minimum=1)
+
+    def effective_router_heads(self) -> int:
+        """Return the effective number of product-sphere router heads for this model.
+
+        Returns:
+            ``n_heads - (n_heads // 2)`` for intra-layer headsplit, ``n_heads`` (or
+            explicit ``router.num_router_heads`` when > 1) for product-sphere models,
+            and ``1`` for single-sphere SCHR models.
+        """
+        if self.architecture.uses_intralayer_headsplit():
+            return self.n_heads - (self.n_heads // 2)
+        if (
+            self.architecture.uses_product_sphere_routing()
+            and not self.architecture.uses_intralayer_headsplit()
+        ):
+            return (
+                self.n_heads
+                if self.router.num_router_heads == 1
+                else self.router.num_router_heads
+            )
+        return 1
+
+    def is_headsplit_layer(self, layer_index: int) -> bool:
+        """Determine whether a given block splits heads between RoPE and product-sphere.
+
+        Args:
+            layer_index: Zero-based layer index in ``[0, n_layers - 1]``.
+
+        Returns:
+            True when the layer is an intra-layer headsplit block.
+
+        Raises:
+            ValueError: If ``layer_index`` is outside ``[0, n_layers - 1]``.
+        """
+        self._validate_layer_index(layer_index)
+        return self.architecture.uses_intralayer_headsplit()
 
     def _validate_layer_index(self, layer_index: int) -> None:
         """Verify that ``layer_index`` falls within ``[0, n_layers - 1]``."""
@@ -409,13 +537,15 @@ class ModelConfig:
             layer_index: Zero-based layer index in ``[0, n_layers - 1]``.
 
         Returns:
-            True when the block is higher-order or sliding-window rather than global RoPE.
+            True when the block uses higher-order, sliding-window, or headsplit routing.
 
         Raises:
             ValueError: If ``layer_index`` is outside ``[0, n_layers - 1]``.
         """
-        return self.is_higher_order_layer(layer_index) or self.is_sliding_window_layer(
-            layer_index
+        return (
+            self.is_higher_order_layer(layer_index)
+            or self.is_sliding_window_layer(layer_index)
+            or self.is_headsplit_layer(layer_index)
         )
 
 
@@ -592,9 +722,9 @@ class ScalingEvaluationRecord:
     total_params: int
     final_nll: float
     final_ppl: float
-    hull_cost: float
-    final_wire_ratio: float
-    tok_per_sec: float
+    hull_cost: float | None = None
+    final_wire_ratio: float | None = None
+    tok_per_sec: float | None = None
     has_ood_eval: bool = False
     wikitext_nll: float | None = None
     wikitext_ppl: float | None = None
@@ -623,13 +753,16 @@ class ScalingEvaluationRecord:
             self.final_nll, "final_nll", minimum=0.0, is_strict_min=True
         )
         RangeValidator.require_finite_float(self.final_ppl, "final_ppl", minimum=1.0)
-        RangeValidator.require_finite_float(self.hull_cost, "hull_cost", minimum=0.0)
-        RangeValidator.require_finite_float(
-            self.final_wire_ratio, "final_wire_ratio", minimum=0.0
-        )
-        RangeValidator.require_finite_float(
-            self.tok_per_sec, "tok_per_sec", minimum=0.0, is_strict_min=True
-        )
+        if self.hull_cost is not None:
+            RangeValidator.require_finite_float(self.hull_cost, "hull_cost", minimum=0.0)
+        if self.final_wire_ratio is not None:
+            RangeValidator.require_finite_float(
+                self.final_wire_ratio, "final_wire_ratio", minimum=0.0
+            )
+        if self.tok_per_sec is not None:
+            RangeValidator.require_finite_float(
+                self.tok_per_sec, "tok_per_sec", minimum=0.0, is_strict_min=True
+            )
         if not isinstance(self.has_ood_eval, bool):
             raise ValueError("has_ood_eval must be a bool.")
 

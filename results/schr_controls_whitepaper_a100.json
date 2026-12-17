@@ -37,32 +37,32 @@
       "512": {
         "rope_mhsa_MFLOPs": 81.59232,
         "hybrid_schr_cp_MFLOPs": 78.569472,
-        "hybrid_schr_simplicial_MFLOPs": 78.753792,
-        "pure_schr_simplicial_MFLOPs": 70.238208
+        "hybrid_schr_simplicial_MFLOPs": 78.729216,
+        "pure_schr_simplicial_MFLOPs": 70.139904
       },
       "1024": {
         "rope_mhsa_MFLOPs": 87.883776,
         "hybrid_schr_cp_MFLOPs": 83.288064,
-        "hybrid_schr_simplicial_MFLOPs": 83.472384,
-        "pure_schr_simplicial_MFLOPs": 70.238208
+        "hybrid_schr_simplicial_MFLOPs": 83.447808,
+        "pure_schr_simplicial_MFLOPs": 70.139904
       },
       "2048": {
         "rope_mhsa_MFLOPs": 100.466688,
         "hybrid_schr_cp_MFLOPs": 92.725248,
-        "hybrid_schr_simplicial_MFLOPs": 92.909568,
-        "pure_schr_simplicial_MFLOPs": 70.238208
+        "hybrid_schr_simplicial_MFLOPs": 92.884992,
+        "pure_schr_simplicial_MFLOPs": 70.139904
       },
       "4096": {
         "rope_mhsa_MFLOPs": 125.632512,
         "hybrid_schr_cp_MFLOPs": 111.599616,
-        "hybrid_schr_simplicial_MFLOPs": 111.783936,
-        "pure_schr_simplicial_MFLOPs": 70.238208
+        "hybrid_schr_simplicial_MFLOPs": 111.75936,
+        "pure_schr_simplicial_MFLOPs": 70.139904
       },
       "8192": {
         "rope_mhsa_MFLOPs": 175.96416,
         "hybrid_schr_cp_MFLOPs": 149.348352,
-        "hybrid_schr_simplicial_MFLOPs": 149.532672,
-        "pure_schr_simplicial_MFLOPs": 70.238208
+        "hybrid_schr_simplicial_MFLOPs": 149.508096,
+        "pure_schr_simplicial_MFLOPs": 70.139904
       }
     }
   },

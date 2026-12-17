@@ -326,8 +326,8 @@ The router can also turn the map in a different direction for each partner. Imag
     \node[labeltext] at (2,-23) {Sequence length in tokens (doubling scale)};
     \foreach \col/\a/\b/\c/\d/\e/\labelText/\val in {
       schrnavy/81.59/87.88/100.47/125.63/175.96/Standard/176.0,
-      schrorange/78.75/83.47/92.91/111.78/149.53/{1:3 hybrid}/149.5,
-      schrgreen/70.24/70.24/70.24/70.24/70.24/{Pure SCHR}/70.2}{
+      schrorange/78.73/83.45/92.88/111.76/149.51/{1:3 hybrid}/149.5,
+      schrgreen/70.14/70.14/70.14/70.14/70.14/{Pure SCHR}/70.1}{
       \draw[\col,very thick] (0,\a)--(1,\b)--(2,\c)--(3,\d)--(4,\e);
       \foreach \i/\v in {0/\a,1/\b,2/\c,3/\d,4/\e}
         \fill[\col] (\i,\v) circle[radius=1.6pt];
@@ -341,7 +341,7 @@ The router can also turn the map in a different direction for each partner. Imag
 \label{fig:g_compute}
 \end{figure}
 \topic{Why the green line stays level}
-A fixed window puts a ceiling on the router's work per token. At 70.2 million operations per token, a pure router still does twice as much total work on a passage twice as long.
+A fixed window puts a ceiling on the router's work per token. At 70.1 million operations per token, a pure router still does twice as much total work on a passage twice as long.
 
 \lesson{Why four tokens?}{In an initial comparison of 20 CP hybrid designs trained on 32.8 million tokens each, groups of four gave the best prediction score among the group sizes tested. The next question is how fast a chip can do the work.}
 

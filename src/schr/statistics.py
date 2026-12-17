@@ -1001,20 +1001,20 @@ class BenchmarkArchiveReader:
                 )
                 hull_cost = (
                     cls._require_float(model_map["hull_cost"], f"{ctx}.hull_cost")
-                    if "hull_cost" in model_map
-                    else 0.0
+                    if model_map.get("hull_cost") is not None
+                    else None
                 )
                 wire_ratio = (
                     cls._require_float(
                         model_map["final_wire_ratio"], f"{ctx}.final_wire_ratio"
                     )
-                    if "final_wire_ratio" in model_map
-                    else 1.0
+                    if model_map.get("final_wire_ratio") is not None
+                    else None
                 )
                 tok_per_sec = (
                     cls._require_float(model_map["tok_per_sec"], f"{ctx}.tok_per_sec")
-                    if "tok_per_sec" in model_map
-                    else 1.0
+                    if model_map.get("tok_per_sec") is not None
+                    else None
                 )
 
                 ood_source = (

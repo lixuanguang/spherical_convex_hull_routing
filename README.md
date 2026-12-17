@@ -215,8 +215,8 @@ At **8,192 tokens**, the [memory model](results/schr_space_complexity_architectu
 | Model | Decoding cache (MiB) | Forward MFLOPs/token |
 | --- | ---: | ---: |
 | Global RoPE-MHSA | 192.00 | 175.96 |
-| Hybrid SCHR-Simplicial 1:3 | 144.37 | 149.53 |
-| Pure SCHR-Simplicial | 1.50 | 70.24 |
+| Hybrid SCHR-Simplicial 1:3 | 144.37 | 149.51 |
+| Pure SCHR-Simplicial | 1.50 | 70.14 |
 
 Each global layer keeps keys and values for the entire sequence. Each SCHR layer keeps 516 bfloat16 values per token for the previous 127 tokens. With 12 layers of width 512, the pure model’s cache stops growing once the window fills. The hybrid retains nine global layers, so its cache still grows with sequence length. The 144.75 MiB estimate for the SW-RoPE hybrid allocates 128 key/value slots per local layer, including the current token. Only 127 slots hold past tokens.
 

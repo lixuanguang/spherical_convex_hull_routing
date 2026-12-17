@@ -8,11 +8,15 @@ import unittest
 # project library imports
 from schr import (
     ArchitectureCostAnalyzer,
+    AutoregressiveDecodeCache,
     GeometricPricingMode,
+    IntraLayerHeadSplitAttention,
     IsoParameterModelFactory,
     MissingDependencyError,
     ModelConfig,
     NeuralDependencyGuard,
+    PerHeadRMSNorm,
+    ProductSphereSimplicialRouter,
     RMSNorm,
     RoleRotatedSimplicialRouter,
     RoPECausalAttention,
@@ -145,8 +149,8 @@ class TestArchitectureCostAnalyzer(unittest.TestCase):
         expected_at_512_and_8192: dict[RoutingArchitecture, tuple[float, float]] = {
             RoutingArchitecture.PAIRWISE_ROPE: (81.59232, 175.96416),
             RoutingArchitecture.HYBRID_SCHR_CP: (78.569472, 149.348352),
-            RoutingArchitecture.HYBRID_SCHR_SIMPLICIAL: (78.753792, 149.532672),
-            RoutingArchitecture.PURE_SCHR_SIMPLICIAL: (70.238208, 70.238208),
+            RoutingArchitecture.HYBRID_SCHR_SIMPLICIAL: (78.729216, 149.508096),
+            RoutingArchitecture.PURE_SCHR_SIMPLICIAL: (70.139904, 70.139904),
         }
         for arch, (mflops_512, mflops_8192) in expected_at_512_and_8192.items():
             cfg = ModelConfig(
@@ -381,12 +385,131 @@ class TestArchitectureCostAnalyzer(unittest.TestCase):
                 pure_cfg, sequence_length=128, bytes_per_element=0
             )
 
+    def test_path_b_architectures_params_flops_and_kv_cache(self) -> None:
+        """Verify Path B product-sphere, unpriced simplicial, and headsplit accounting."""
+        router_cfg = SphericalRouterConfig(arity=4, place_dim=4, num_sweeps=4, causal_window=128)
+        unpriced_cfg = ModelConfig(
+            architecture=RoutingArchitecture.HYBRID_UNPRICED_SIMPLICIAL,
+            d_model=512,
+            n_layers=12,
+            n_heads=8,
+            router=router_cfg,
+        )
+        self.assertTrue(RoutingArchitecture.HYBRID_UNPRICED_SIMPLICIAL.is_hybrid_higher_order())
+        self.assertTrue(RoutingArchitecture.HYBRID_UNPRICED_SIMPLICIAL.uses_simplicial_spacetime())
+        self.assertTrue(RoutingArchitecture.HYBRID_UNPRICED_SIMPLICIAL.uses_zero_tau_control())
+        self.assertEqual(ArchitectureCostAnalyzer.non_embedding_params(unpriced_cfg), 38_073_551)
+        self.assertEqual(
+            ArchitectureCostAnalyzer.trainable_non_embedding_params(unpriced_cfg),
+            38_073_551 - 15,
+        )
+
+        hyb_simplicial_cfg = ModelConfig(
+            architecture=RoutingArchitecture.HYBRID_SCHR_SIMPLICIAL,
+            d_model=512,
+            n_layers=12,
+            n_heads=8,
+            router=router_cfg,
+        )
+        self.assertEqual(
+            ArchitectureCostAnalyzer.trainable_non_embedding_params(hyb_simplicial_cfg),
+            38_073_551 - 12,
+        )
+
+        pure_prod_cfg = ModelConfig(
+            architecture=RoutingArchitecture.PURE_PRODUCT_SIMPLICIAL,
+            d_model=512,
+            n_layers=12,
+            n_heads=8,
+            router=router_cfg,
+        )
+        hyb_prod_cfg = ModelConfig(
+            architecture=RoutingArchitecture.HYBRID_PRODUCT_SIMPLICIAL,
+            d_model=512,
+            n_layers=12,
+            n_heads=8,
+            router=router_cfg,
+        )
+        split_cfg = ModelConfig(
+            architecture=RoutingArchitecture.INTRALAYER_HEADSPLIT_SIMPLICIAL,
+            d_model=512,
+            n_layers=12,
+            n_heads=8,
+            router=router_cfg,
+        )
+        self.assertEqual(pure_prod_cfg.effective_router_heads(), 8)
+        self.assertEqual(hyb_prod_cfg.effective_router_heads(), 8)
+        self.assertEqual(split_cfg.effective_router_heads(), 4)
+        self.assertTrue(split_cfg.is_headsplit_layer(0))
+        self.assertTrue(split_cfg.is_specialized_layer(0))
+        self.assertEqual(len(RoutingArchitecture.main_track_architectures()), 8)
+
+        for path_b_cfg in (pure_prod_cfg, hyb_prod_cfg, split_cfg):
+            matched_mlp = ArchitectureCostAnalyzer.matched_mlp_hidden(path_b_cfg)
+            self.assertEqual(matched_mlp % 16, 0)
+            total_non_emb = ArchitectureCostAnalyzer.non_embedding_params(path_b_cfg)
+            train_non_emb = ArchitectureCostAnalyzer.trainable_non_embedding_params(path_b_cfg)
+            self.assertLess(train_non_emb, total_non_emb)
+
+        self.assertAlmostEqual(
+            ArchitectureCostAnalyzer.forward_flops_per_token(pure_prod_cfg, 512),
+            ArchitectureCostAnalyzer.forward_flops_per_token(pure_prod_cfg, 8192),
+            places=6,
+        )
+        self.assertEqual(
+            ArchitectureCostAnalyzer.kv_cache_bytes_per_sequence(
+                pure_prod_cfg, sequence_length=8192, bytes_per_element=2
+            ),
+            12 * 127 * (512 + 8 * 4) * 2,
+        )
+        self.assertEqual(
+            ArchitectureCostAnalyzer.kv_cache_bytes_per_sequence(
+                split_cfg, sequence_length=8192, bytes_per_element=2
+            ),
+            12 * (2 * 8192 * 256 + 127 * (256 + 4 * 4)) * 2,
+        )
+
+        cal_router = SphericalRouterConfig(
+            pricing_mode=GeometricPricingMode.EXACT_MEAN_PAIRWISE,
+            is_calibrated_pricing=True,
+            num_router_heads=4,
+            is_differentiable_routing=True,
+            can_use_triton_kernel=False,
+        )
+        self.assertTrue(cal_router.is_calibrated_pricing)
+        self.assertEqual(cal_router.num_router_heads, 4)
+        self.assertTrue(cal_router.is_differentiable_routing)
+        self.assertFalse(cal_router.can_use_triton_kernel)
+
+        with self.assertRaises(ValueError):
+            SphericalRouterConfig(num_router_heads=0)
+        with self.assertRaises(ValueError):
+            SphericalRouterConfig(is_calibrated_pricing="yes")  # type: ignore[arg-type]
+        with self.assertRaises(ValueError):
+            ModelConfig(
+                architecture=RoutingArchitecture.INTRALAYER_HEADSPLIT_SIMPLICIAL,
+                d_model=64,
+                n_layers=2,
+                n_heads=1,
+            )
+        with self.assertRaises(ValueError):
+            ModelConfig(
+                architecture=RoutingArchitecture.HYBRID_PRODUCT_SIMPLICIAL,
+                d_model=64,
+                n_layers=4,
+                n_heads=4,
+                router=SphericalRouterConfig(num_router_heads=3),
+            )
+
     def test_neural_dependency_guard_behavior(self) -> None:
         """Verify neural layer instantiation fails cleanly when PyTorch is absent."""
+        self.assertIsInstance(NeuralDependencyGuard.is_triton_available(), bool)
         if not NeuralDependencyGuard.is_torch_available():
             cfg = ModelConfig(d_model=64, n_layers=4, n_heads=4)
             with self.assertRaises(MissingDependencyError):
                 RMSNorm(64)
+            with self.assertRaises(MissingDependencyError):
+                PerHeadRMSNorm(4, 16)
             with self.assertRaises(MissingDependencyError):
                 SwiGLUFeedForward(64, 128)
             with self.assertRaises(MissingDependencyError):
@@ -397,6 +520,12 @@ class TestArchitectureCostAnalyzer(unittest.TestCase):
                 SphericalHullRouter(64)
             with self.assertRaises(MissingDependencyError):
                 RoleRotatedSimplicialRouter(64)
+            with self.assertRaises(MissingDependencyError):
+                ProductSphereSimplicialRouter(64)
+            with self.assertRaises(MissingDependencyError):
+                IntraLayerHeadSplitAttention(64, 4)
+            with self.assertRaises(MissingDependencyError):
+                AutoregressiveDecodeCache(1, 64, [])
             with self.assertRaises(MissingDependencyError):
                 SimplicialLanguageModel(cfg)
             with self.assertRaises(MissingDependencyError):
