@@ -1,0 +1,139 @@
+# ==============================================================================
+# Work-In-Progress (WIP), Scratch, Drafts, & Double-Blind Submission Bundles
+# ==============================================================================
+wip/
+WIP/
+draft/
+drafts/
+scratch/
+tmp/
+temp/
+notes/
+*defense_guide*
+*interview_prep*
+todo/
+*_wip*
+*.wip*
+*smoke_test*
+*.tmp
+*.swp
+*.swo
+*~
+
+# Keep offline double-blind conference bundles strictly out of public Git/Zenodo
+anonymous_submission/
+openreview_bundle/
+blind_submission/
+*_anonymous*
+
+# ==============================================================================
+# Old, Superseded, & Legacy Items
+# ==============================================================================
+old/
+OLD/
+legacy/
+deprecated/
+archive/
+superseded/
+*_old*
+*.old
+*_legacy*
+*_deprecated*
+*.bak
+*.orig
+Untitled*.ipynb
+
+# Superseded pilot runs & partial single-seed checkpoint (replaced by 3-seed master summary)
+results/*fast_pilot*
+results/schr_results_whitepaper_a100.json
+
+# ==============================================================================
+# Notebook, Token Cache, & Local Experiment Outputs
+# ==============================================================================
+.ipynb_checkpoints/
+schr_benchmark_results/
+schr_whitepaper_results/
+token_cache/
+checkpoints/
+runs/
+logs/
+wandb/
+lightning_logs/
+*.pt
+*.pth
+*.ckpt
+*.safetensors
+*.bin
+*.npz
+*.h5
+
+# ==============================================================================
+# LaTeX / BibTeX Build Intermediates (keep .tex and final .pdf tracked)
+# ==============================================================================
+*.aux
+*.bbl
+*.bcf
+*.blg
+*.dvi
+*.fdb_latexmk
+*.fls
+*.idx
+*.ilg
+*.ind
+*.lof
+*.log
+*.lot
+*.nav
+*.out
+*.pdfsync
+*.run.xml
+*.snm
+*.synctex*
+*.toc
+*.vrb
+*.xdv
+_minted*/
+
+# ==============================================================================
+# Python Bytecode, Packaging, Virtual Environments, & Test/Lint Caches
+# ==============================================================================
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+build/
+dist/
+*.egg-info/
+.eggs/
+wheels/
+
+.venv/
+venv/
+env/
+.env
+.env.*
+
+.mypy_cache/
+.pytest_cache/
+.ruff_cache/
+.hypothesis/
+.tox/
+.nox/
+.coverage
+.coverage.*
+htmlcov/
+coverage.xml
+
+# ==============================================================================
+# OS / Editor / Local Agent Metadata
+# ==============================================================================
+.DS_Store
+._*
+Thumbs.db
+.vscode/
+.idea/
+.cursor/
+.claude/
+.codex/
+.gemini/
+.agents/

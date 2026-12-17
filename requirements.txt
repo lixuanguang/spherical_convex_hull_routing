@@ -1,0 +1,8 @@
+# Core `schr` analytics, geometry, complexity, and archive verification use Python >=3.11 stdlib only.
+# Optional neural execution and full A100 notebook reproduction dependencies:
+torch>=2.3.0
+datasets>=2.18.0
+tiktoken>=0.7.0
+matplotlib>=3.8.0
+numpy>=1.26.0
+scipy>=1.13.0

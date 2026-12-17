@@ -1,0 +1,101 @@
+[build-system]
+requires = ["hatchling>=1.25.0"]
+build-backend = "hatchling.build"
+
+[project]
+name = "schr"
+version = "1.0.0"
+description = "Spherical Convex-Hull Routing (SCHR) for Simplicial Tensor Contractions."
+readme = "README.md"
+license = { file = "LICENSE" }
+requires-python = ">=3.11"
+authors = [
+    { name = "Xuanguang Li" },
+]
+keywords = [
+    "attention",
+    "simplicial-tensor-contraction",
+    "convex-hull",
+    "sudakov-fernique",
+    "transformers",
+]
+classifiers = [
+    "Development Status :: 5 - Production/Stable",
+    "Intended Audience :: Science/Research",
+    "License :: OSI Approved :: Apache Software License",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Programming Language :: Python :: 3.14",
+    "Topic :: Scientific/Engineering :: Artificial Intelligence",
+    "Typing :: Typed",
+]
+dependencies = []
+
+[project.optional-dependencies]
+torch = [
+    "torch>=2.3.0",
+]
+notebook = [
+    "torch>=2.3.0",
+    "datasets>=2.18.0",
+    "tiktoken>=0.7.0",
+    "matplotlib>=3.8.0",
+    "numpy>=1.26.0",
+    "scipy>=1.13.0",
+]
+dev = [
+    "mypy>=1.11.0",
+    "pytest>=8.0.0",
+    "ruff>=0.6.0",
+]
+
+[project.scripts]
+schr-reproduce = "schr.applications.reproduce_tables:main"
+
+[project.urls]
+Homepage = "https://github.com/lixuanguang/spherical_convex_hull_routing"
+Repository = "https://github.com/lixuanguang/spherical_convex_hull_routing"
+Paper = "https://lixuanguang.github.io/spherical_convex_hull_routing/schr_whitepaper.pdf"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/schr"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "W", "UP", "RUF", "D", "ANN401"]
+
+[tool.ruff.lint.pydocstyle]
+convention = "google"
+
+[tool.ruff.lint.isort]
+required-imports = ["from __future__ import annotations"]
+section-order = ["future", "standard-library", "third-party", "first-party", "local-folder"]
+known-first-party = ["schr"]
+
+[tool.ruff.lint.isort.import-heading]
+standard-library = "standard library imports"
+third-party = "third party imports"
+first-party = "project library imports"
+local-folder = "local imports"
+
+[tool.mypy]
+python_version = "3.11"
+strict = true
+disallow_any_explicit = true
+warn_unreachable = true
+mypy_path = "src"
+packages = ["schr"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]
+addopts = ["-ra", "-W", "error"]
+
+[tool.coverage.run]
+source = ["schr"]

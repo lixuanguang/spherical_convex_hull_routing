@@ -1,0 +1,37 @@
+cff-version: 1.2.0
+message: "If you use Spherical Convex-Hull Routing (schr) or cite the whitepaper, please use the metadata below."
+title: "Spherical Convex-Hull Routing for Simplicial Tensor Contractions"
+type: software
+authors:
+  - family-names: "Li"
+    given-names: "Xuanguang"
+    affiliation: "Independent Researcher"
+    orcid: "https://orcid.org/0009-0002-8165-2184"
+version: 1.0.0
+date-released: "2026-12-17"
+license: Apache-2.0
+repository-code: "https://github.com/lixuanguang/spherical_convex_hull_routing"
+url: "https://lixuanguang.github.io/spherical_convex_hull_routing/schr_whitepaper.pdf"
+identifiers:
+  - type: doi
+    value: "10.5281/zenodo.25315734"
+    description: "Reserved Zenodo Preprint DOI"
+keywords:
+  - "higher-order attention"
+  - "simplicial tensor contractions"
+  - "spherical convex hull"
+  - "Sudakov-Fernique"
+  - "Cayley orthogonal transform"
+  - "language modeling"
+preferred-citation:
+  type: article
+  title: "Spherical Convex-Hull Routing for Simplicial Tensor Contractions"
+  authors:
+    - family-names: "Li"
+      given-names: "Xuanguang"
+      affiliation: "Independent Researcher"
+      orcid: "https://orcid.org/0009-0002-8165-2184"
+  year: 2026
+  month: 12
+  doi: "10.5281/zenodo.25315734"
+  url: "https://lixuanguang.github.io/spherical_convex_hull_routing/schr_whitepaper.pdf"

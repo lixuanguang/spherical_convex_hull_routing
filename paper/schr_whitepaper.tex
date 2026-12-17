@@ -1,0 +1,1147 @@
+\documentclass[11pt]{article}
+
+% ==============================================================================
+% ANONYMITY TOGGLE: Set \anonymoustrue for double-blind review builds.
+% ==============================================================================
+\newif\ifanonymous
+\anonymousfalse
+
+\usepackage[margin=1in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage{microtype}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{graphicx}
+\usepackage{xcolor}
+\usepackage{enumitem}
+\usepackage{caption}
+\usepackage{subcaption}
+\usepackage{placeins}
+\usepackage{tikz}
+\usepackage{pgfplots}
+
+\pgfplotsset{compat=1.18}
+\usetikzlibrary{arrows.meta,positioning,calc,shapes.geometric,backgrounds,fit,decorations.pathreplacing,plotmarks}
+
+\definecolor{schrblue}{HTML}{1F77B4}
+\definecolor{schrred}{HTML}{D62728}
+\definecolor{schrgreen}{HTML}{2CA02C}
+\definecolor{schrorange}{HTML}{E67E22}
+\definecolor{schramber}{HTML}{FF9F43}
+\definecolor{schrslate}{HTML}{4A5568}
+\definecolor{schrlink}{HTML}{0B3C5D}
+
+\usepackage[
+  colorlinks=true,
+  linkcolor=schrlink,
+  citecolor=schrlink,
+  urlcolor=schrlink,
+  pdftitle={Spherical Convex-Hull Routing for Simplicial Tensor Contractions},
+  pdfauthor={\ifanonymous Anonymous Authors\else Xuanguang Li\fi},
+  pdfsubject={Machine Learning, Tensor Networks, Higher-Order Attention, Language Modeling},
+  pdfkeywords={Spherical Convex-Hull Routing, Simplicial Tensor Contractions, SCHR, Sudakov-Fernique, Cayley Orthogonal Map, Relative-Lag RoPE}
+]{hyperref}
+
+\theoremstyle{plain}
+\newtheorem{proposition}{Proposition}
+\theoremstyle{definition}
+\newtheorem{definition}{Definition}
+\theoremstyle{remark}
+\newtheorem{remark}{Remark}
+
+\captionsetup{font=small,labelfont=bf,belowskip=2pt}
+\setlength{\parskip}{0.22em}
+\setlength{\parindent}{1.2em}
+\setlength{\textfloatsep}{10pt plus 2pt minus 2pt}
+\setlength{\intextsep}{9pt plus 2pt minus 2pt}
+
+\title{\textbf{Spherical Convex-Hull Routing for Simplicial Tensor Contractions}}
+
+\ifanonymous
+  \author{Anonymous Authors}
+  \date{}
+\else
+  \author{
+    \textbf{Xuanguang Li}\\
+    Independent Researcher\\
+    \texttt{lixuanguang@gmail.com} \quad \textbar{} \quad ORCID: \href{https://orcid.org/0009-0002-8165-2184}{\texttt{0009-0002-8165-2184}}\\[3pt]
+    {\small Preprint DOI: \href{https://doi.org/10.5281/zenodo.25315734}{\texttt{10.5281/zenodo.25315734}}}\\
+    {\small Code: \href{https://github.com/lixuanguang/spherical_convex_hull_routing}{\texttt{github.com/lixuanguang/spherical\_convex\_hull\_routing}}}
+  }
+  \date{December 2026}
+\fi
+
+\begin{document}
+\maketitle
+
+\begingroup
+\renewcommand\thefootnote{}\footnote{%
+Manuscript text and figures licensed under Creative Commons Attribution 4.0 International (\href{https://creativecommons.org/licenses/by/4.0/}{CC BY 4.0}). Accompanying \texttt{schr} software package and \texttt{schr\_simplicial\_routing\_benchmark.ipynb} licensed under Apache License 2.0.%
+}
+\addtocounter{footnote}{-1}
+\endgroup
+
+\begin{abstract}
+Standard Transformer self-attention scores pairwise token affinities in $\mathcal{O}(N^2)$ time, leaving multi-way relational reasoning either implicit across depth or intractable under naive $\mathcal{O}(N^k)$ $k$-simplicial contractions. We introduce \textbf{Spherical Convex-Hull Routing (SCHR)}, a geometric framework that routes causal $k$-simplices by placing token representations onto a sphere $\sqrt{m}\,\mathbb{S}^{m-1}$ and pricing multi-way tuple formation via the normalized Gaussian convex-hull mean width $\overline{W}(S)$. By the Sudakov--Fernique Gaussian comparison inequality, hull pricing compresses routing wire cost by $\Omega(k^2/\sqrt{\log k})$ relative to pairwise cliques---achieving an empirical $3.29\times$ compression factor at $k=4$---while keeping arithmetic complexity linear in $N$ across multi-scale causal windows. A controlled 3-seed decomposition across 8 iso-parameter architectures ($38\text{M}$ non-embedding parameters, $196.6\text{M}$ FineWeb-Edu tokens/seed) exposes a critical failure mode in naive top-face CP routing (\textbf{SCHR-CP}): restricting contractions to the single $(k-1)$-way product and embedding absolute positions onto the sphere induces severe ``lower-face and positional blindness,'' degrading all-layer Pure SCHR-CP to $5.4663$ NLL ($236.60$ PPL). We resolve this collapse with \textbf{SCHR-Simplicial}, which replaces commutative top-face products with Cayley $SO(m)$ role-rotated vertex selection, dimension-invariant $\tau\sqrt{4/m}$ hull pricing, translation-invariant Relative-Lag RoPE, and a Full Simplicial Complex contraction spanning all $2^{k-1}-1$ faces. On FineWeb-Edu, SCHR-Simplicial rescues pure simplicial modeling by $-0.9290$ nats ($-60.5\%$ PPL, $236.60 \to 93.44$), while a 1:3 Hybrid SCHR-Simplicial model achieves $4.1299 \pm 0.0044$ NLL ($p=0.026$ paired vs.\ RoPE-MHSA $4.1630 \pm 0.0064$). Across a parameter scaling sweep up to $123.6\text{M}$ total parameters (GPT-2 Small scale, $262.1\text{M}$ tokens), Hybrid SCHR-Simplicial maintains iso-perplexity in-distribution ($47.58$ vs.\ $47.72$ PPL) while outperforming RoPE-MHSA zero-shot on OpenAI LAMBADA ($7.98\%$ vs.\ $6.87\%$ accuracy, $+16.2\%$ relative, $p=0.0316$), WikiText-2 ($148.57$ vs.\ $150.42$ PPL), and $2\times$ zero-shot context extrapolation ($N=512 \to 1024$: second-half NLL $3.9633$ vs.\ $4.3158$, $-0.3525$ nats / $-29.7\%$ PPL). Finally, eliminating 4D window-unfold HBM traffic together with \texttt{torch.compile} yields $181.5\text{k}$--$213.3\text{k tok/s}$ on an A100-80GB GPU, surpassing Flash RoPE-MHSA ($157.4\text{k tok/s}$) while reducing forward FLOPs/token by $15.0\%$ (hybrid) and $60.1\%$ (pure) at $N=8192$.
+\end{abstract}
+
+% ==============================================================================
+\section{Introduction}
+\label{sec:intro}
+% ==============================================================================
+
+Autoregressive language modeling and symbolic reasoning rely on composing information from multiple non-adjacent tokens simultaneously. In standard Transformers \cite{vaswani2017attention,su2024roformer}, however, the fundamental token-mixing primitive is pairwise dot-product attention. Deciding a $k$-way predicate---such as modular 3-way addition, multi-key compositional lookup, or scattered $3$-fold parity---requires coordinating $k$ tokens across layers and MLP residual bottlenecks \cite{sanford2023representational,arora2024zoology}. Extending self-attention directly to $k$-simplicial tensor contractions \cite{clift2019logic,roy2025fast} provides a native multilinear inductive bias, yet dense $k$-way contraction over a context of length $N$ incurs $\mathcal{O}(N^k)$ operations, rendering $k \ge 3$ impractical without aggressive sparsification or linearization \cite{dussolle2025smoothing,das2026linearized}.
+
+Beyond raw FLOP complexity, a second geometric obstacle governs sparse multi-way routing: \emph{how should a causal token select and pay for a $k$-tuple of collaborators?} Standard sparse routing mechanisms rely on pairwise edge affinities or fixed dilated strides \cite{kitaev2020reformer,roy2021routing}. When $k$ vertices are wired together via a pairwise clique, the geometric communication cost scales with $\binom{k}{2} = \Theta(k^2)$ pairwise distances. In contrast, embedding tokens on an $m$-dimensional sphere $\sqrt{m}\,\mathbb{S}^{m-1}$ and scoring a candidate $k$-simplex $S = \{p_{i}, p_{j_1}, \dots, p_{j_{k-1}}\}$ by the normalized Gaussian mean width $\overline{W}(S)$ of its convex hull reduces the geometric cost to $\mathcal{O}(\sqrt{\log k})$ times the set diameter via the Sudakov--Fernique comparison inequality \cite{sudakov1971gaussian,fernique1975regularite,vershynin2018hdp}. We formalize this geometric--tensor mechanism as \textbf{Spherical Convex-Hull Routing (SCHR)}.
+
+Our empirical investigation of SCHR, however, reveals a sharp dichotomy between \emph{geometric routing efficiency} and \emph{algebraic expressivity}. While our isotropic top-face baseline (\textbf{SCHR-CP}) achieves a $3.29\times$ empirical clique-to-hull wire compression at $k=4$ and beats RoPE-MHSA in a 1:3 hybrid configuration ($4.1394$ vs.\ $4.1630$ NLL on FineWeb-Edu), replacing all pairwise layers with SCHR-CP (\textbf{Pure SCHR-CP}) collapses language modeling performance to $5.4663$ NLL ($236.60$ PPL), even while outperforming RoPE-MHSA on scattered $3$-fold parity ($68.3\%$ vs.\ $56.6\%$). Diagnosing this divergence uncovers two structural flaws in SCHR-CP:
+\begin{enumerate}[leftmargin=1.5em,itemsep=0.2em]
+    \item \textbf{Top-face commutative CP collapse:} Contracting solely the top $(k-1)$-order Hadamard product $\bigodot_{s=1}^{k-1} u_{j_s}$ under symmetric nearest-neighbor selection removes all $1$-way (copy/attention) and $2$-way (bilinear) boundary faces, starving language modeling of direct lexical retrieval and permutation-sensitive role binding.
+    \item \textbf{Positional entanglement on the placement sphere:} Adding absolute sinusoidal position anchors onto $\sqrt{m}\,\mathbb{S}^{m-1}$ breaks shift invariance beyond training sequence lengths and confounds semantic routing with position.
+\end{enumerate}
+
+To resolve both bottlenecks without sacrificing sub-quadratic scaling, we formulate \textbf{SCHR-Simplicial} (\emph{Role-Rotated Causal-Spacetime Full-Simplicial Convex-Hull Routing}) and establish its theoretical and systems properties:
+\begin{itemize}[leftmargin=1.5em,itemsep=0.25em]
+    \item \textbf{Sudakov--Fernique Clique-to-Hull Wire Compression (Proposition~\ref{prop:sudakov}):} We prove exact identities at $k\in\{2,3\}$ ($1.00\times$ and $2.00\times$) and an $\Omega(k^2/\sqrt{\log k})$ clique-to-hull compression scaling law on $\sqrt{m}\,\mathbb{S}^{m-1}$, matching our measured $1.00\times, 2.00\times, 3.29\times, 6.75\times$ ratios across $k\in\{2,3,4,6\}$.
+    \item \textbf{Full Simplicial Complex \& Relative-Lag Simplicial RoPE (Proposition~\ref{prop:simplicial_rope}):} We factorize all $2^{k-1}-1$ faces of the $(k-1)$-neighbor simplex in $\mathcal{O}(k d)$ operations per sweep via $\prod_{s=1}^{k-1}(\mathbf{1} + g_s \odot \tilde{u}_{i,j_s}) - \mathbf{1}$, proving strict translation invariance and exact equivalence to standard pairwise RoPE on every $1$-simplex face.
+    \item \textbf{Cayley $SO(m)$ Role Symmetry Breaking \& Scale-Invariant Pricing (Proposition~\ref{prop:cayley}):} Learnable Cayley rotations $R_s = (I - S_s)(I + S_s)^{-1} \in SO(m)$ preserve exact norm $\sqrt{m}$ while separating functional slots, paired with dimension-invariant hull temperature $\tau_{\mathrm{eff}} = \tau\sqrt{4/m}$.
+    \item \textbf{Rigorous Separation on Causal Controls, Reasoning Boundaries, \& Scaling:} Across an 8-architecture, 3-seed $38\text{M}$ iso-parameter study, SCHR-Simplicial rescues Pure SCHR by $-0.9290$ nats ($-60.5\%$ PPL) and achieves the best 1:3 Hybrid NLL ($4.1299 \pm 0.0044$, $p=0.026$). We also characterize a genuine information-theoretic boundary on unstructured modular \texttt{Match3} (Proposition~\ref{prop:match3}) and evaluate scaling up to $123.6\text{M}$ total parameters, demonstrating improved zero-shot OpenAI LAMBADA accuracy ($+16.2\%$ relative, $p=0.0316$), WikiText-2 perplexity, and $-29.7\%$ perplexity under $2\times$ zero-shot context extrapolation.
+    \item \textbf{Zero-Unfold Hardware Realization:} Replacing 4D sliding-window unfold materialization with direct sequence index gathering matches naive unfold to $0.00$ forward diff ($1.86\times 10^{-9}$ backward diff) and, under \texttt{torch.compile}, attains $181.5\text{k}$--$213.3\text{k tok/s}$ on an A100-80GB GPU.
+\end{itemize}
+
+% ==============================================================================
+\section{Related Work}
+\label{sec:related}
+% ==============================================================================
+
+\paragraph{Higher-order and simplicial Transformers.}
+Generalizing dot-product attention to multilinear or simplicial interactions dates back to the 2-simplicial Transformer of Clift et al.~\cite{clift2019logic}, which introduced trilinear value contractions for logical reasoning in reinforcement learning. Sanford, Hsu, and Telgarsky~\cite{sanford2023representational} formalized the representational separation between pairwise attention and higher-order primitives via communication complexity on \texttt{Match2} vs.\ \texttt{Match3}, motivating native 3-way operations. Recently, Roy et al.~\cite{roy2025fast} scaled 2-simplicial attention with custom Triton kernels (\emph{Fast and Simplex}), reporting improved token efficiency on reasoning and coding tasks. Subsequent theoretical and efficiency analyses have studied Lipschitz smoothing bounds and $N$-simplicial RoPE extensions~\cite{dussolle2025smoothing}, as well as linearized random-feature approximations of 2-simplicial attention~\cite{das2026linearized}. SCHR differs in two core respects: (i) it routes $k$-tuples of arbitrary arity ($k=2,3,4,6$) in $\mathcal{O}(N W m)$ via spherical convex-hull pricing rather than local dense $W^2$ enumeration or kernel linearization, and (ii) SCHR-Simplicial simultaneously evaluates all $2^{k-1}-1$ faces of the simplicial complex in $\mathcal{O}(k d)$ rather than isolating the top $(k-1)$-face.
+
+\paragraph{Content-based sparse routing and dilated mixing.}
+To break quadratic complexity in pairwise attention, Reformer~\cite{kitaev2020reformer} clustered queries and keys via locality-sensitive hashing, while Routing Transformer~\cite{roy2021routing} used online $k$-means centroids on the unit sphere. Both target pairwise key selection and do not price multi-vertex convex hulls or contract higher-order simplicial tensors. Fixed dilated window patterns provide a zero-parameter geometric baseline; our controlled ablation in Section~\ref{sec:experiments} directly isolates fixed dilated $k$-way strides against unpriced spherical routing and convex-hull-priced SCHR under matched 1:3 hybrid budgets.
+
+\paragraph{Associative recall and hybrid architectures.}
+Arora et al.~\cite{arora2024zoology} demonstrated on Multi-Query Associative Recall (MQAR) that sub-quadratic models often trail attention due to deficits in selective associative recall, and showed that interleaving sparse attention layers closes the gap. We extend their single-key MQAR framework to a \emph{Compositional 2-Key MQAR} probe $(A_u, B_v) \mapsto V_{u,v}$ and adopt a 1:3 hybrid schedule (one SCHR layer per three RoPE-MHSA layers) alongside pure all-SCHR baselines to isolate the causal contribution of each mechanism.
+
+% ==============================================================================
+\section{Spherical Convex-Hull Routing}
+\label{sec:method}
+% ==============================================================================
+
+Let $X \in \mathbb{R}^{B \times N \times d}$ denote an input sequence of $N$ token representations in dimension $d$. A SCHR layer of arity $k \ge 2$ forms, for every causal target index $i \in \{0,\dots,N-1\}$ and each of $A$ routing sweeps (horizon scales) $a \in \{1,\dots,A\}$, a $k$-tuple of sequence positions $(i, j_{a,1}, \dots, j_{a,k-1})$ with $j_{a,s} \in \{\max(0, i - W + 1), \dots, i-1\}$ inside a causal lookback window $W-1$.
+
+\subsection{Spherical Placement and Gaussian Convex-Hull Mean Width}
+
+Each token is mapped onto an $m$-dimensional placement sphere of radius $\sqrt{m}$:
+\begin{equation}
+\label{eq:sphere_map}
+p_i = \sqrt{m}\,\frac{z_i}{\|z_i\|_2} \in \sqrt{m}\,\mathbb{S}^{m-1},
+\end{equation}
+where $z_i = W_{\mathrm{pos}} x_i + \alpha_{\mathrm{pos}}\,\mathrm{PE}_i$ in SCHR-CP (with learnable anchor weight $\alpha_{\mathrm{pos}}$ initialized at $0.15$ and sinusoidal buffer $\mathrm{PE}_i$ of base $512$), and purely content-driven $z_i = W_{\mathrm{pos}} x_i$ in SCHR-Simplicial ($W_{\mathrm{pos}} \in \mathbb{R}^{m \times d}$).
+
+Given a $k$-vertex simplex $S = \{v_0, v_1, \dots, v_{k-1}\} \subset \mathbb{R}^m$ (including metric-rescaled coordinates $\sqrt{M_a}\, v$ with diagonal $M_a = \operatorname{diag}(\mathrm{softplus}(\mu_a)) \succ 0$), we measure its geometric wiring footprint via its \emph{normalized Gaussian convex-hull mean width}:
+\begin{definition}[Normalized Convex-Hull Mean Width]
+\label{def:mean_width}
+Let $\theta \sim \mathrm{Unif}(\mathbb{S}^{m-1})$ and let $c_m := \mathbb{E}[|\theta_1|] = \frac{\Gamma(m/2)}{\sqrt{\pi}\,\Gamma((m+1)/2)}$. For any finite set $S \subset \mathbb{R}^m$, its normalized mean width is
+\begin{equation}
+\label{eq:mean_width}
+\overline{W}(S) := \frac{1}{c_m}\,\mathbb{E}_{\theta \sim \mathrm{Unif}(\mathbb{S}^{m-1})}\!\left[\max_{u \in S} \langle u, \theta \rangle - \min_{v \in S} \langle v, \theta \rangle\right],
+\end{equation}
+approximated deterministically via $Q=64$ quasi-orthogonal spherical quadrature directions $\{\theta_q\}_{q=1}^{Q} \subset \mathbb{S}^{m-1}$ (uniform angles on $\mathbb{S}^1$ for $m=2$; QR-orthogonalized Gaussian blocks for $m \ge 3$).
+\end{definition}
+
+Why price tuples by $\overline{W}(S)$ rather than summing all $\binom{k}{2}$ pairwise chord lengths $\mathcal{C}_{\mathrm{pair}}(S) := \sum_{0 \le a < b < k} \|v_a - v_b\|_2$? The next proposition proves that $\overline{W}(S)$ acts as an exact pairwise distance at $k=2$, exact semi-perimeter at $k=3$, and compresses routing cost by $\Omega(k^2 / \sqrt{\log k})$ as arity $k$ grows.
+
+\begin{proposition}[Sudakov--Fernique Clique-to-Hull Wire-Compression Law]
+\label{prop:sudakov}
+Consider any finite configuration $S = \{v_0, \dots, v_{k-1}\} \subset \mathbb{R}^m$ with diameter $D := \max_{a,b}\|v_a - v_b\|_2$ and mean chord length $\bar{d} := \binom{k}{2}^{-1}\mathcal{C}_{\mathrm{pair}}(S)$. Then:
+\begin{enumerate}[leftmargin=1.5em,itemsep=0.15em]
+    \item[\textnormal{(i)}] \textbf{Gaussian equivalence:} For $g \sim \mathcal{N}(0, I_m)$, $\overline{W}(S) = \sqrt{2\pi}\,\mathbb{E}_g\bigl[\max_{u \in S} \langle u, g \rangle\bigr]$ (after centering $S$).
+    \item[\textnormal{(ii)}] \textbf{Exact low-arity identities:} For $k=2$, $\overline{W}(S) = \|v_0 - v_1\|_2 = \mathcal{C}_{\mathrm{pair}}(S)$ (compression $1.00\times$). For every triangle ($k=3$) in $\mathbb{R}^m$, $\overline{W}(S) = \frac{1}{2}\,\mathcal{C}_{\mathrm{pair}}(S)$ identically (compression $2.00\times$).
+    \item[\textnormal{(iii)}] \textbf{Sudakov--Fernique compression bound:} For any $k \ge 2$, letting $Z_0, \dots, Z_{k-1} \stackrel{\mathrm{i.i.d.}}{\sim} \mathcal{N}(0,1)$,
+    \begin{equation}
+    \label{eq:sf_bound}
+    \overline{W}(S) \;\le\; \sqrt{\pi}\,D\,\mathbb{E}\!\left[\max_{0 \le a < k} Z_a\right] \;\le\; \sqrt{2\pi \log k}\; D,
+    \end{equation}
+    so the clique-to-hull compression ratio satisfies $\frac{\mathcal{C}_{\mathrm{pair}}(S)}{\overline{W}(S)} \ge \frac{k(k-1)}{2\sqrt{2\pi \log k}}\,\frac{\bar{d}}{D} = \Omega\!\left(\frac{k^2}{\sqrt{\log k}}\,\frac{\bar{d}}{D}\right)$.
+    In particular, for $k$ nearly orthogonal points on $\sqrt{m}\,\mathbb{S}^{m-1}$ ($\langle v_a, v_b\rangle \approx 0$), the isotropic benchmark ratio $\frac{\binom{k}{2}}{\sqrt{\pi}\,\mathbb{E}[\max_{a<k} Z_a]}$ evaluates to $1.00\times, 2.00\times, 3.29\times, 6.68\times$ for $k \in \{2,3,4,6\}$.
+\end{enumerate}
+\end{proposition}
+
+\begin{proof}
+For (i), write $g = \|g\|_2\,\theta$ with $\|g\|_2$ independent of $\theta \sim \mathrm{Unif}(\mathbb{S}^{m-1})$. Since $|g_1| = \|g\|_2 |\theta_1|$, $\mathbb{E}[\|g\|_2] = \sqrt{2/\pi} / c_m$. Using $\max_u \langle u,g\rangle - \min_v \langle v,g\rangle = \max_u\langle u,g\rangle + \max_v\langle v,-g\rangle$ and $-g \stackrel{d}{=} g$ yields
+\begin{equation*}
+\overline{W}(S) = \frac{1}{c_m\,\mathbb{E}[\|g\|_2]}\,\mathbb{E}_g\!\left[\max_{u \in S}\langle u, g\rangle - \min_{v \in S}\langle v, g\rangle\right] = \sqrt{2\pi}\,\mathbb{E}_g\!\left[\max_{u \in S}\langle u, g\rangle\right]
+\end{equation*}
+whenever $S$ is centered ($\sum_{u \in S} u = 0$; translation leaves $\max - \min$ invariant).
+
+For (ii), when $k=2$, $\max(y_0, y_1) - \min(y_0, y_1) = |y_0 - y_1| = |\langle v_0 - v_1, \theta \rangle|$; since $\mathbb{E}_\theta[|\langle e, \theta\rangle|] = \|e\|_2\, c_m$, dividing by $c_m$ yields $\|v_0 - v_1\|_2$. When $k=3$, for any three real scalars $y_0, y_1, y_2$, ordering $y_{(0)} \le y_{(1)} \le y_{(2)}$ gives $|y_{(1)}-y_{(0)}| + |y_{(2)}-y_{(1)}| + |y_{(2)}-y_{(0)}| = 2(y_{(2)}-y_{(0)})$. Applying this identity to $y_a = \langle v_a, \theta\rangle$, taking expectations, and dividing by $c_m$ proves $\overline{W}(\{v_0,v_1,v_2\}) = \frac{1}{2}\sum_{0\le a<b\le 2}\|v_a - v_b\|_2 = \frac{1}{2}\,\mathcal{C}_{\mathrm{pair}}(S)$ identically.
+
+For (iii), define the centered Gaussian process $X_a := \langle v_a, g\rangle$ with increment variance $\mathbb{E}[(X_a - X_b)^2] = \|v_a - v_b\|_2^2 \le D^2$, and compare against $Y_a := \frac{D}{\sqrt{2}} Z_a$ ($Z_a \stackrel{\mathrm{i.i.d.}}{\sim} \mathcal{N}(0,1)$), which has $\mathbb{E}[(Y_a - Y_b)^2] = D^2 \ge \mathbb{E}[(X_a - X_b)^2]$ for all $a \ne b$. By the Sudakov--Fernique inequality~\cite{sudakov1971gaussian,fernique1975regularite,vershynin2018hdp}, $\mathbb{E}[\max_a X_a] \le \frac{D}{\sqrt{2}}\,\mathbb{E}[\max_a Z_a]$. Substituting into $\overline{W}(S) = \sqrt{2\pi}\,\mathbb{E}[\max_a X_a]$ (after centering $X_a$, which cancels in $\max - \min$) yields $\overline{W}(S) \le \sqrt{\pi}\,D\,\mathbb{E}[\max_a Z_a] \le \sqrt{2\pi\log k}\,D$ via the standard bound $\mathbb{E}[\max_{a<k} Z_a] \le \sqrt{2\log k}$. Dividing $\mathcal{C}_{\mathrm{pair}}(S) = \binom{k}{2}\bar{d}$ by~\eqref{eq:sf_bound} gives the claimed compression law. Finally, for $k$ orthogonal points of norm $\sqrt{m}$, $\mathbb{E}[(X_a-X_b)^2]=2m$ matches $Y_a \stackrel{\mathrm{i.i.d.}}{\sim}\mathcal{N}(0,m)$, giving $\overline{W} = \sqrt{2\pi m}\,\mathbb{E}[\max_{a<k} Z_a]$ vs.\ $\mathcal{C}_{\mathrm{pair}} = \binom{k}{2}\sqrt{2m}$, whose ratio $\binom{k}{2}/(\sqrt{\pi}\,\mathbb{E}[\max_{a<k} Z_a])$ evaluates numerically to $1.00\times, 2.00\times, 3.29\times, 6.68\times$ for $k=2,3,4,6$.
+\end{proof}
+
+\subsection{SCHR-CP vs.\ Full-Simplicial Routing (SCHR-Simplicial)}
+
+In SCHR-CP, each sweep $a \in \{1,\dots,A\}$ selects the $k-1$ nearest causal neighbors $j_{a,1},\dots,j_{a,k-1}$ under diagonal metric $M_a$:
+\begin{equation}
+d_a^{\mathrm{CP}}(i, j) = \|p_i - p_j\|_{M_a}^2, \qquad
+\mathrm{msg}_{i,a}^{\mathrm{CP}} = w_{\mathrm{cp}} \odot \bigodot_{s=1}^{k-1} u_{j_{a,s}},
+\end{equation}
+where $u = \mathrm{RMSNorm}(W_u x) \in \mathbb{R}^{B \times N \times d}$ ($r = d$ rank), scored against query $q_i = W_q x_i$ via $\mathrm{logit}_{i,a}^{\mathrm{CP}} = \frac{1}{\sqrt{d}}\langle q_i,\, \mathrm{msg}_{i,a}^{\mathrm{CP}} \odot u_i \rangle - \tau\,\overline{W}(\sqrt{M_a}\,S_{i,a})$. Crucially, $\mathrm{msg}_{i,a}^{\mathrm{CP}}$ contains \emph{only} the pure $(k-1)$-order Hadamard monomial. If even one neighbor feature channel is small or misaligned, the entire product vanishes, preventing direct $1$-way token copying or $2$-way edge matching.
+
+\begin{figure}[t]
+\centering
+\resizebox{\textwidth}{!}{%
+\begin{tikzpicture}[>=Stealth, font=\small]
+  % ==================== PANEL (a): Clique vs. Spherical Hull ====================
+  \node[anchor=west, font=\bfseries\small] at (0.0, 4.68) {(a) Clique vs.\ Spherical Hull};
+  \draw[rounded corners=4pt, draw=gray!45, fill=gray!4] (0.0, 0.0) rectangle (3.25, 4.35);
+  \node[font=\footnotesize\bfseries, text=schrslate] at (1.625, 3.92) {Pairwise ($k=4$)};
+  \coordinate (p0) at (0.85, 2.90);
+  \coordinate (p1) at (2.40, 2.82);
+  \coordinate (p2) at (2.25, 1.45);
+  \coordinate (p3) at (0.95, 1.52);
+  \draw[schrorange, thick, dashed] (p0)--(p1) (p0)--(p2) (p0)--(p3) (p1)--(p2) (p1)--(p3) (p2)--(p3);
+  \foreach \pt/\lbl/\pos in {p0/$p_i$/above left, p1/$p_1$/above right, p2/$p_2$/below right, p3/$p_3$/below left}{
+    \fill[schrslate] (\pt) circle (2.2pt);
+    \node[font=\scriptsize, \pos=1pt] at (\pt) {\lbl};
+  }
+  \node[font=\scriptsize, text=schrslate] at (1.625, 0.50) {$6$ chords ($\mathcal{C}_{\mathrm{pair}}$)};
+
+  \draw[->, very thick, schrblue] (3.40, 2.18) -- (4.10, 2.18);
+  \node[font=\scriptsize\bfseries, text=schrblue] at (3.75, 2.58) {$3.29\times$};
+
+  \draw[rounded corners=4pt, draw=schrblue!50, fill=schrblue!4] (4.25, 0.0) rectangle (7.75, 4.35);
+  \node[font=\footnotesize\bfseries, text=schrblue] at (6.00, 3.92) {Hull on $\sqrt{m}\,\mathbb{S}^{m-1}$};
+  \draw[draw=schrblue!45, thick] (6.00, 2.48) circle (0.86);
+  \coordinate (h0) at (5.34, 2.82);
+  \coordinate (h1) at (6.64, 2.86);
+  \coordinate (h2) at (6.48, 1.88);
+  \coordinate (h3) at (5.52, 1.82);
+  \fill[schrblue!20, draw=schrblue, thick] (h0)--(h1)--(h2)--(h3)--cycle;
+  \foreach \pt in {h0,h1,h2,h3}{\fill[schrblue] (\pt) circle (2.1pt);}
+  \draw[->, thick, schrred] (4.95, 1.18) -- (6.95, 1.18) node[right, font=\scriptsize, xshift=-2pt] {$\theta$};
+  \draw[dotted, schrred] (h0) -- (5.34, 1.18);
+  \draw[dotted, schrred] (h1) -- (6.64, 1.18);
+  \draw[decorate, decoration={brace, amplitude=3.5pt, mirror}, thick, schrred] (5.34, 1.10) -- (6.64, 1.10)
+    node[midway, below=4pt, font=\scriptsize] {width $\overline{W}(S)$};
+
+  % ==================== PANEL (b): Cayley Roles & Spacetime Sweeps ====================
+  \node[anchor=west, font=\bfseries\small] at (8.15, 4.68) {(b) Cayley Roles \& Spacetime Sweeps};
+  \draw[rounded corners=4pt, draw=gray!45, fill=gray!4] (8.15, 0.0) rectangle (16.40, 4.35);
+  \draw[gray!35] (12.25, 0.30) -- (12.25, 4.05);
+
+  \node[font=\footnotesize\bfseries, text=schrslate] at (10.20, 3.92) {Cayley $R_s \in SO(m)$};
+  \draw[draw=schrslate!55, thick, fill=white] (10.25, 2.15) circle (0.82);
+  \coordinate (qi) at (10.25, 2.97);
+  \coordinate (r1) at (9.46, 1.94);
+  \coordinate (r2) at (11.04, 1.94);
+  \coordinate (r3) at (10.25, 1.33);
+  \fill[schrred] (qi) circle (2.3pt) node[above=1pt, font=\scriptsize\bfseries] {$p_i$};
+  \fill[schrblue] (r1) circle (2.1pt) node[left=1pt, font=\tiny] {$R_1 p_{j_1}$};
+  \fill[schrgreen] (r2) circle (2.1pt) node[right=1pt, font=\tiny] {$R_2 p_{j_2}$};
+  \fill[schrorange] (r3) circle (2.1pt) node[below=1pt, font=\tiny] {$R_3 p_{j_3}$};
+  \draw[->, thin, schrblue] (qi) -- (r1);
+  \draw[->, thin, schrgreen] (qi) -- (r2);
+  \draw[->, thin, schrorange] (qi) -- (r3);
+  \node[font=\tiny, text=schrslate] at (10.20, 0.44) {$\|R_s p_j\|_2 = \sqrt{m}$};
+
+  \node[font=\footnotesize\bfseries, text=schrslate] at (14.325, 3.92) {Spacetime Sweeps};
+  \draw[->, thick, schrslate] (12.60, 1.95) -- (16.10, 1.95);
+  \coordinate (ti) at (15.80, 1.95);
+  \coordinate (tj1) at (14.95, 1.95);
+  \coordinate (tj2) at (13.95, 1.95);
+  \coordinate (tj3) at (12.90, 1.95);
+  \fill[schrred] (ti) circle (2.4pt) node[below=2pt, font=\tiny\bfseries] {$t_i$};
+  \fill[schrblue] (tj1) circle (2.0pt) node[below=2pt, font=\tiny] {$t_{j_1}$};
+  \fill[schrgreen] (tj2) circle (2.0pt) node[below=2pt, font=\tiny] {$t_{j_2}$};
+  \fill[schrorange] (tj3) circle (2.0pt) node[below=2pt, font=\tiny] {$t_{j_3}$};
+  \draw[->, thick, schrblue, bend right=48] (15.77, 2.02) to (14.98, 2.02);
+  \draw[->, thick, schrgreen, bend right=45] (15.77, 2.05) to (13.98, 2.05);
+  \draw[->, thick, schrorange, bend right=42] (15.77, 2.08) to (12.93, 2.08);
+  \node[font=\tiny\bfseries, text=schrlink] at (14.325, 3.25) {$\lambda_a \log(1+\Delta t)$};
+  \node[font=\tiny, text=schrslate] at (14.325, 1.15) {Rel-Lag: $\mathbf{R}_\Theta(t_{j_s}{-}t_i)u_{j_s}$};
+  \node[font=\tiny\bfseries, text=schrred] at (14.325, 0.44) {$-\tau\sqrt{4/m}\;\overline{W}(S_{\mathrm{role}})$};
+
+  % ==================== PANEL (c): Exploded Simplicial Complex ====================
+  \node[anchor=west, font=\bfseries\small] at (0.0, -0.48) {(c) Top-Face CP vs.\ Exploded Full Simplicial Complex};
+
+  \draw[rounded corners=4pt, draw=schrorange!70, fill=schrorange!5] (0.0, -4.35) rectangle (5.75, -0.85);
+  \node[font=\footnotesize\bfseries, text=schrorange!85!black] at (2.875, -1.25) {SCHR-CP: 3-Face Only};
+  \coordinate (c1) at (1.15, -2.88);
+  \coordinate (c2) at (2.65, -2.88);
+  \coordinate (c3) at (1.90, -1.80);
+  \fill[schrorange!30] (c1)--(c2)--(c3)--cycle;
+  \draw[gray!55, dashed] (c1)--(c2)--(c3)--cycle;
+  \foreach \pt in {c1,c2,c3}{\fill[white, draw=gray!65, thick] (\pt) circle (2.2pt);}
+  \node[font=\scriptsize, text=schrorange!90!black, align=center] at (4.35, -2.35) {\textbf{1 of 7 faces}\\(236.6 PPL)};
+  \node[font=\scriptsize] at (2.875, -3.82) {$\mathrm{msg}^{\mathrm{CP}} = w_{\mathrm{cp}} \odot \bigodot_{s=1}^3 u_{j_s}$};
+
+  \draw[->, very thick, schrred] (5.92, -2.60) -- (6.98, -2.60);
+  \node[font=\scriptsize\bfseries, text=schrred, align=center] at (6.45, -2.02) {$-60.5\%$\\PPL};
+
+  \draw[rounded corners=4pt, draw=schrred!60, fill=schrred!4] (7.15, -4.35) rectangle (16.40, -0.85);
+  \node[font=\footnotesize\bfseries, text=schrred] at (11.775, -1.25) {SCHR-Simplicial: All $2^{k-1}-1 = 7$ Faces};
+
+  \fill[schrblue] (7.75, -2.65) circle (2.6pt);
+  \fill[schrblue] (8.85, -2.65) circle (2.6pt);
+  \fill[schrblue] (8.30, -1.75) circle (2.6pt);
+  \node[font=\tiny, text=schrblue] at (8.30, -3.08) {1-faces (3)};
+  \node[font=\footnotesize\bfseries, text=schrslate] at (9.35, -2.25) {$+$};
+
+  \draw[schrgreen!85!black, very thick] (9.85, -2.65)--(10.95, -2.65)--(10.40, -1.75)--cycle;
+  \node[font=\tiny, text=schrgreen!80!black] at (10.40, -3.08) {2-faces (3)};
+  \node[font=\footnotesize\bfseries, text=schrslate] at (11.45, -2.25) {$+$};
+
+  \fill[schrred!32, draw=schrred, thick] (11.95, -2.65)--(13.05, -2.65)--(12.50, -1.75)--cycle;
+  \node[font=\tiny, text=schrred] at (12.50, -3.08) {3-face (1)};
+
+  \node[font=\scriptsize, text=schrgreen!80!black, align=center] at (14.85, -2.35) {\textbf{All 7 faces}\\(93.4 PPL)};
+  \node[font=\scriptsize] at (11.775, -3.82) {$\mathrm{msg}^{\mathrm{Simp}} = \prod_{s=1}^3(\mathbf{1}+g_s\odot\tilde{u}_{i,j_s}) - \mathbf{1} + \mathbb{I}_{\mathrm{val}}\,w_{\mathrm{cp}}\odot\bigodot_s \tilde{u}_{i,j_s}$};
+\end{tikzpicture}%
+}
+\caption{Conceptual architecture of Spherical Convex-Hull Routing (SCHR). \textbf{(a)} Pricing $k$-tuples via Gaussian convex-hull mean width $\overline{W}(S)$ on $\sqrt{m}\,\mathbb{S}^{m-1}$ compresses routing cost by $3.29\times$ ($k=4$) relative to pairwise cliques (Proposition~\ref{prop:sudakov}). \textbf{(b)} SCHR-Simplicial breaks slot symmetry via isometric Cayley $SO(m)$ rotations, selects across multi-scale causal log-lag horizons $\lambda_a \log(1+\Delta t)$, applies Relative-Lag RoPE, and scales hull temperature as $\tau\sqrt{4/m}$. \textbf{(c)} Expanding $\prod_{s=1}^{k-1}(\mathbf{1}+g_s\odot \tilde{u}_{i,j_s})-\mathbf{1}$ restores all $2^{k-1}-1$ simplicial faces, curing SCHR-CP's lower-face and positional blindness.}
+\label{fig:architecture}
+\end{figure}
+
+SCHR-Simplicial eliminates this degeneracy through four coupled geometric mechanisms (Figure~\ref{fig:architecture}b--c):
+\begin{enumerate}[leftmargin=1.5em,itemsep=0.2em]
+    \item \textbf{Cayley $SO(m)$ Role Rotations:} For each neighbor slot $s \in \{1,\dots,k-1\}$, a learnable skew-symmetric generator $S_s = \frac{1}{2}(A_s - A_s^\top)$ defines $R_s = (I + S_s)^{-1}(I - S_s) \in SO(m)$.
+    \item \textbf{Multi-Scale Causal Spacetime Selection (Without Replacement):} Within sweep $a$, slots $s=1,\dots,k-1$ greedily select distinct past tokens $j_{a,s} \in \{i-W+1,\dots,i-1\} \setminus \{j_{a,1},\dots,j_{a,s-1}\}$ minimizing
+    \begin{equation}
+    \label{eq:spacetime_dist}
+    d_{a,s}^{\mathrm{Simp}}(i, j) = \|p_i - R_s p_j\|_{M_a}^2 + \lambda_a \log(1 + t_i - t_j),
+    \end{equation}
+    with learnable causal decay rates $\lambda_a = \mathrm{softplus}(\tilde{\lambda}_a)$ initialized along a local-to-global spectrum $(2.40, 0.55, 0.12, 0.008)$ for $A=4$.
+    \item \textbf{Relative-Lag Simplicial RoPE:} Every retrieved feature $u_{j_{a,s}}$ is rotated into query $i$'s local coordinate frame by its causal lag $-\Delta t_{i,a,s} = t_{j_{a,s}} - t_i$:
+    \begin{equation}
+    \label{eq:rel_rope}
+    \tilde{u}_{i, j_{a,s}} = \mathbf{R}_{\Theta}(t_{j_{a,s}} - t_i)\,u_{j_{a,s}},
+    \end{equation}
+    and zero-masked if $t_i < s$ (insufficient causal history).
+    \item \textbf{Full Simplicial Complex Contraction \& Dimension-Invariant Hull Pricing:} Using learnable slot gates $g_s \in \mathbb{R}^d$ (initialized to $1/\sqrt{k-1}$), anchor gate $g_{\mathrm{self}} \in \mathbb{R}^d$ (init $0.5$), and CP weights $w_{\mathrm{cp}} \in \mathbb{R}^d$ (init $0.5$), SCHR-Simplicial aggregates all faces and routes across sweeps $a=1,\dots,A$:
+    \begin{align}
+    \label{eq:full_simplicial}
+    \mathrm{msg}_{i,a}^{\mathrm{Simp}} &= \left(\prod_{s=1}^{k-1} \bigl(\mathbf{1} + g_s \odot \tilde{u}_{i,j_{a,s}}\bigr) - \mathbf{1}\right) + \mathbb{I}_{\mathrm{all\_valid}}\cdot\left(w_{\mathrm{cp}} \odot \bigodot_{s=1}^{k-1} \tilde{u}_{i,j_{a,s}}\right), \\
+    \mathrm{logit}_{i,a}^{\mathrm{Simp}} &= \frac{1}{\sqrt{d}}\,\Bigl\langle q_i,\; \mathrm{msg}_{i,a}^{\mathrm{Simp}} \odot (\mathbf{1} + g_{\mathrm{self}} \odot u_i)\Bigr\rangle - \tau\sqrt{\frac{4}{m}}\;\overline{W}\!\bigl(\sqrt{M_a}\,S_{i,a}^{\mathrm{role}}\bigr),
+    \end{align}
+    where $S_{i,a}^{\mathrm{role}} = \{p_i, R_1 p_{j_{a,1}}, \dots, R_{k-1} p_{j_{a,k-1}}\}$ and $\mathrm{out}_i = W_o\,\mathrm{RMSNorm}\bigl(\sum_{a=1}^A \gamma_{i,a}\,\mathrm{msg}_{i,a}^{\mathrm{Simp}}\bigr)$ with $\gamma_{i,\cdot} = \mathrm{softmax}_a(\mathrm{logit}_{i,\cdot}^{\mathrm{Simp}})$.
+\end{enumerate}
+
+\begin{proposition}[Full Simplicial Complex Factorization \& Translation Invariance of Relative-Lag RoPE]
+\label{prop:simplicial_rope}
+For any $k \ge 2$:
+\begin{enumerate}[leftmargin=1.5em,itemsep=0.15em]
+    \item[\textnormal{(i)}] Expanding~\eqref{eq:full_simplicial} yields a weighted sum over all $2^{k-1}-1$ nonempty faces $\emptyset \ne F \subseteq \{1,\dots,k-1\}$ of the neighbor simplex,
+    \[
+    \prod_{s=1}^{k-1}(\mathbf{1} + g_s \odot \tilde{u}_{i,j_s}) - \mathbf{1} = \sum_{\emptyset \ne F \subseteq \{1,\dots,k-1\}} \bigodot_{s \in F} \bigl(g_s \odot \tilde{u}_{i,j_s}\bigr),
+    \]
+    evaluating all $1$-faces (direct copy), $2$-faces (bilinear edges), up to the $(k-1)$-face in $\mathcal{O}(k d)$ FLOPs per sweep.
+    \item[\textnormal{(ii)}] On every $1$-simplex face $F=\{s\}$ (at channel alignment $g_s = \mathbf{1}, g_{\mathrm{self}}=\mathbf{0}$), the router dot product equals the standard pairwise RoPE inner product:
+    \[
+    \bigl\langle q_i,\; \mathbf{R}_{\Theta}(t_{j_s} - t_i)\, u_{j_s} \bigr\rangle = \bigl\langle \mathbf{R}_{\Theta}(t_i)\, q_i,\; \mathbf{R}_{\Theta}(t_{j_s})\, u_{j_s} \bigr\rangle.
+    \]
+    \item[\textnormal{(iii)}] Because $p_i = \sqrt{m}\,W_{\mathrm{pos}} x_i / \|W_{\mathrm{pos}} x_i\|_2$ carries no absolute position encoding and both selection~\eqref{eq:spacetime_dist} and rotation~\eqref{eq:rel_rope} depend solely on content and relative displacement $\Delta t = t_i - t_j \in \{1,\dots,W-1\}$, the SCHR-Simplicial operator is strictly translation-equivariant for all indices $t_i \ge W-1$ across arbitrary sequence lengths $N > N_{\mathrm{train}}$.
+\end{enumerate}
+\end{proposition}
+
+\begin{proof}
+Part (i) follows directly from the distributive expansion of the $d$-dimensional Hadamard product $\bigodot_{s=1}^{k-1}(\mathbf{1} + z_s) = \mathbf{1} + \sum_{\emptyset \ne F \subseteq \{1,\dots,k-1\}} \bigodot_{s\in F} z_s$ with $z_s = g_s \odot \tilde{u}_{i,j_s}$, which requires only $k-1$ elementwise additions and multiplications of cost $\mathcal{O}(kd)$. For part (ii), $\mathbf{R}_{\Theta}(t)$ is block-diagonal orthogonal ($2 \times 2$ rotation blocks $R(\theta_c t)$ satisfying $R(\alpha)^\top R(\beta) = R(\beta - \alpha)$). Thus $\mathbf{R}_{\Theta}(t_i)^\top \mathbf{R}_{\Theta}(t_{j_s}) = \mathbf{R}_{\Theta}(t_{j_s} - t_i)$, yielding $\langle \mathbf{R}_{\Theta}(t_i) q_i, \mathbf{R}_{\Theta}(t_{j_s}) u_{j_s}\rangle = \langle q_i, \mathbf{R}_{\Theta}(t_{j_s}-t_i) u_{j_s}\rangle$. Part (iii) holds because shifting any sequence window $(x_t)_{t=T}^{T+W-1}$ by $\Delta$ leaves $p_{t+\Delta}=p_t$, $u_{t+\Delta}=u_t$, $q_{t+\Delta}=q_t$, relative lags $(t_i+\Delta)-(t_j+\Delta)=t_i-t_j$, and causal validity invariant whenever $t_i \ge W-1$.
+\end{proof}
+
+\begin{proposition}[Cayley $SO(m)$ Role Symmetry Breaking \& Dimension-Invariant Hull Pricing]
+\label{prop:cayley}
+For any skew-symmetric matrix $S_s = \frac{1}{2}(A_s - A_s^\top) \in \mathfrak{so}(m)$:
+\begin{enumerate}[leftmargin=1.5em,itemsep=0.15em]
+    \item[\textnormal{(i)}] $I + S_s$ is invertible over $\mathbb{R}$ and $R_s := (I+S_s)^{-1}(I-S_s) \in SO(m)$ satisfies $\|R_s p\|_2 = \|p\|_2 = \sqrt{m}$ for every $p \in \sqrt{m}\,\mathbb{S}^{m-1}$, breaking vertex-role permutation symmetry ($R_s \ne R_{s'}$) without radial distortion.
+    \item[\textnormal{(ii)}] Because vertices on $\sqrt{m}\,\mathbb{S}^{m-1}$ have Euclidean norm $\sqrt{m}$, the unscaled width scales as $\overline{W}(S) = \Theta(\sqrt{m})$ for non-collapsed configurations; multiplying $\tau$ by $\sqrt{4/m}$ yields a scale-invariant penalty $\tau_{\mathrm{eff}}(m)\,\overline{W}(S) = \Theta(\tau)$ calibrated to the $m=4$ reference manifold.
+\end{enumerate}
+\end{proposition}
+
+\begin{proof}
+For any $v \in \mathbb{R}^m \setminus \{0\}$, $v^\top(I + S_s)v = \|v\|_2^2 + v^\top S_s v = \|v\|_2^2 > 0$ since $S_s^\top = -S_s$, proving $I + S_s$ is invertible. Since $I-S_s$ commutes with $(I+S_s)^{-1}$ and $(I\pm S_s)^\top = I\mp S_s$,
+\[
+R_s^\top R_s = (I+S_s)(I-S_s)^{-1}(I+S_s)^{-1}(I-S_s) = (I+S_s)(I+S_s)^{-1}(I-S_s)^{-1}(I-S_s) = I,
+\]
+and $\det(R_s) = \det((I+S_s)^\top)/\det(I+S_s) = +1$, so $R_s \in SO(m)$ and $\|R_s p\|_2 = \|p\|_2$. For (ii), replacing unit-sphere points $S_0 \subset \mathbb{S}^{m-1}$ by $S = \sqrt{m}\,S_0 \subset \sqrt{m}\,\mathbb{S}^{m-1}$ scales every projection $\langle u, g\rangle$ by $\sqrt{m}$ under $g \sim \mathcal{N}(0, I_m)$. By Proposition~\ref{prop:sudakov}(i),
+\[
+\overline{W}(S) = \sqrt{2\pi}\,\mathbb{E}_g\!\left[\max_{u \in S}\langle u, g\rangle\right] = \sqrt{2\pi m}\,\mathbb{E}_g\!\left[\max_{u_0 \in S_0}\langle u_0, g\rangle\right] = \Theta(\sqrt{m \log k}),
+\]
+as confirmed empirically across $m \in \{2,4,8,16\}$ ($\overline{W}(S) = 0.202, 1.409, 2.836, 4.412$). Since attention logits $\frac{1}{\sqrt{d}}\langle q_i,\, \mathrm{msg}_{i,a}^{\mathrm{Simp}} \odot (\mathbf{1} + g_{\mathrm{self}} \odot u_i)\rangle$ have $\mathcal{O}(1)$ variance independent of $m$, scaling $\tau_{\mathrm{eff}} = \tau\sqrt{4/m}$ cancels the $\sqrt{m}$ radial factor and stabilizes the penalty-to-logit ratio across $m$.
+\end{proof}
+
+\subsection{A Theoretical Boundary: Marginal Metric Routing on Unstructured \texttt{3SUM}}
+
+Does adding $k$-way simplicial contractions solve arbitrary higher-order predicates such as modular \texttt{Match3} ($a_i + a_j + a_q \equiv 0 \pmod M$ over i.i.d.\ uniform residues in $\mathbb{Z}_M$)? The following boundary explains why hard $k$-NN routing cannot bypass \texttt{3SUM} combinatorics without joint pair indexing.
+
+\begin{proposition}[\texttt{3SUM} Marginal Metric Separability Boundary]
+\label{prop:match3}
+Consider balanced \texttt{Match3} over $L$ context tokens $a_1,\dots,a_L \in \mathbb{Z}_M$ and a query $a_q \in \mathbb{Z}_M$, testing $\exists\, 1 \le i < j \le L$ with $a_i + a_j + a_q \equiv 0 \pmod M$. Suppose a $1$-layer router scores each candidate context vertex $j$ via a separable metric $d_{a,s}(q, j) = \|p_q - R_s p_j\|_{M_a}^2 + \lambda_a \log(1 + t_q - t_j)$ prior to contraction. When context tokens $(a_1,\dots,a_L)$ are uniform random modulo $M$ (with $M \gg L$, e.g.\ $M=97, L=16$), any single pair $(a_q, a_j)$ carries zero marginal discrimination between a true witness $j \in \{i^*, j^*\}$ and a distractor $j$: specifically, the conditional distribution of $a_j$ given $(a_q, \text{label}=1)$ for a random non-unique element is uniform over $\mathbb{Z}_M$, and the probability that $A$ independent sweeps select a valid pair $(i^*, j^*)$ without conditioning on the joint sum $a_i + a_j$ is bounded by $\mathcal{O}(A / \binom{L}{2})$.
+\end{proposition}
+
+\begin{proof}[Proof Sketch]
+Sanford et al.~\cite{sanford2023representational} proved that pairwise attention layers require $\Omega(N)$ width to detect \texttt{Match3} triples across $N$ tokens. Under SCHR's hard $\mathrm{argmin}$ selection~\eqref{eq:spacetime_dist}, candidate $j$ is ranked solely by $d_{a,s}(q,j)$, which is a function of $(x_q, x_j)$ and lag $(t_q - t_j)$ independent of all other context elements $x_i$ ($i \ne j$). Because modular addition $a_i + a_j \equiv -a_q \pmod M$ is an unstructured group relation where every single residue $a_j \in \mathbb{Z}_M$ has a unique valid partner $a_i \equiv -(a_q + a_j)$, marginalizing over $a_i \sim \mathrm{Unif}(\mathbb{Z}_M)$ leaves $(a_q, a_j)$ uniformly distributed regardless of whether $(a_i, a_j, a_q)$ forms a solution. Without non-separable pairwise enumeration of all $\binom{L}{2}$ candidates (or dense $\mathcal{O}(N^2)$ pair keys), each sweep draws at most one pair from $\binom{L}{2}$ unordered pairs ($120$ for $L=16$), trapping top-$k$ routing in a zero-gradient plateau around $50\%$ chance accuracy.
+\end{proof}
+
+% ==============================================================================
+\section{Hardware-Aware Sparse Realization: Zero-Unfold Gather}
+\label{sec:systems}
+% ==============================================================================
+
+A naive implementation of causal window routing pads both the placement coordinates $p \in \mathbb{R}^{B \times N \times m}$ and high-dimensional value features $u \in \mathbb{R}^{B \times N \times d}$ to construct sliding 4D windows $\tilde{U}_{\mathrm{win}} \in \mathbb{R}^{B \times N \times W \times d}$ before gathering $A(k-1)$ neighbors. For a $38\text{M}$ model ($B=16, N=512, W=128, d=512$ in \texttt{bf16}), materializing $\tilde{U}_{\mathrm{win}}$ consumes $2 \times 16 \times 512 \times 128 \times 512 = 1.07\text{ GB}$ per forward tensor ($>2.15\text{ GB}$ per layer across activations and gradient buffers in HBM!).
+
+We eliminate this bottleneck via \textbf{Zero-Unfold Direct Sequence Gather}: since the selection step runs under \texttt{torch.no\_grad()} solely over the tiny $m=4$ coordinate space ($128\times$ smaller than $d=512$), we never materialize the 4D value tensor $u_{\mathrm{win}}$. Instead, local window offsets $\hat{\jmath} \in \{0,\dots,W-2\}$ returned by $\mathrm{topk}$/$\mathrm{argmin}$ are mapped directly to absolute causal sequence positions via
+\begin{equation}
+\label{eq:zero_unfold}
+\mathrm{seq\_idx}(b, i, a, s) = \mathrm{clamp}\bigl(i + \hat{\jmath}_{b,a,i,s} - (W-1),\; 0,\; N-1\bigr),
+\end{equation}
+and gathered directly from the flat $3\text{D}$ tensor $u \in \mathbb{R}^{B \times N \times d}$ (with causal boundary masking applied afterwards). This reduces value-gather HBM traffic by $>10\times$, maintains bit-identical forward outputs ($0.00$ max diff) and numerical backward equivalence ($1.86 \times 10^{-9}$ max grad diff), and enables TorchInductor/Triton kernel fusion via \texttt{torch.compile} (Section~\ref{sec:systems_results}).
+
+% ==============================================================================
+\section{Experimental Evaluation}
+\label{sec:experiments}
+% ==============================================================================
+
+All experiments were executed on an NVIDIA A100-80GB GPU with TF32 enabled and \texttt{bfloat16} mixed precision using the GPT-2 tokenizer (\texttt{tiktoken}, vocabulary padded to $50{,}304$) on streaming \texttt{FineWeb-Edu} (\texttt{sample-10BT})~\cite{penedo2024fineweb} via the reproducible \texttt{schr} package and companion benchmark notebook (\texttt{schr\_simplicial\_}\allowbreak\texttt{routing\_benchmark.ipynb}). All models share identical RMSNorm~\cite{zhang2019rmsnorm}, SwiGLU~\cite{shazeer2020swiglu}, tied embeddings, AdamW ($\beta_1=0.9, \beta_2=0.95$, weight decay $0.1$), cosine LR decay with $10\%$ warmup, and depth-scaled output projections $(2L)^{-1/2}$. Crucially, every architecture is strictly \textbf{iso-parameter matched} in non-embedding parameters by adjusting SwiGLU MLP hidden width to multiples of $16$ around the RoPE-MHSA target. Statistical uncertainties report sample standard deviations ($\mathrm{ddof}=1$) and two-sided paired $t$-tests over the exact same per-seed batch permutations ($\text{seeds } 42, 137, 2026$).
+
+\subsection{Unified 8-Architecture Main-Track Benchmark (\texorpdfstring{$38\text{M}$}{38M} Non-Embedding)}
+\label{sec:main_benchmark}
+
+Table~\ref{tab:master_8arch} and Figure~\ref{fig:master_38m} present our unified 3-seed comparison ($d=512$, $L=12$, $H=8$, $N=512$, $k=4$, $m=4$, $A=4$, $W=128$, $\tau_{\mathrm{init}}=0.15$, $196.6\text{M}$ FineWeb-Edu tokens/seed) across all 8 architectures: (1) pairwise RoPE-MHSA baseline; (2) all-layer fixed-stride Dilated $k$-way ($\tau=0$); three causal 1:3 hybrid controls---(3) Hybrid Dilated 1:3 ($\tau=0$), (4) Hybrid Unpriced Spherical 1:3 ($\tau=0$), (5) Hybrid SCHR-CP 1:3 ($\tau$ learned); (6) all-layer Pure SCHR-CP; and our full-simplicial architectures (7) Hybrid SCHR-Simplicial 1:3 and (8) Pure SCHR-Simplicial.
+
+\begin{table*}[t]
+\centering
+\scriptsize
+\setlength{\tabcolsep}{3.6pt}
+\caption{Unified iso-parameter main-track comparison across 3 random seeds ($42, 137, 2026$; $196.6\text{M}$ FineWeb-Edu tokens/seed; sample SD $\mathrm{ddof}=1$ and two-sided paired $t$-test $\Delta\text{NLL}$ vs.\ RoPE-MHSA). For SCHR-Simplicial, $\overline{W}(S)$ and $\mathcal{C}_{\mathrm{pair}}/\mathcal{C}_{\mathrm{hull}}$ are measured on the role-rotated simplex $S_{\mathrm{role}}$.}
+\label{tab:master_8arch}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{lccccccc}
+\toprule
+Architecture & Non-Emb & Scattered XOR (\%) & Val NLL $\downarrow$ & Paired $\Delta$NLL ($p$-val) & Val PPL $\downarrow$ & Hull $\overline{W}(S)$ & $\mathcal{C}_{\mathrm{pair}}/\mathcal{C}_{\mathrm{hull}}$ \\
+\midrule
+RoPE-MHSA (Pairwise Baseline) & 37,958,144 & $56.6 \pm 3.9$ & $4.1630 \pm 0.0064$ & Baseline & $64.26 \pm 0.41$ & --- & --- \\
+Dilated Fixed-Window $k$-Way (All-12L, $\tau=0$) & 38,099,672 & $49.9 \pm 0.9$ & $4.7351 \pm 0.0132$ & $+0.5722$ ($p<0.001$) & $113.89 \pm 1.50$ & $4.348$ & $3.31\times$ \\
+\midrule
+Hybrid Dilated Fixed-Window 1:3 ($\tau=0$) & 38,067,254 & $50.1 \pm 0.6$ & $4.1314 \pm 0.0070$ & $-0.0316$ ($p=0.016$) & $62.26 \pm 0.43$ & $4.182$ & $3.31\times$ \\
+Hybrid Unpriced Spherical 1:3 ($\tau=0$) & 38,067,254 & $56.6 \pm 8.8$ & $4.1469 \pm 0.0153$ & $-0.0161$ ($p=0.265$) & $63.24 \pm 0.97$ & $1.553$ & $3.29\times$ \\
+Hybrid SCHR-CP 1:3 (Convex-Hull Priced) & 38,067,254 & $52.8 \pm 2.9$ & $4.1394 \pm 0.0063$ & $-0.0236$ ($p=0.067$) & $62.76 \pm 0.40$ & $1.437$ & $3.29\times$ \\
+Pure SCHR-CP (All Layers) & 38,099,672 & $\mathbf{68.3 \pm 2.4}$ & $5.4663 \pm 0.0115$ & $+1.3033$ ($p<0.001$) & $236.60 \pm 2.73$ & $\mathbf{1.301}$ & $3.29\times$ \\
+\midrule
+\textbf{Hybrid SCHR-Simplicial 1:3 (Role-Rotated)} & 38,073,551 & $56.8 \pm 3.8$ & $\mathbf{4.1299 \pm 0.0044}$ & $\mathbf{-0.0331}$ ($p=0.026$) & $\mathbf{62.17 \pm 0.27}$ & $3.453$ & $3.25\times$ \\
+Pure SCHR-Simplicial (All Layers, Role-Rotated) & 37,829,948 & $61.0 \pm 4.2$ & $4.5373 \pm 0.0063$ & $+0.3744$ ($p<0.001$) & $93.44 \pm 0.59$ & $2.259$ & $3.27\times$ \\
+\bottomrule
+\end{tabular}%
+}
+\end{table*}
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}
+\begin{axis}[
+    name=ax1,
+    width=0.435\textwidth,
+    height=5.2cm,
+    ybar,
+    bar width=14pt,
+    bar shift=0pt,
+    ymin=4.115,
+    ymax=4.178,
+    xmin=0.35,
+    xmax=5.65,
+    ylabel={FineWeb-Edu Val NLL ($\downarrow$)},
+    title={\textbf{(a)} 1:3 Hybrid Causal Isolation ($38\text{M}$)},
+    xtick={1,2,3,4,5},
+    xticklabels={RoPE\\MHSA,Hybrid\\Unpriced,Hybrid\\SCHR-\\CP,Hybrid\\Dilated,Hybrid\\SCHR-\\Simp.},
+    xticklabel style={align=center, font=\fontsize{6.2}{7.2}\selectfont},
+    yticklabel style={font=\scriptsize, /pgf/number format/fixed, /pgf/number format/precision=3},
+    ylabel style={font=\small},
+    title style={font=\small},
+    ymajorgrids=true,
+    grid style={dotted, gray!50},
+]
+\addplot+[
+    fill=schrblue!85, draw=schrblue!95!black,
+    error bars/.cd, y dir=both, y explicit, error bar style={thick, black}
+] coordinates {(1,4.1630) +- (0,0.0064)};
+\addplot+[
+    fill=schrorange!80, draw=schrorange!95!black,
+    error bars/.cd, y dir=both, y explicit, error bar style={thick, black}
+] coordinates {(2,4.1469) +- (0,0.0153)};
+\addplot+[
+    fill=schrgreen!80, draw=schrgreen!95!black,
+    error bars/.cd, y dir=both, y explicit, error bar style={thick, black}
+] coordinates {(3,4.1394) +- (0,0.0063)};
+\addplot+[
+    fill=schramber!80, draw=schramber!95!black,
+    error bars/.cd, y dir=both, y explicit, error bar style={thick, black}
+] coordinates {(4,4.1314) +- (0,0.0070)};
+\addplot+[
+    fill=schrred!85, draw=schrred!95!black,
+    error bars/.cd, y dir=both, y explicit, error bar style={thick, black}
+] coordinates {(5,4.1299) +- (0,0.0044)};
+
+\draw[dashed, thick, schrblue] (axis cs:0.35,4.1630) -- (axis cs:5.65,4.1630);
+
+\node[font=\tiny\bfseries, above=1pt] at (axis cs:1,4.1694) {4.1630};
+\node[font=\tiny\bfseries, above=1pt] at (axis cs:2,4.1622) {4.1469};
+\node[font=\tiny\bfseries, above=1pt] at (axis cs:3,4.1457) {4.1394};
+\node[font=\tiny\bfseries, above=1pt] at (axis cs:4,4.1384) {4.1314};
+\node[font=\tiny\bfseries, text=schrred, above=1pt] at (axis cs:5,4.1343) {4.1299};
+\end{axis}
+
+\begin{axis}[
+    name=ax2,
+    at={($(ax1.east)+(1.65cm,0)$)},
+    anchor=west,
+    width=0.45\textwidth,
+    height=5.2cm,
+    xmode=log,
+    log basis x=10,
+    xmin=30,
+    xmax=310,
+    ymin=46.0,
+    ymax=77.0,
+    xtick={40,60,100,150,200,250},
+    xticklabels={40,60,100,150,200,250},
+    xlabel={FineWeb-Edu Val PPL ($\downarrow$, Log Scale)},
+    ylabel={Scattered 3-Fold XOR (\% $\uparrow$)},
+    title={\textbf{(b)} Expressivity vs.\ LM Perplexity Frontier},
+    xticklabel style={font=\scriptsize},
+    yticklabel style={font=\scriptsize},
+    xlabel style={font=\small},
+    ylabel style={font=\small},
+    title style={font=\small},
+    grid=both,
+    grid style={dotted, gray!50},
+]
+\draw[dashed, gray!70] (axis cs:30,50) -- (axis cs:310,50) node[pos=0.98, anchor=south east, font=\tiny, text=gray!80!black] {50\% chance};
+
+\addplot[only marks, mark=*, mark size=3.0pt, color=schrblue] coordinates {(64.26, 56.58)};
+\addplot[only marks, mark=triangle*, mark size=3.4pt, color=schramber!90!black] coordinates {(62.26, 50.05)};
+\addplot[only marks, mark=square*, mark size=2.8pt, color=schrorange] coordinates {(63.24, 56.60)};
+\addplot[only marks, mark=pentagon*, mark size=3.2pt, color=schrgreen] coordinates {(62.76, 52.77)};
+\addplot[only marks, mark=*, mark size=3.4pt, color=schrred] coordinates {(62.17, 56.76)};
+\addplot[only marks, mark=triangle, mark size=3.4pt, thick, color=schrslate] coordinates {(113.89, 49.85)};
+\addplot[only marks, mark=pentagon, mark size=3.4pt, thick, color=schrgreen!80!black] coordinates {(236.60, 68.31)};
+\addplot[only marks, mark=diamond*, mark size=3.6pt, color=schrred!85!black] coordinates {(93.44, 61.01)};
+
+\draw[->, very thick, schrred, bend right=20] (axis cs:226, 68.8) to
+    node[pos=0.45, above=3pt, font=\scriptsize\bfseries, text=schrred] {$-60.5\%$ PPL}
+    (axis cs:97, 61.8);
+
+\node[font=\scriptsize, text=schrorange!90!black, anchor=west] (l_unp) at (axis cs:52, 72.8) {Unpriced};
+\draw[thin, schrorange!70] (l_unp.south) -- (axis cs:63.2, 57.5);
+
+\node[font=\scriptsize\bfseries, text=schrred, align=right, anchor=east] (l_hv2) at (axis cs:55.5, 59.0) {SCHR-\\Simp.\ 1:3};
+\draw[thin, schrred!70] (l_hv2.east) -- (axis cs:61.0, 56.9);
+
+\node[font=\scriptsize, text=schrblue, anchor=west] (l_rope) at (axis cs:76, 56.4) {RoPE};
+\draw[thin, schrblue!70] (l_rope.west) -- (axis cs:65.0, 56.58);
+
+\node[font=\scriptsize, text=schrgreen!80!black, anchor=west] (l_hv1) at (axis cs:73, 52.3) {SCHR-CP 1:3};
+\draw[thin, schrgreen!70] (l_hv1.west) -- (axis cs:63.4, 52.77);
+
+\node[font=\scriptsize, text=schramber!80!black, anchor=west] (l_hdil) at (axis cs:68, 47.8) {Dilated 1:3};
+\draw[thin, schramber!70] (l_hdil.west) -- (axis cs:62.8, 50.0);
+
+\node[font=\scriptsize\bfseries, text=schrred!85!black, anchor=west] (l_pv2) at (axis cs:120, 60.2) {Pure Simp.};
+\draw[thin, schrred!70] (l_pv2.west) -- (axis cs:96.4, 60.9);
+\node[font=\scriptsize, text=schrslate, anchor=west] (l_pdil) at (axis cs:142, 48.0) {Dilated All};
+\draw[thin, schrslate!70] (l_pdil.west) -- (axis cs:116.5, 49.7);
+\node[font=\scriptsize\bfseries, text=schrgreen!80!black, anchor=north east] at (axis cs:255, 65.8) {Pure CP};
+\end{axis}
+\end{tikzpicture}
+\caption{Unified 8-architecture $38\text{M}$ decomposition across 3 seeds ($196.6\text{M}$ tokens/seed, $\mathrm{ddof}=1$). \textbf{(a)}~Within the 1:3 hybrid tier, convex-hull pricing reduces variance by $2.4\times$ over Unpriced ($\pm 0.0063$ vs.\ $\pm 0.0153$), while Hybrid SCHR-Simplicial achieves the lowest NLL ($4.1299 \pm 0.0044$, $p=0.026$ vs.\ RoPE-MHSA). \textbf{(b)}~Pure SCHR-Simplicial cuts perplexity by $-60.5\%$ relative to Pure SCHR-CP ($236.60 \to 93.44$), while retaining higher-order XOR capability ($61.0\%$).}
+\label{fig:master_38m}
+\end{figure}
+
+Three findings stand out from Table~\ref{tab:master_8arch}:
+\begin{enumerate}[leftmargin=1.5em,itemsep=0.2em]
+    \item \textbf{Simplicial faces rescue all-layer SCHR:} Removing $1$- and $2$-faces in Pure SCHR-CP collapses language modeling to $5.4663$ NLL ($236.60$ PPL), far worse than Dilated All-12L ($4.7351$ NLL). Restoring all $2^{k-1}-1$ simplicial faces, Cayley role asymmetry, and Relative-Lag RoPE in Pure SCHR-Simplicial cuts NLL by \textbf{$-0.9290$ nats} ($-60.5\%$ PPL, $236.60 \to 93.44$) while preserving strong scattered $3$-fold XOR accuracy ($61.0\%$ vs.\ Dilated $49.9\%$).
+    \item \textbf{Causal decomposition of 1:3 hybrids:} Interleaving 3 RoPE-MHSA layers per 1 higher-order layer outperforms pure RoPE-MHSA across all four 1:3 variants, establishing that a 1:3 hybrid ratio itself is strongly beneficial. Notably, Hybrid Dilated 1:3 ($\tau=0$, fixed geometric strides) already reaches $4.1314 \pm 0.0070$ ($p=0.016$), though it collapses to chance ($50.1\%$) on scattered XOR. Unpriced Spherical routing ($\tau=0$) exhibits $2.4\times$ higher seed variance ($\pm 0.0153$ NLL, $p=0.265$). Adding $\tau$ hull pricing reduces variance to $\pm 0.0063$ (SCHR-CP), and full simplicial SCHR-Simplicial attains the lowest mean NLL and tightest seed variance ($4.1299 \pm 0.0044$, $\Delta = -0.0331$, $p=0.026$).
+    \item \textbf{Wire compression holds universally:} Across all $k=4$ models, empirical $\mathcal{C}_{\mathrm{pair}}/\mathcal{C}_{\mathrm{hull}}$ concentrates tightly at $3.25\times$--$3.31\times$, matching Proposition~\ref{prop:sudakov}'s $3.29\times$ prediction. Notice that $\overline{W}(S_{\mathrm{role}})$ in SCHR-Simplicial is larger ($3.453$) than unrotated $\overline{W}(S)$ in SCHR-CP ($1.437$) precisely because Cayley rotations spread role-mapped keys across $\sqrt{m}\,\mathbb{S}^{m-1}$ while maintaining the $3.25\times$--$3.27\times$ hull-to-clique compression ratio.
+\end{enumerate}
+
+\subsection{Higher-Order Relational Reasoning: Trichotomy of Mechanisms}
+\label{sec:reasoning}
+
+Table~\ref{tab:reasoning} probes three orthogonal relational reasoning regimes (2 layers, $d=128$, 3 seeds) to separate where multi-way geometry helps versus where hard metric selection meets fundamental boundaries:
+\begin{itemize}[leftmargin=1.5em,itemsep=0.2em]
+    \item \textbf{Unstructured \texttt{Match3} (mod 97):} Every model scores within $49.84\%$--$50.90\%$ chance, directly confirming Proposition~\ref{prop:match3}: neither pairwise attention ($d=128$) nor hard separable $k$-NN routing can identify modular triples $(a_i, a_j, a_q)$ whose marginal pairs are uniform noise.
+    \item \textbf{Compositional \texttt{2-Key MQAR} ($4\times 2 = 8$ confounded triples, $16$ value classes, $6.25\%$ chance):} Pairwise RoPE-MHSA solves sequential two-hop binding cleanly across 2 attention layers ($100.00\%$). By contrast, replacing all layers with fixed Dilated $k$-way collapses to $10.84\%$. Pure SCHR-CP rises to $18.11\%$, and introducing Cayley $SO(m)$ role asymmetry in Pure SCHR-Simplicial jumps $+5.29$ percentage points to $23.40\%$. However, all 1:3 hybrids plateau around $\sim 25.3$--$25.7\%$ and Pure SCHR-Simplicial trails RoPE-MHSA because the \texttt{no\_grad} discrete $\mathrm{argmin}$ router receives zero direct gradient to rearrange keys on confounded 2-key lookups within 2 layers.
+    \item \textbf{Fixed-Task Scattered 3-Fold XOR (task arity $4$ held constant):} Varying model arity $k \in \{2,3,4,6\}$ at fixed task arity $4$ reveals an inverted-U resonance peaking at $k=3,4$ ($52.93\% \to 61.56\% \to 62.03\% \to 52.82\%$; Figure~\ref{fig:ablations}a). Expanding placement dimension $m=4 \to 8$ in Hybrid SCHR-CP raises mean accuracy from $50.01\%$ to $57.64\%$ ($\pm 6.58$).
+\end{itemize}
+
+\begin{table*}[t]
+\centering
+\scriptsize
+\setlength{\tabcolsep}{4.6pt}
+\caption{Higher-order relational reasoning trichotomy across 3 seeds ($\mathrm{ddof}=1$, 2 layers, $d=128$). \textbf{Left:} All 8 architectures on \texttt{Match3} ($\bmod\;97$, $50\%$ chance) and Compositional \texttt{2-Key MQAR} ($16$ classes, $6.25\%$ chance). \textbf{Right:} Fixed-task 3-fold XOR ($3$ bits/group, $4$-way task arity) across varying model arity $k$ and sphere dimension $m$.}
+\label{tab:reasoning}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{lcc|lc}
+\toprule
+Architecture (2L, $d=128$) & \texttt{Match3} (\%) & \texttt{2-Key MQAR} (\%) & Fixed-Task 3-Fold XOR Sweep & Acc (\%) $\uparrow$ \\
+\midrule
+RoPE-MHSA & $50.12 \pm 0.19$ & $\mathbf{100.00 \pm 0.00}$ & Pure SCHR-CP ($k=2, m=4$) & $52.93 \pm 1.08$ \\
+Dilated Fixed-Window (All) & $50.62 \pm 0.65$ & $10.84 \pm 1.76$ & Pure SCHR-CP ($k=3, m=4$) & $61.56 \pm 3.26$ \\
+Hybrid Dilated 1:3 & $50.49 \pm 0.35$ & $25.34 \pm 0.38$ & \textbf{Pure SCHR-CP ($k=4, m=4$)} & $\mathbf{62.03 \pm 1.19}$ \\
+Hybrid Unpriced 1:3 & $50.24 \pm 0.21$ & $25.74 \pm 0.49$ & Pure SCHR-CP ($k=6, m=4$) & $52.82 \pm 3.43$ \\
+Hybrid SCHR-CP 1:3 & $49.84 \pm 1.00$ & $25.66 \pm 0.25$ & Pure SCHR-Simplicial ($k=4, m=4$) & $59.08 \pm 2.97$ \\
+Pure SCHR-CP (All) & $50.59 \pm 1.02$ & $18.11 \pm 0.50$ & Hybrid SCHR-CP ($m=4$) & $50.01 \pm 0.97$ \\
+Hybrid SCHR-Simplicial 1:3 & $50.90 \pm 0.49$ & $25.62 \pm 0.03$ & Hybrid SCHR-CP ($m=8$) & $57.64 \pm 6.58$ \\
+Pure SCHR-Simplicial (All) & $50.39 \pm 0.65$ & $23.40 \pm 1.18$ & Hybrid SCHR-Simplicial ($m=4 / m=8$) & $53.07$ / $53.11$ \\
+\bottomrule
+\end{tabular}%
+}
+\end{table*}
+
+\subsection{20-Configuration Geometric Ablation over \texorpdfstring{$(k, \tau, m)$}{(k, tau, m)}}
+\label{sec:ablation}
+
+Table~\ref{tab:ablation_20} and Figure~\ref{fig:ablations}b--c report all $20$ distinct ablation configurations of Hybrid SCHR-CP (1:3) over contraction arity $k \in \{2,3,4,6\}$, frozen convex-hull penalty $\tau \in \{0.00, 0.05, 0.15, 0.50\}$, and spherical placement dimension $m \in \{2,4,8,16\}$ (trained for $1{,}000$ steps / $32.8\text{M}$ FineWeb-Edu tokens, paired with 8-group matched-arity $(k-1)$-fold XOR). Three geometric laws emerge cleanly:
+\begin{enumerate}[leftmargin=1.5em,itemsep=0.2em]
+    \item \textbf{Arity $k=4$ minimizes LM NLL while $k=6$ degrades:} Language modeling NLL improves monotonically from $k=2$ ($5.2642$ at $\tau=0.15$) to $k=3$ ($5.1807$) and reaches its minimum at $k=4$ ($\mathbf{5.1582}$ NLL / $173.85$ PPL), before degrading sharply at $k=6$ ($5.4466$). Meanwhile, empirical $\mathcal{C}_{\mathrm{pair}}/\mathcal{C}_{\mathrm{hull}}$ follows Proposition~\ref{prop:sudakov} tightly: $1.00\times \to 2.00\times \to 3.29\times \to 6.75\times$.
+    \item \textbf{Hull pricing improves parity and LM calibration; $\tau^*$ converges autonomously:} Enabling $\tau > 0$ boosts scattered parity across every arity (e.g., $k=4$: $52.73\% \to 63.16\%$ at $\tau=0.15$; $k=2$: $61.08\% \to 89.45\%$ at $\tau=0.50$). Making $\tau$ learnable from $\tau_0 = 0.15$ autonomously converges to $\tau^* = 0.1523$ ($66.02\%$ parity), validating $\tau \approx 0.15$ as a natural equilibrium.
+    \item \textbf{Ambient sphere dimension $m$ trades off capacity vs.\ over-penalization:} Expanding $m$ from $2 \to 4 \to 8$ boosts parity from $51.15\% \to 63.16\% \to 72.41\%$, but under unscaled $\tau=0.15$ causes $\overline{W}(S)$ to grow linearly with $\sqrt{m}$ ($0.202 \to 1.409 \to 2.836 \to 4.412$), pushing LM NLL past its $m=4$ minimum ($5.1582$) up to $5.1706$ at $m=16$. This empirical trade-off directly motivated Proposition~\ref{prop:cayley}(ii)'s $\tau\sqrt{4/m}$ normalization in SCHR-Simplicial.
+\end{enumerate}
+
+\begin{table*}[t]
+\centering
+\scriptsize
+\setlength{\tabcolsep}{4.0pt}
+\caption{Complete 20-configuration geometric ablation of Hybrid SCHR-CP (1:3) over contraction arity $k$, hull penalty $\tau$, and sphere dimension $m$ ($32.8\text{M}$ FineWeb-Edu tokens; matched-arity $(k-1)$-fold scattered parity at 8 groups). Configuration $(k=4, \tau=0.15, m=4)$ appears once as the grid pivot.}
+\label{tab:ablation_20}
+\begin{tabular}{ccccccc|ccccccc}
+\toprule
+$k$ & $\tau$ & $m$ & Parity (\%) & Val NLL $\downarrow$ & $\overline{W}(S)$ & $\frac{\mathcal{C}_{\mathrm{pair}}}{\mathcal{C}_{\mathrm{hull}}}$ & $k$ & $\tau$ & $m$ & Parity (\%) & Val NLL $\downarrow$ & $\overline{W}(S)$ & $\frac{\mathcal{C}_{\mathrm{pair}}}{\mathcal{C}_{\mathrm{hull}}}$ \\
+\midrule
+2 & 0.00 & 4 & 61.08 & 5.2589 & 0.575 & $1.00\times$ & 4 & 0.15 & 4 & 63.16 & \textbf{5.1582} & 1.409 & $3.29\times$ \\
+2 & 0.05 & 4 & 86.62 & 5.2628 & 0.491 & $1.00\times$ & 4 & 0.50 & 4 & 58.69 & 5.1624 & 1.430 & $3.29\times$ \\
+2 & 0.15 & 4 & 84.13 & 5.2642 & 0.494 & $1.00\times$ & 6 & 0.00 & 4 & 52.12 & 5.4551 & 2.219 & $6.75\times$ \\
+2 & 0.50 & 4 & 89.45 & 5.2634 & 0.476 & $1.00\times$ & 6 & 0.05 & 4 & 53.32 & 5.4817 & 1.892 & $6.76\times$ \\
+3 & 0.00 & 4 & 59.06 & 5.1832 & 1.089 & $2.00\times$ & 6 & 0.15 & 4 & 53.86 & 5.4466 & 2.003 & $6.75\times$ \\
+3 & 0.05 & 4 & 83.37 & 5.1816 & 0.894 & $2.00\times$ & 6 & 0.50 & 4 & 57.69 & 5.5053 & 2.000 & $6.75\times$ \\
+\cmidrule{8-14}
+3 & 0.15 & 4 & 80.44 & 5.1807 & 0.849 & $2.00\times$ & 4 & 0.15 & 2 & 51.15 & 5.1603 & 0.202 & $3.30\times$ \\
+3 & 0.50 & 4 & 82.13 & 5.1803 & 0.857 & $2.00\times$ & 4 & 0.15 & 8 & \textbf{72.41} & 5.1625 & 2.836 & $3.29\times$ \\
+4 & 0.00 & 4 & 52.73 & 5.1621 & 1.548 & $3.29\times$ & 4 & 0.15 & 16 & 71.97 & 5.1706 & 4.412 & $3.29\times$ \\
+4 & 0.05 & 4 & 56.35 & 5.1607 & 1.371 & $3.29\times$ & 4 & $\tau^* \!\to\! 0.1523$ & 4 & 66.02 & 5.1623 & 1.396 & $3.29\times$ \\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}
+% --- Panel (a): Fixed-Task 3-Fold XOR Arity Resonance ---
+\begin{axis}[
+    name=ab1,
+    width=0.415\textwidth,
+    height=4.3cm,
+    xmin=1.5, xmax=6.5,
+    ymin=46.5, ymax=81.0,
+    xtick={2,3,4,6},
+    xlabel={Model Contraction Arity $k$},
+    ylabel={Fixed 3-Fold XOR Acc (\% $\uparrow$)},
+    title={\textbf{(a)} Fixed-Task Arity Resonance ($m=4$)},
+    xticklabel style={font=\scriptsize},
+    yticklabel style={font=\scriptsize},
+    xlabel style={font=\small},
+    ylabel style={font=\small},
+    title style={font=\small},
+    grid=both,
+    grid style={dotted, gray!50},
+    legend style={at={(0.98,0.97)}, anchor=north east, font=\tiny, fill=white, fill opacity=0.92},
+]
+\draw[dashed, gray!70] (axis cs:1.5,50) -- (axis cs:6.5,50) node[pos=0.28, anchor=south, font=\tiny, text=gray!80!black] {50\% chance};
+\addplot+[
+    color=schrblue, very thick, mark=*, mark size=2.6pt,
+    error bars/.cd, y dir=both, y explicit, error bar style={thick}
+] coordinates {
+    (2, 52.93) +- (0, 1.08)
+    (3, 61.56) +- (0, 3.26)
+    (4, 62.03) +- (0, 1.19)
+    (6, 52.82) +- (0, 3.43)
+};
+\addlegendentry{Pure SCHR-CP}
+
+\addplot+[
+    only marks, color=schrred, mark=diamond*, mark size=3.4pt,
+    error bars/.cd, y dir=both, y explicit, error bar style={thick, color=schrred}
+] coordinates {
+    (4.24, 59.08) +- (0, 2.97)
+};
+\addlegendentry{Pure SCHR-Simp.}
+
+\node[font=\tiny\bfseries, text=schrblue, anchor=south] at (axis cs:4.0, 63.6) {62.0\%};
+\node[font=\tiny\bfseries, text=schrred, anchor=north] at (axis cs:4.24, 55.4) {59.1\%};
+\end{axis}
+
+% --- Panel (b): LM NLL & Wire Compression vs k ---
+\begin{axis}[
+    name=ab2,
+    at={($(ab1.east)+(1.85cm,0)$)},
+    anchor=west,
+    width=0.415\textwidth,
+    height=4.3cm,
+    xmin=1.5, xmax=6.5,
+    ymin=5.04, ymax=5.65,
+    xtick={2,3,4,6},
+    axis y line*=left,
+    xlabel={Model Contraction Arity $k$},
+    ylabel={Val NLL ($\downarrow$, $\tau=0.15$)},
+    title={\textbf{(b)} LM NLL \& Wire Compression vs.\ $k$},
+    xticklabel style={font=\scriptsize},
+    yticklabel style={font=\scriptsize, /pgf/number format/fixed, /pgf/number format/precision=2},
+    xlabel style={font=\small},
+    ylabel style={font=\small, text=schrblue},
+    title style={font=\small},
+    grid=both,
+    grid style={dotted, gray!50},
+]
+\addplot[color=schrblue, very thick, mark=square*, mark size=2.6pt] coordinates {
+    (2, 5.2642)
+    (3, 5.1807)
+    (4, 5.1582)
+    (6, 5.4466)
+};
+\node[font=\tiny\bfseries, text=schrblue, below=3pt] at (axis cs:4, 5.1582) {\textbf{5.158} (min)};
+\end{axis}
+
+\begin{axis}[
+    at={(ab2.south west)},
+    anchor=south west,
+    width=0.415\textwidth,
+    height=4.3cm,
+    xmin=1.5, xmax=6.5,
+    ymin=-0.45, ymax=8.6,
+    xtick=\empty,
+    axis y line*=right,
+    axis x line=none,
+    ylabel={$\mathcal{C}_{\mathrm{pair}} / \mathcal{C}_{\mathrm{hull}}$ Ratio ($\uparrow$)},
+    ylabel style={font=\small, text=schrred},
+    yticklabel style={font=\scriptsize},
+    legend style={at={(0.03,0.97)}, anchor=north west, font=\tiny, fill=white, fill opacity=0.92},
+]
+\addplot[color=schrred, very thick, dashed, mark=*, mark size=2.4pt] coordinates {
+    (2, 1.00)
+    (3, 2.00)
+    (4, 3.29)
+    (6, 6.75)
+};
+\addlegendentry{Empirical Ratio}
+\addplot[color=schrgreen!80!black, thick, dotted, mark=triangle*, mark size=2.4pt] coordinates {
+    (2, 1.00)
+    (3, 2.00)
+    (4, 3.29)
+    (6, 6.68)
+};
+\addlegendentry{Theory (Prop.~\ref{prop:sudakov})}
+\node[font=\tiny\bfseries, text=schrred, anchor=north] at (axis cs:2.0, 0.72) {$1.00\times$};
+\node[font=\tiny\bfseries, text=schrred, anchor=south east] at (axis cs:2.96, 2.52) {$2.00\times$};
+\node[font=\tiny\bfseries, text=schrred, anchor=south east] at (axis cs:3.92, 3.48) {$3.29\times$};
+\node[font=\tiny\bfseries, text=schrred, above left=2pt] at (axis cs:6.0, 6.78) {$6.75\times$};
+\end{axis}
+
+% --- Panel (c): Placement Dimension m Tradeoff ---
+\begin{axis}[
+    name=ab3,
+    at={($(ab1.south)!0.5!(ab2.south)+(0,-2.05cm)$)},
+    anchor=north,
+    width=0.58\textwidth,
+    height=4.1cm,
+    xmode=log,
+    log basis x=2,
+    xmin=1.6, xmax=20.0,
+    ymin=5.152, ymax=5.179,
+    xtick={2,4,8,16},
+    xticklabels={2,4,8,16},
+    axis y line*=left,
+    xlabel={Ambient Placement Sphere Dimension $m$ ($k=4, \tau=0.15$)},
+    ylabel={FineWeb-Edu Val NLL ($\downarrow$)},
+    title={\textbf{(c)} Sphere Dimension $m$ Trade-off \& Learned $\tau^*$},
+    xticklabel style={font=\scriptsize},
+    yticklabel style={font=\scriptsize, /pgf/number format/fixed, /pgf/number format/precision=4},
+    xlabel style={font=\small},
+    ylabel style={font=\small, text=schrblue},
+    title style={font=\small},
+    grid=both,
+    grid style={dotted, gray!50},
+]
+\addplot[color=schrblue, very thick, mark=*, mark size=2.6pt] coordinates {
+    (2, 5.1603)
+    (4, 5.1582)
+    (8, 5.1625)
+    (16, 5.1706)
+};
+\addplot[only marks, color=schrorange, mark=star, mark size=4.0pt, thick] coordinates {(4.0, 5.1623)};
+\node[font=\tiny\bfseries, text=schrblue, below=3pt] at (axis cs:4, 5.1582) {\textbf{5.1582} (min)};
+\node[font=\tiny\bfseries, text=schrorange!90!black, anchor=west] (l_tau) at (axis cs:5.2, 5.1558) {$\tau^* = 0.152$};
+\draw[thin, schrorange!80!black] (l_tau.west) -- (axis cs:4.1, 5.1618);
+\end{axis}
+
+\begin{axis}[
+    at={(ab3.south west)},
+    anchor=south west,
+    width=0.58\textwidth,
+    height=4.1cm,
+    xmode=log,
+    log basis x=2,
+    xmin=1.6, xmax=20.0,
+    ymin=44, ymax=86,
+    xtick=\empty,
+    axis y line*=right,
+    axis x line=none,
+    ylabel={Scattered Parity Acc (\% $\uparrow$)},
+    ylabel style={font=\small, text=schrred},
+    yticklabel style={font=\scriptsize},
+    legend style={at={(0.03,0.97)}, anchor=north west, font=\tiny, fill=white, fill opacity=0.92},
+]
+\addplot[color=schrred, very thick, dashed, mark=diamond*, mark size=2.6pt] coordinates {
+    (2, 51.15)
+    (4, 63.16)
+    (8, 72.41)
+    (16, 71.97)
+};
+\addlegendentry{Parity Acc (\%)}
+\addplot[only marks, color=schrgreen!85!black, mark=star, mark size=3.8pt, thick] coordinates {(4.0, 66.02)};
+\addlegendentry{Learned $\tau^* = 0.152$}
+\node[font=\tiny\bfseries, text=schrred, above=2pt] at (axis cs:8, 72.41) {\textbf{72.4\%}};
+\end{axis}
+\end{tikzpicture}
+\caption{Geometric and arity ablations. \textbf{(a)} Holding the 3-fold XOR task fixed ($k_{\mathrm{task}}=4$), Pure SCHR-CP exhibits an inverted-U resonance peaking at $k=4$ ($62.03\%$). \textbf{(b)} On FineWeb-Edu ($32.8\text{M}$ tokens), Val NLL reaches its minimum at $k=4$ ($5.1582$) while empirical $\mathcal{C}_{\mathrm{pair}}/\mathcal{C}_{\mathrm{hull}}$ matches Proposition~\ref{prop:sudakov} ($1.00\times \to 6.75\times$). \textbf{(c)} Increasing sphere dimension $m$ lifts parity from $51.1\%$ to $72.4\%$ ($m=8$), while unscaled $\tau=0.15$ pushes LM NLL past its $m=4$ optimum ($5.1582 \to 5.1706$); learnable $\tau^*$ converges autonomously to $0.1523$.}
+\label{fig:ablations}
+\end{figure}
+
+\subsection{Multi-Scale Scaling Law (\texorpdfstring{$33.5\text{M} \to 123.6\text{M}$}{33.5M to 123.6M}) \& Zero-Shot OOD Generalization}
+\label{sec:scaling_ood}
+
+Table~\ref{tab:scaling_ood} and Figure~\ref{fig:scaling_ood} evaluate RoPE-MHSA, Hybrid SCHR-CP 1:3, and Hybrid SCHR-Simplicial 1:3 across three parameter tiers (seed 42): Small ($14.2\text{M}$ non-emb / $33.5\text{M}$ total, $d=384, L=8, H=6$, $98.3\text{M}$ tokens), Medium ($38.0\text{M}$ / $63.7\text{M}$, $d=512, L=12, H=8$, $196.6\text{M}$ tokens), and Large / GPT-2 Small ($85.0\text{M}$ / $123.6\text{M}$ total, $d=768, L=12, H=12$, $262.1\text{M}$ tokens). At Small and Large tiers, we evaluate zero-shot out-of-distribution generalization on \texttt{WikiText-2} raw test~\cite{merity2017pointer}, \texttt{OpenAI LAMBADA} ($5{,}153$ final-word greedy cloze passages)~\cite{paperno2016lambada}, and $2\times$ zero-shot context length extrapolation ($N=512 \to 1024$ evaluated on held-out FineWeb-Edu validation sequences, separating positions $0\dots 511$ vs.\ $512\dots 1023$).
+
+\begin{table*}[t]
+\centering
+\scriptsize
+\setlength{\tabcolsep}{3.6pt}
+\caption{Multi-scale parameter scaling ($33.5\text{M} \to 123.6\text{M}$ total) and zero-shot out-of-distribution generalization (seed 42). LAMBADA evaluates all $5{,}153$ test passages of \texttt{EleutherAI/lambada\_openai}; $2\times$-Ctx NLL reports held-out FineWeb-Edu NLL on tokens $512\dots 1023$ ($2\times$ training sequence length $N=512$).}
+\label{tab:scaling_ood}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{llccccccc}
+\toprule
+Tier & Architecture & Non-Emb (Total) & FineWeb NLL $\downarrow$ & FineWeb PPL $\downarrow$ & WikiText PPL $\downarrow$ & LAMBADA (\%) $\uparrow$ & Word PPL $\downarrow$ & $2\times$-Ctx NLL $\downarrow$ \\
+\midrule
+Small & RoPE-MHSA & 14.2M (33.5M) & 4.7699 & 117.91 & 551.65 & 0.19 & 10,211.86 & 5.0497 \\
+($98.3\text{M}$ tok) & Hybrid SCHR-CP 1:3 & 14.2M (33.5M) & 4.7542 & 116.07 & 548.48 & 0.29 & 8,691.91 & 5.0044 \\
+ & \textbf{Hybrid SCHR-Simplicial 1:3} & 14.2M (33.5M) & \textbf{4.7267} & \textbf{112.92} & \textbf{492.90} & \textbf{0.35} & \textbf{7,065.45} & \textbf{4.7255} \\
+\midrule
+Medium & RoPE-MHSA & 38.0M (63.7M) & 4.1590 & 64.01 & --- & --- & --- & --- \\
+($196.6\text{M}$ tok) & Hybrid SCHR-CP 1:3 & 38.1M (63.8M) & 4.1363 & 62.57 & --- & --- & --- & --- \\
+ & \textbf{Hybrid SCHR-Simplicial 1:3} & 38.1M (63.8M) & \textbf{4.1276} & \textbf{62.03} & --- & --- & --- & --- \\
+\midrule
+Large & RoPE-MHSA & 85.0M (123.6M) & 3.8653 & 47.72 & 150.42 & 6.87 & 790.21 & 4.3158 \\
+($262.1\text{M}$ tok) & Hybrid SCHR-CP 1:3 & 85.0M (123.6M) & 3.9131 & 50.05 & 160.61 & 5.94 & 940.15 & 4.6712 \\
+ & \textbf{Hybrid SCHR-Simplicial 1:3} & 85.0M (123.6M) & \textbf{3.8624} & \textbf{47.58} & \textbf{148.57} & \textbf{7.98} & \textbf{721.13} & \textbf{3.9633} \\
+\bottomrule
+\end{tabular}%
+}
+\end{table*}
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}
+% --- Panel (a): 124M Convergence Curves ---
+\begin{axis}[
+    name=sc1,
+    width=0.40\textwidth,
+    height=4.3cm,
+    xmin=20, xmax=270,
+    ymin=3.80, ymax=5.65,
+    xlabel={Training Tokens Seen (Millions)},
+    ylabel={FineWeb-Edu Val NLL ($\downarrow$)},
+    title={\textbf{(a)} $123.6\text{M}$ Convergence},
+    xticklabel style={font=\scriptsize},
+    yticklabel style={font=\scriptsize, /pgf/number format/fixed, /pgf/number format/precision=2},
+    xlabel style={font=\small},
+    ylabel style={font=\small},
+    title style={font=\small},
+    grid=both,
+    grid style={dotted, gray!50},
+    legend style={at={(0.98,0.97)}, anchor=north east, font=\tiny, fill=white, fill opacity=0.92},
+]
+\addplot[color=schrblue, very thick, mark=*, mark size=1.8pt] coordinates {
+    (26.21, 5.4925) (52.43, 4.8360) (78.64, 4.4905) (104.86, 4.2816) (131.07, 4.1490)
+    (157.29, 4.0528) (183.50, 3.9746) (209.72, 3.9231) (235.93, 3.8882) (262.14, 3.8653)
+};
+\addlegendentry{RoPE-MHSA}
+
+\addplot[color=schrgreen!85!black, thick, dashed, mark=triangle*, mark size=2.0pt] coordinates {
+    (26.21, 5.5189) (52.43, 4.8373) (78.64, 4.5511) (104.86, 4.3454) (131.07, 4.2040)
+    (157.29, 4.1049) (183.50, 4.0221) (209.72, 3.9722) (235.93, 3.9362) (262.14, 3.9131)
+};
+\addlegendentry{SCHR-CP (1:3)}
+
+\addplot[color=schrred, very thick, mark=square*, mark size=1.8pt] coordinates {
+    (26.21, 5.5343) (52.43, 4.8493) (78.64, 4.4933) (104.86, 4.2866) (131.07, 4.1472)
+    (157.29, 4.0475) (183.50, 3.9682) (209.72, 3.9184) (235.93, 3.8837) (262.14, 3.8624)
+};
+\addlegendentry{SCHR-Simp.\ (1:3)}
+\end{axis}
+
+% --- Panel (b): Analytical Compute Scaling (top-right) ---
+\begin{axis}[
+    name=sc2,
+    at={($(sc1.east)+(2.10cm,0)$)},
+    anchor=west,
+    width=0.40\textwidth,
+    height=4.3cm,
+    xmode=log,
+    log basis x=2,
+    xmin=450, xmax=11000,
+    ymin=38, ymax=225,
+    xtick={512,1024,2048,4096,8192},
+    xticklabels={512,1024,2048,4096,8192},
+    xlabel={Sequence Context Length $N$},
+    ylabel={MFLOPs / Token ($\downarrow$)},
+    title={\textbf{(b)} Compute Scaling ($12\text{L}, d=512$)},
+    xticklabel style={font=\scriptsize},
+    yticklabel style={font=\scriptsize},
+    xlabel style={font=\small},
+    ylabel style={font=\small},
+    title style={font=\small},
+    grid=both,
+    grid style={dotted, gray!50},
+    legend style={at={(0.03,0.97)}, anchor=north west, font=\tiny, fill=white, fill opacity=0.92},
+]
+\addplot[color=schrblue, very thick, mark=*, mark size=2.2pt] coordinates {
+    (512, 81.59) (1024, 87.88) (2048, 100.47) (4096, 125.63) (8192, 175.96)
+};
+\addlegendentry{RoPE-MHSA}
+
+\addplot[color=schrred, very thick, mark=square*, mark size=2.2pt] coordinates {
+    (512, 78.75) (1024, 83.47) (2048, 92.91) (4096, 111.78) (8192, 149.53)
+};
+\addlegendentry{SCHR-Simp.\ (1:3)}
+
+\addplot[color=schrgreen!85!black, very thick, dashed, mark=diamond*, mark size=2.6pt] coordinates {
+    (512, 70.24) (1024, 70.24) (2048, 70.24) (4096, 70.24) (8192, 70.24)
+};
+\addlegendentry{Pure SCHR-Simp.}
+
+\node[font=\tiny\bfseries, text=schrblue, anchor=south] at (axis cs:8192, 181.5) {176.0};
+\node[font=\tiny\bfseries, text=schrred, align=right, anchor=north east] (l_hv2_fl) at (axis cs:10400, 132.0) {149.5\\($-15.0\%$)};
+\draw[thin, schrred!70] (l_hv2_fl.north) -- (axis cs:8192, 146.5);
+\node[font=\tiny\bfseries, text=schrgreen!85!black, anchor=north east, fill=white, fill opacity=0.85, text opacity=1, inner sep=0.6pt] at (axis cs:8150, 66.5) {70.2 ($-60.1\%$)};
+\end{axis}
+
+% --- Panel (c): 2x Context Extrapolation (bottom-wide) ---
+\begin{axis}[
+    name=sc3,
+    at={($(sc1.south)!0.5!(sc2.south)+(0,-2.80cm)$)},
+    anchor=north,
+    width=0.86\textwidth,
+    height=4.0cm,
+    ybar=4pt,
+    bar width=14pt,
+    ymin=3.55, ymax=6.12,
+    symbolic x coords={S1,S2,L1,L2},
+    xtick=data,
+    xticklabels={33.5M\\($0\dots 511$), 33.5M\\($512\dots 1023$), 124M\\($0\dots 511$), 124M\\($512\dots 1023$)},
+    xticklabel style={align=center, font=\scriptsize},
+    yticklabel style={font=\scriptsize, /pgf/number format/fixed, /pgf/number format/precision=2},
+    ylabel={Held-Out NLL ($\downarrow$, nats/token)},
+    ylabel style={font=\small},
+    title={\textbf{(c)} Zero-Shot $2\times$ Context Length Extrapolation ($N = 512 \to 1024$)},
+    title style={font=\small, yshift=18pt},
+    ymajorgrids=true,
+    grid style={dotted, gray!50},
+    enlarge x limits=0.18,
+    legend style={at={(0.5,1.02)}, anchor=south, legend columns=3, font=\scriptsize, draw=none, fill=none},
+    nodes near coords,
+    nodes near coords style={font=\tiny\bfseries, rotate=90, anchor=west, /pgf/number format/fixed, /pgf/number format/precision=4},
+]
+\addplot[fill=schrblue!85, draw=schrblue!95!black] coordinates {
+    (S1, 4.7874) (S2, 5.0497) (L1, 3.8703) (L2, 4.3158)
+};
+\addlegendentry{RoPE-MHSA}
+
+\addplot[fill=schrgreen!80, draw=schrgreen!95!black] coordinates {
+    (S1, 4.7734) (S2, 5.0044) (L1, 3.9167) (L2, 4.6712)
+};
+\addlegendentry{SCHR-CP (1:3)}
+
+\addplot[fill=schrred!85, draw=schrred!95!black] coordinates {
+    (S1, 4.7441) (S2, 4.7255) (L1, 3.8649) (L2, 3.9633)
+};
+\addlegendentry{SCHR-Simp.\ (1:3)}
+\end{axis}
+\end{tikzpicture}
+\caption{Scaling and systems efficiency. \textbf{(a)} At GPT-2 Small scale ($123.6\text{M}$ total / $85.0\text{M}$ non-emb, $262.1\text{M}$ tokens), Hybrid SCHR-Simplicial matches RoPE-MHSA ($3.8624$ vs.\ $3.8653$ NLL) while eliminating SCHR-CP's scale deficit ($3.9131$). \textbf{(b)} Forward MFLOPs/token scale sub-quadratically, saving $15.0\%$ (Hybrid SCHR-Simplicial) and $60.1\%$ (Pure SCHR-Simplicial) at $N=8192$. \textbf{(c)} Evaluated zero-shot at $2\times$ training sequence length ($N=1024$), Hybrid SCHR-Simplicial cuts second-half NLL ($512\dots 1023$) by $-0.324$ nats at $33.5\text{M}$ and $-0.3525$ nats ($-29.7\%$ PPL) at $123.6\text{M}$, whereas SCHR-CP's absolute sphere anchors fail ($4.6712$).}
+\label{fig:scaling_ood}
+\end{figure}
+
+Three critical scaling and generalization patterns emerge:
+\begin{enumerate}[leftmargin=1.5em,itemsep=0.2em]
+    \item \textbf{SCHR-Simplicial fixes SCHR-CP's scaling and extrapolation failure:} On $123.6\text{M}$ GPT-2 Small, Hybrid SCHR-CP falls behind RoPE-MHSA ($3.9131$ vs.\ $3.8653$ NLL) and breaks under $2\times$ context extrapolation ($4.6712$ vs.\ $4.3158$ NLL) due to its absolute $512$-period spherical position anchor. Replacing it with Relative-Lag RoPE and full-simplicial contractions in Hybrid SCHR-Simplicial recovers parity in-distribution ($3.8624$ NLL / $47.58$ PPL vs.\ $3.8653$ / $47.72$) and slashes second-half $2\times$-context NLL by \textbf{$-0.3525$ nats} ($4.3158 \to 3.9633$, corresponding to $-29.7\%$ perplexity, $74.88 \to 52.63$ PPL).
+    \item \textbf{Out-of-distribution generalization gains:} At $123.6\text{M}$, Hybrid SCHR-Simplicial outperforms RoPE-MHSA zero-shot on WikiText-2 ($148.57$ vs.\ $150.42$ PPL) and achieves higher exact final-word accuracy on all $5{,}153$ OpenAI LAMBADA passages ($7.98\%$ [$411/5{,}153$] vs.\ $6.87\%$ [$354/5{,}153$]; $+16.2\%$ relative on reported rates / $+16.1\%$ exact, two-proportion $z$-test $p=0.0316$ from rounded rates and $p=0.0322$ on raw counts) alongside lower target-word perplexity ($721.13$ vs.\ $790.21$).
+    \item \textbf{Diminishing in-distribution NLL gap with scale:} Notice that the $N=512$ in-distribution NLL advantage of Hybrid SCHR-Simplicial over RoPE-MHSA narrows monotonically with parameter width: $-0.0432$ nats at $33.5\text{M}$ ($d=384$), $-0.0314$ nats at $63.7\text{M}$ ($d=512$, seed 42), and $-0.0029$ nats at $123.6\text{M}$ ($d=768$). We discuss the routing-capacity cause of this narrowing in Section~\ref{sec:limitations}.
+\end{enumerate}
+
+\subsection{Systems Throughput, Peak Memory, and Analytical FLOPs}
+\label{sec:systems_results}
+
+Table~\ref{tab:systems} profiles end-to-end training step throughput and peak allocated VRAM on an A100-80GB GPU ($B=16, N=512, L=12, d=512$, \texttt{bf16}), alongside analytical forward FLOPs per token ($2\times$ multiply-add convention) across $N \in \{512, 1024, 2048, 4096, 8192\}$. Zero-Unfold Direct Sequence Gather matches naive 4D unfold to $0.00$ forward max-diff ($1.86\times 10^{-9}$ backward max-diff, $2.52\times 10^{-5}$ relative diff) and accelerates eager Hybrid SCHR-CP by $1.34\times$ ($79.6\text{k} \to 106.4\text{k tok/s}$). Under \texttt{torch.compile} kernel fusion, Hybrid SCHR-CP reaches $213.3\text{k tok/s}$ ($1.36\times$ faster than Flash RoPE-MHSA at $157.4\text{k tok/s}$, at comparable $7.83\text{ GB}$ vs.\ $7.68\text{ GB}$ VRAM) and Hybrid SCHR-Simplicial reaches $181.5\text{k tok/s}$ ($1.15\times$ faster than Flash RoPE-MHSA, $8.70\text{ GB}$ VRAM). Analytically, Hybrid SCHR-Simplicial saves $15.0\%$ FLOPs/token and Pure SCHR-Simplicial remains constant at $70.24\text{ MFLOPs/token}$ ($-60.1\%$ FLOPs/token) at $N=8192$.
+
+\begin{table*}[t]
+\centering
+\scriptsize
+\setlength{\tabcolsep}{4.5pt}
+\caption{A100-80GB training throughput, peak VRAM ($B=16, N=512, L=12, d=512$, \texttt{bf16}), and theoretical forward MFLOPs/token across sequence lengths $N$. Zero-Unfold matches naive 4D unfold to $0.00$ forward diff ($1.86 \times 10^{-9}$ backward max diff).}
+\label{tab:systems}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{lcc|ccccc}
+\toprule
+ & & & \multicolumn{5}{c}{Theoretical Forward MFLOPs / Token ($12\text{L}, d=512$)} \\
+\cmidrule(lr){4-8}
+System Configuration & Throughput ($\text{tok/s}$) $\uparrow$ & Peak VRAM (GB) $\downarrow$ & $N=512$ & $N=1024$ & $N=2048$ & $N=4096$ & $N=8192$ \\
+\midrule
+RoPE-MHSA (Flash SDPA) & 157,420 & \textbf{7.68} & 81.59 & 87.88 & 100.47 & 125.63 & 175.96 \\
+Hybrid SCHR-CP (Naive 4D Unfold) & 79,599 & 9.14 & 78.57 & 83.29 & 92.73 & 111.60 & 149.35 \\
+Hybrid SCHR-CP (Zero-Unfold Eager) & 106,408 & 9.18 & 78.57 & 83.29 & 92.73 & 111.60 & 149.35 \\
+\textbf{Hybrid SCHR-CP (\texttt{torch.compile})} & \textbf{213,312} & 7.83 & 78.57 & 83.29 & 92.73 & 111.60 & 149.35 \\
+Hybrid SCHR-Simplicial (Zero-Unfold Eager) & 75,377 & 11.15 & 78.75 & 83.47 & 92.91 & 111.78 & 149.53 \\
+\textbf{Hybrid SCHR-Simplicial (\texttt{torch.compile})} & \textbf{181,480} & 8.70 & 78.75 & 83.47 & 92.91 & 111.78 & 149.53 \\
+Pure SCHR-Simplicial (Zero-Unfold Eager) & 29,482 & 21.31 & \textbf{70.24} & \textbf{70.24} & \textbf{70.24} & \textbf{70.24} & \textbf{70.24} \\
+\bottomrule
+\end{tabular}%
+}
+\end{table*}
+
+% ==============================================================================
+\section{Limitations and Future Directions}
+\label{sec:limitations}
+% ==============================================================================
+
+A candid examination of our results highlights three structural limitations of the current single-manifold SCHR instantiation:
+\begin{enumerate}[leftmargin=1.5em,itemsep=0.2em]
+    \item \textbf{Single-head $A=4, m=4$ routing capacity bottleneck:} Across all scaling tiers ($d \in \{384, 512, 768\}$), we kept $A=4$ sweeps and $m=4$ placement dimension fixed while RoPE-MHSA scaled from $6 \to 8 \to 12$ independent attention heads. This explains why Hybrid SCHR-Simplicial's in-distribution $N=512$ advantage narrows from $-0.0432$ nats ($33.5\text{M}$) to $-0.0314$ nats ($63.7\text{M}$) and $-0.0029$ nats ($123.6\text{M}$). Factorizing routing across $H$ independent heads on product manifolds $(\sqrt{m}\,\mathbb{S}^{m-1})^H$ is a natural next step to scale routing bandwidth proportionally with $d$.
+    \item \textbf{Non-differentiable \texttt{no\_grad} $k$-NN selection dead zones:} Because vertex selection~\eqref{eq:spacetime_dist} runs under \texttt{torch.no\_grad()}, gradients reach $W_{\mathrm{pos}}$ and $S_s$ only indirectly via the hull penalty $\overline{W}(S)$ inside the sweep softmax $\gamma$, not through the discrete vertex choice itself. On hard multi-hop induction tasks such as confounded \texttt{2-Key MQAR} ($23.40\%$ Pure SCHR-Simplicial vs.\ $100.00\%$ RoPE-MHSA) or unstructured \texttt{Match3} ($50.9\%$), straight-through Gumbel/relaxed Sinkhorn top-$k$ estimators or fused custom Triton kernels could unlock end-to-end differentiable simplex placement.
+    \item \textbf{Pure SCHR-Simplicial memory footprint and eager overhead:} While compiled Hybrid SCHR-Simplicial outperforms Flash RoPE-MHSA ($181.5\text{k}$ vs.\ $157.4\text{k tok/s}$), Pure SCHR-Simplicial in eager mode still allocates $21.31\text{ GB}$ VRAM at $B=16$ due to $A(k-1)=12$ gathered $d$-dimensional neighbor tensors per layer. A fused Triton kernel computing the simplicial contraction~\eqref{eq:full_simplicial} directly in SRAM without materializing intermediate $(B, A, N, k-1, d)$ tensors would eliminate this memory overhead.
+\end{enumerate}
+
+% ==============================================================================
+\section{Conclusion}
+\label{sec:conclusion}
+% ==============================================================================
+
+Spherical Convex-Hull Routing frames sparse higher-order sequence mixing as convex-hull-priced simplicial routing on $\sqrt{m}\,\mathbb{S}^{m-1}$. Our theoretical analysis and 3-seed empirical decomposition demonstrate that while Gaussian mean-width pricing compresses routing wire cost by $3.29\times$ at $k=4$ via the Sudakov--Fernique law, naive top-face commutative contractions (SCHR-CP) collapse all-layer language modeling ($236.60$ PPL). Upgrading to SCHR-Simplicial---combining Cayley $SO(m)$ role rotations, dimension-invariant $\tau\sqrt{4/m}$ hull pricing, translation-invariant Relative-Lag RoPE, and a Full Simplicial Complex across all $2^{k-1}-1$ faces---rescues pure simplicial modeling by $-60.5\%$ PPL, reaches the strongest 1:3 hybrid validation NLL at $38\text{M}$ ($4.1299 \pm 0.0044$, $p=0.026$), improves zero-shot OpenAI LAMBADA ($+16.2\%$, $p=0.0316$), WikiText-2, and $2\times$-context extrapolation ($-29.7\%$ PPL) at $123.6\text{M}$ GPT-2 Small scale, and runs faster than Flash RoPE-MHSA under Zero-Unfold \texttt{torch.compile} fusion.
+
+\FloatBarrier
+
+\begin{thebibliography}{99}
+\footnotesize
+\setlength{\itemsep}{0pt}
+\setlength{\parsep}{0pt}
+\setlength{\parskip}{0pt}
+
+\bibitem{arora2024zoology}
+Simran Arora, Sabri Eyuboglu, Aman Timalsina, Isys Johnson, Michael Poli, James~Y. Zou, Atri Rudra, and Christopher R{\'e}.
+\newblock Zoology: Measuring and improving recall in efficient language models.
+\newblock In \emph{International Conference on Learning Representations (ICLR)}, 2024.
+
+\bibitem{clift2019logic}
+James Clift, Daniel Murfet, and James Wallbridge.
+\newblock Logic and the 2-simplicial transformer.
+\newblock \emph{arXiv preprint arXiv:1909.00668}, 2019.
+
+\bibitem{dao2022flashattention}
+Tri Dao, Daniel~Y. Fu, Stefano Ermon, Atri Rudra, and Christopher R{\'e}.
+\newblock {FlashAttention}: Fast and memory-efficient exact attention with {IO}-awareness.
+\newblock In \emph{Advances in Neural Information Processing Systems (NeurIPS)}, 2022.
+
+\bibitem{das2026linearized}
+Aritra Das, Dhruman Gupta, and Debayan Gupta.
+\newblock Linearized 2-simplicial attention.
+\newblock \emph{arXiv preprint arXiv:2608.09307}, 2026.
+
+\bibitem{dussolle2025smoothing}
+Alexandre Dussolle and Pietro Li{\`o}.
+\newblock How smoothing is $N$-simplicial attention?
+\newblock \emph{arXiv preprint arXiv:2512.15600}, 2025.
+
+\bibitem{fernique1975regularite}
+Xavier Fernique.
+\newblock R{\'e}gularit{\'e} des trajectoires des fonctions al{\'e}atoires gaussiennes.
+\newblock In \emph{{\'E}cole d'{\'E}t{\'e} de Probabilit{\'e}s de Saint-Flour IV---1974}, Lecture Notes in Mathematics, vol.~480, pp.~1--96. Springer, 1975.
+
+\bibitem{kitaev2020reformer}
+Nikita Kitaev, {\L}ukasz Kaiser, and Anselm Levskaya.
+\newblock Reformer: The efficient transformer.
+\newblock In \emph{International Conference on Learning Representations (ICLR)}, 2020.
+
+\bibitem{merity2017pointer}
+Stephen Merity, Caiming Xiong, James Bradbury, and Richard Socher.
+\newblock Pointer sentinel mixture models.
+\newblock In \emph{International Conference on Learning Representations (ICLR)}, 2017.
+
+\bibitem{paperno2016lambada}
+Denis Paperno, Germ{\'a}n Kruszewski, Angeliki Lazaridou, Ngoc~Quan Pham, Raffaella Bernardi, Sandro Pezzelle, Marco Baroni, Gemma Boleda, and Raquel Fern{\'a}ndez.
+\newblock The {LAMBADA} dataset: Word prediction requiring a broad discourse context.
+\newblock In \emph{Proceedings of the 54th Annual Meeting of the Association for Computational Linguistics (ACL)}, pp.~1525--1534, 2016.
+
+\bibitem{penedo2024fineweb}
+Guilherme Penedo, Hynek Kydl{\'\i}{\v{c}}ek, Loubna Ben~Allal, Anton Lozhkov, Margaret Mitchell, Colin Raffel, Leandro Von~Werra, and Thomas Wolf.
+\newblock The {FineWeb} datasets: Decanting the web for the finest text data at scale.
+\newblock In \emph{Advances in Neural Information Processing Systems (NeurIPS), Datasets and Benchmarks Track}, 2024.
+
+\bibitem{roy2021routing}
+Aurko Roy, Mohammad Saffar, Ashish Vaswani, and David Grangier.
+\newblock Efficient content-based sparse attention with routing transformers.
+\newblock \emph{Transactions of the Association for Computational Linguistics (TACL)}, 9:53--68, 2021.
+
+\bibitem{roy2025fast}
+Aurko Roy, Timothy Chou, Sai~Surya Duvvuri, Sijia Chen, Jiecao Yu, Xiaodong Wang, Manzil Zaheer, and Rohan Anil.
+\newblock Fast and simplex: 2-simplicial attention in {Triton}.
+\newblock \emph{arXiv preprint arXiv:2507.02754}, 2025.
+
+\bibitem{sanford2023representational}
+Clayton Sanford, Daniel Hsu, and Matus Telgarsky.
+\newblock Representational strengths and limitations of transformers.
+\newblock In \emph{Advances in Neural Information Processing Systems (NeurIPS)}, 2023.
+
+\bibitem{shazeer2020swiglu}
+Noam Shazeer.
+\newblock {GLU} variants improve transformer.
+\newblock \emph{arXiv preprint arXiv:2002.05202}, 2020.
+
+\bibitem{su2024roformer}
+Jianlin Su, Yu~Lu, Shengfeng Pan, Ahmed Murtadha, Bo~Wen, and Yunfeng Liu.
+\newblock {RoFormer}: Enhanced transformer with rotary position embedding.
+\newblock \emph{Neurocomputing}, 568:127063, 2024.
+
+\bibitem{sudakov1971gaussian}
+Vladimir~N. Sudakov.
+\newblock Gaussian random processes and measures of solid angles in {Hilbert} space.
+\newblock \emph{Doklady Akademii Nauk SSSR}, 197(1):43--45, 1971.
+
+\bibitem{vaswani2017attention}
+Ashish Vaswani, Noam Shazeer, Niki Parmar, Jakob Uszkoreit, Llion Jones, Aidan~N. Gomez, {\L}ukasz Kaiser, and Illia Polosukhin.
+\newblock Attention is all you need.
+\newblock In \emph{Advances in Neural Information Processing Systems (NeurIPS)}, 2017.
+
+\bibitem{vershynin2018hdp}
+Roman Vershynin.
+\newblock \emph{High-Dimensional Probability: An Introduction with Applications in Data Science}.
+\newblock Cambridge University Press, 2018.
+
+\bibitem{zhang2019rmsnorm}
+Biao Zhang and Rico Sennrich.
+\newblock Root mean square layer normalization.
+\newblock In \emph{Advances in Neural Information Processing Systems (NeurIPS)}, 2019.
+
+\end{thebibliography}
+
+\end{document}

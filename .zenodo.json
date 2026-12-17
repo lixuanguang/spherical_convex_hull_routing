@@ -1,0 +1,31 @@
+{
+  "title": "Spherical Convex-Hull Routing for Simplicial Tensor Contractions",
+  "upload_type": "software",
+  "description": "Spherical Convex-Hull Routing (SCHR): reference Python analytical and PyTorch library, piecewise runnable NVIDIA A100 benchmark notebook, and experimental archives for simplicial tensor contractions.",
+  "license": "Apache-2.0",
+  "version": "1.0.0",
+  "publication_date": "2026-12-17",
+  "creators": [
+    {
+      "name": "Li, Xuanguang",
+      "affiliation": "Independent Researcher",
+      "orcid": "0009-0002-8165-2184"
+    }
+  ],
+  "keywords": [
+    "spherical convex-hull routing",
+    "simplicial tensor contractions",
+    "higher-order attention",
+    "transformers",
+    "language modeling",
+    "context extrapolation"
+  ],
+  "related_identifiers": [
+    {
+      "identifier": "10.5281/zenodo.25315734",
+      "relation": "isSupplementTo",
+      "scheme": "doi",
+      "resource_type": "publication-preprint"
+    }
+  ]
+}
