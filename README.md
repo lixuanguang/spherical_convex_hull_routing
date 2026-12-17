@@ -72,12 +72,8 @@ If you use **Spherical Convex-Hull Routing (`SCHR`)**, the `schr` Python library
 1. **Sudakov–Fernique Spherical Calibration (`schr.geometry.SudakovFerniqueCalibrator`):**
    Tokens are projected onto the hypersphere $`\sqrt{m}\mathbb{S}^{m-1}`$ and candidate $k$-tuples $`S = \{p_i, p_{j_1}, \dots, p_{j_{k-1}}\}`$ are priced by directional convex-hull mean width normalized by the exact isotropic projection constant:
 
-   $$
-   \begin{aligned}
-   c_m &= \exp\!\left(\ln\Gamma\!\left(\frac{m}{2}\right) - \frac{1}{2}\ln\pi - \ln\Gamma\!\left(\frac{m+1}{2}\right)\right), \\
-   \overline{W}(S) &= \frac{1}{c_m}\,\mathbb{E}_{u \sim \mathrm{Unif}(\mathbb{S}^{m-1})}\!\left[\max_{p \in S}\langle u, p\rangle - \min_{p \in S}\langle u, p\rangle\right].
-   \end{aligned}
-   $$
+   - **Isotropic projection constant:** $`c_m = \exp\!\left(\ln\Gamma\!\left(\frac{m}{2}\right) - \frac{1}{2}\ln\pi - \ln\Gamma\!\left(\frac{m+1}{2}\right)\right)`$
+   - **Normalized mean width:** $`\overline{W}(S) = \frac{1}{c_m}\,\mathbb{E}_{u \sim \mathrm{Unif}(\mathbb{S}^{m-1})}\!\left[\max_{p \in S}\langle u, p\rangle - \min_{p \in S}\langle u, p\rangle\right]`$
 
    By the Sudakov–Fernique Gaussian comparison inequality, pairwise clique cost divided by convex-hull width obeys $`\mathcal{C}_{\mathrm{pair}}(S)/\overline{W}(S) = \Omega(k^2/\sqrt{\log k})`$, calibrating to 1.00× ($k=2$), 2.00× ($k=3$), 3.2885× ($k=4$), and 6.6783× Gaussian / ≈ 6.75× finite $`m=4`$ ($k=6$).
 
