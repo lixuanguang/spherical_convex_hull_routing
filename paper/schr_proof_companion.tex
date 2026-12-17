@@ -369,19 +369,20 @@ Finally, for $k$ mutually orthogonal points of norm $\sqrt{m}$, every chord has 
 % --- FIGURE 1 ---
 \begin{figure}[H]
 \centering
+\resizebox{\textwidth}{!}{%
 \begin{tikzpicture}[>=Stealth]
   % ==================== PANEL (a): Shadows on a Wall ====================
   \begin{scope}[shift={(0,0)}]
-    \node[anchor=west, font=\small\bfseries\sffamily, text=schrnavy] at (-0.2, 4.75) {(a) ``Shadows on a Wall'' Geometry ($k=4$)};
+    \node[anchor=west, font=\small\bfseries\sffamily, text=schrnavy] at (-0.2, 4.78) {(a) ``Shadows on a Wall'' Geometry ($k=4$)};
 
     % Sphere
-    \drawsphere{2.1}{2.45}{1.55}{schrblue}
+    \drawsphere{2.05}{2.45}{1.52}{schrblue}
 
     % 4 points on sphere
-    \coordinate (v0) at (1.15, 3.30);
-    \coordinate (v1) at (3.20, 3.15);
-    \coordinate (v2) at (1.35, 1.45);
-    \coordinate (v3) at (3.00, 1.55);
+    \coordinate (v0) at (1.12, 3.28);
+    \coordinate (v1) at (3.12, 3.13);
+    \coordinate (v2) at (1.32, 1.48);
+    \coordinate (v3) at (2.94, 1.56);
 
     % 6 pairwise clique wires (dashed red)
     \draw[schrred!70, dashed, line width=0.8pt] (v0)--(v1) (v0)--(v2) (v0)--(v3) (v1)--(v2) (v1)--(v3) (v2)--(v3);
@@ -393,51 +394,51 @@ Finally, for $k$ mutually orthogonal points of norm $\sqrt{m}$, every chord has 
     }
 
     % Projection direction theta and 1D wall line
-    \draw[->, very thick, schrgreen!75!black] (0.25, 0.45) -- (4.35, 0.45) node[right, font=\scriptsize\bfseries] {$\theta$};
+    \draw[->, very thick, schrgreen!75!black] (0.20, 0.45) -- (4.20, 0.45) node[right, font=\scriptsize\bfseries] {$\theta$};
     % Projection rays
-    \draw[dotted, schrslate!80, line width=0.7pt] (v0) -- (1.15, 0.45);
-    \draw[dotted, schrslate!80, line width=0.7pt] (v1) -- (3.20, 0.45);
-    \draw[dotted, schrslate!80, line width=0.7pt] (v2) -- (1.35, 0.45);
-    \draw[dotted, schrslate!80, line width=0.7pt] (v3) -- (3.00, 0.45);
+    \draw[dotted, schrslate!80, line width=0.7pt] (v0) -- (1.12, 0.45);
+    \draw[dotted, schrslate!80, line width=0.7pt] (v1) -- (3.12, 0.45);
+    \draw[dotted, schrslate!80, line width=0.7pt] (v2) -- (1.32, 0.45);
+    \draw[dotted, schrslate!80, line width=0.7pt] (v3) -- (2.94, 0.45);
 
     % Shadow segment
-    \draw[schrgreen!80!black, line width=2.4pt] (1.15, 0.45) -- (3.20, 0.45);
-    \fill[schrgreen!80!black] (1.15, 0.45) circle (2.1pt) (3.20, 0.45) circle (2.1pt);
-    \fill[schrslate] (1.35, 0.45) circle (1.6pt) (3.00, 0.45) circle (1.6pt);
-    \node[font=\scriptsize\bfseries, text=schrgreen!75!black, below=2pt] at (2.18, 0.42) {$\max_u\langle u,\theta\rangle - \min_v\langle v,\theta\rangle$};
-    \node[font=\scriptsize, text=schrred!85!black] at (2.1, 4.22) {6 pairwise wires ($\mathcal{C}_{\mathrm{pair}}$)};
+    \draw[schrgreen!80!black, line width=2.4pt] (1.12, 0.45) -- (3.12, 0.45);
+    \fill[schrgreen!80!black] (1.12, 0.45) circle (2.1pt) (3.12, 0.45) circle (2.1pt);
+    \fill[schrslate] (1.32, 0.45) circle (1.6pt) (2.94, 0.45) circle (1.6pt);
+    \node[font=\scriptsize\bfseries, text=schrgreen!75!black, below=2pt] at (2.12, 0.42) {$\max_u\langle u,\theta\rangle - \min_v\langle v,\theta\rangle$};
+    \node[font=\scriptsize, text=schrred!85!black] at (2.05, 4.22) {6 pairwise wires ($\mathcal{C}_{\mathrm{pair}}$)};
 
-    % Compact 1D k=3 sorted-projection inset
-    \draw[rounded corners=4pt, draw=schrblue!50, fill=schrbg] (4.75, 1.12) rectangle (8.35, 4.30);
-    \node[font=\scriptsize\bfseries\sffamily, text=schrnavy] at (6.55, 4.02) {Exact $k=3$ 1D Identity};
-    \draw[schrslate, thick] (5.10, 3.12) -- (8.00, 3.12);
-    \fill[schrnavy] (5.25, 3.12) circle (2.2pt) node[above=2pt, font=\scriptsize] {$y_{(0)}$};
-    \fill[schrnavy] (6.40, 3.12) circle (2.2pt) node[above=2pt, font=\scriptsize] {$y_{(1)}$};
-    \fill[schrnavy] (7.85, 3.12) circle (2.2pt) node[above=2pt, font=\scriptsize] {$y_{(2)}$};
-    \draw[decorate, decoration={brace, amplitude=3.5pt, mirror}, schrblue, thick] (5.25, 2.95) -- (6.37, 2.95) node[midway, below=3pt, font=\tiny, text=schrblue] {$g_1$};
-    \draw[decorate, decoration={brace, amplitude=3.5pt, mirror}, schrblue, thick] (6.43, 2.95) -- (7.85, 2.95) node[midway, below=3pt, font=\tiny, text=schrblue] {$g_2$};
-    \draw[decorate, decoration={brace, amplitude=4pt, mirror}, schrgreen!75!black, thick] (5.25, 2.42) -- (7.85, 2.42) node[midway, below=3pt, font=\tiny\bfseries, text=schrgreen!75!black] {$g_1 + g_2 = y_{(2)}-y_{(0)}$};
-    \node[font=\tiny, align=center, text=schrslate] at (6.55, 1.56) {$\sum |y_a-y_b| = 2(y_{(2)}-y_{(0)})$\\[2pt]$\Rightarrow \mathcal{C}_{\mathrm{pair}} / \overline{W} = 2.00\times$ exact};
+    % Compact 1D k=3 sorted-projection inset (generous padding)
+    \draw[rounded corners=4pt, draw=schrblue!50, fill=schrbg] (4.60, 0.98) rectangle (8.65, 4.35);
+    \node[font=\scriptsize\bfseries\sffamily, text=schrnavy] at (6.625, 4.05) {Exact $k=3$ 1D Identity};
+    \draw[schrslate, thick] (4.95, 3.25) -- (8.30, 3.25);
+    \fill[schrnavy] (5.12, 3.25) circle (2.2pt) node[above=2pt, font=\scriptsize] {$y_{(0)}$};
+    \fill[schrnavy] (6.45, 3.25) circle (2.2pt) node[above=2pt, font=\scriptsize] {$y_{(1)}$};
+    \fill[schrnavy] (8.12, 3.25) circle (2.2pt) node[above=2pt, font=\scriptsize] {$y_{(2)}$};
+    \draw[decorate, decoration={brace, amplitude=3.5pt, mirror}, schrblue, thick] (5.12, 3.08) -- (6.41, 3.08) node[midway, below=3pt, font=\tiny, text=schrblue] {$g_1$};
+    \draw[decorate, decoration={brace, amplitude=3.5pt, mirror}, schrblue, thick] (6.49, 3.08) -- (8.12, 3.08) node[midway, below=3pt, font=\tiny, text=schrblue] {$g_2$};
+    \draw[decorate, decoration={brace, amplitude=4pt, mirror}, schrgreen!75!black, thick] (5.12, 2.52) -- (8.12, 2.52) node[midway, below=3pt, font=\tiny\bfseries, text=schrgreen!75!black] {$g_1 + g_2 = y_{(2)}-y_{(0)}$};
+    \node[font=\tiny, align=center, text=schrslate] at (6.625, 1.50) {$\textstyle\sum_{a<b} |y_a-y_b| = 2(y_{(2)}-y_{(0)})$\\[3pt]$\Rightarrow \mathcal{C}_{\mathrm{pair}} / \overline{W} = 2.00\times$ exact};
   \end{scope}
 
   % ==================== PANEL (b): PGFPlots Growth & Ratio ====================
   \begin{axis}[
     schr axis,
-    at={(9.35cm, 0.25cm)},
-    width=7.1cm,
+    at={(10.15cm, 0.25cm)},
+    width=7.35cm,
     height=4.45cm,
-    xmin=1.6, xmax=8.4,
+    xmin=1.6, xmax=8.5,
     ymin=0, ymax=30,
     xtick={2,3,4,6,8},
     xlabel={Arity $k$},
     ylabel={Cost / Compression Factor},
-    title={\textbf{(b)} Clique $\binom{k}{2}$ vs.\ Hull $\sqrt{2\pi\log k}$ \& Ratio},
-    title style={font=\small\bfseries\sffamily, text=schrnavy, yshift=-2pt},
+    title={\textbf{(b)} Clique $\binom{k}{2}$ vs.\ Hull $\sqrt{2\pi\log k}$},
+    title style={font=\small\bfseries\sffamily, text=schrnavy, yshift=-1pt},
     xlabel style={font=\scriptsize\sffamily},
     ylabel style={font=\scriptsize\sffamily},
     ticklabel style={font=\scriptsize},
     grid=major,
-    legend style={at={(0.03,0.97)}, anchor=north west, font=\tiny\sffamily, fill=white, fill opacity=0.92, draw=schrslate!40},
+    legend style={at={(0.03,0.97)}, anchor=north west, font=\tiny\sffamily, fill=white, fill opacity=0.95, draw=schrslate!40},
   ]
     \addplot[color=schrred, very thick, mark=square*, mark size=2.0pt] coordinates {
       (2,1) (3,3) (4,6) (5,10) (6,15) (7,21) (8,28)
@@ -452,10 +453,13 @@ Finally, for $k$ mutually orthogonal points of norm $\sqrt{m}$, every chord has 
     \addplot[color=schrgreen!80!black, very thick, dashed, domain=2:8, samples=40] {sqrt(2*3.14159*ln(x))};
     \addlegendentry{Hull bound $\sqrt{2\pi\log k}$}
 
-    \node[font=\tiny\bfseries, text=schrblue, above left=0pt] at (axis cs:4,3.55) {$3.29\times$};
-    \node[font=\tiny\bfseries, text=schrblue, above left=0pt] at (axis cs:6,6.95) {$6.68\times$};
+    \draw[schrblue!75, thin] (axis cs:4,3.29) -- (axis cs:4.55,1.55);
+    \node[font=\tiny\bfseries, text=schrblue, fill=white, inner sep=1pt] at (axis cs:4.65,1.25) {$3.29\times$};
+    \node[font=\tiny\bfseries, text=schrblue, fill=white, inner sep=1pt] at (axis cs:6.0,5.05) {$6.68\times$};
+    \node[font=\tiny\bfseries, text=schrblue, fill=white, inner sep=1pt] at (axis cs:7.65,8.75) {$10.74\times$};
   \end{axis}
-\end{tikzpicture}
+\end{tikzpicture}%
+}
 \caption{\textbf{Proposition 1 visual walkthrough.} \textbf{(a)}~Projecting $k=4$ spherical points onto a random direction $\theta$ replaces $6$ pairwise wires with a single 1D shadow; the inset shows the deterministic $k=3$ telescoping identity. \textbf{(b)}~Quadratic clique growth $\binom{k}{2}$ vs.\ sub-logarithmic hull growth $\sqrt{2\pi\log k}$ and the exact regular-simplex compression ratio ($1.00\times, 2.00\times, 3.29\times, 6.68\times$ at $k=2,3,4,6$).}
 \label{fig:prop1}
 \end{figure}
@@ -553,6 +557,7 @@ Consequently, the selected neighbor offsets, simplicial messages, hull widths, s
 % --- FIGURE 2 ---
 \begin{figure}[H]
 \centering
+\resizebox{\textwidth}{!}{%
 \begin{tikzpicture}[>=Stealth]
   % ==================== PANEL (a): Simplicial Complex Faces (k=4) ====================
   \begin{scope}[shift={(0,0)}]
@@ -561,61 +566,62 @@ Consequently, the selected neighbor offsets, simplicial messages, hull widths, s
     \draw[rounded corners=5pt, draw=schrnavy!35, fill=schrbg] (0.0, 0.25) rectangle (8.85, 4.10);
 
     % 1-faces (3 vertices)
-    \fill[schrblue] (0.75, 2.05) circle (3.2pt) node[below=3pt, font=\scriptsize] {$z_1$};
-    \fill[schrblue] (2.15, 2.05) circle (3.2pt) node[below=3pt, font=\scriptsize] {$z_2$};
-    \fill[schrblue] (1.45, 3.25) circle (3.2pt) node[above=2pt, font=\scriptsize] {$z_3$};
+    \fill[schrblue] (0.75, 2.08) circle (3.2pt) node[below=3pt, font=\scriptsize] {$z_1$};
+    \fill[schrblue] (2.15, 2.08) circle (3.2pt) node[below=3pt, font=\scriptsize] {$z_2$};
+    \fill[schrblue] (1.45, 3.28) circle (3.2pt) node[above=2pt, font=\scriptsize] {$z_3$};
     \node[font=\scriptsize\bfseries\sffamily, text=schrblue] at (1.45, 1.32) {3 Vertices (1-faces)};
 
-    \node[font=\large\bfseries, text=schrslate] at (2.82, 2.55) {$+$};
+    \node[font=\large\bfseries, text=schrslate] at (2.82, 2.58) {$+$};
 
     % 2-faces (3 edges)
-    \draw[schrgreen!80!black, line width=2.0pt] (3.45, 2.05) -- (4.85, 2.05) -- (4.15, 3.25) -- cycle;
-    \fill[schrnavy] (3.45, 2.05) circle (2.2pt) (4.85, 2.05) circle (2.2pt) (4.15, 3.25) circle (2.2pt);
+    \draw[schrgreen!80!black, line width=2.0pt] (3.45, 2.08) -- (4.85, 2.08) -- (4.15, 3.28) -- cycle;
+    \fill[schrnavy] (3.45, 2.08) circle (2.2pt) (4.85, 2.08) circle (2.2pt) (4.15, 3.28) circle (2.2pt);
     \node[font=\scriptsize\bfseries\sffamily, text=schrgreen!75!black] at (4.15, 1.32) {3 Edges (2-faces)};
 
-    \node[font=\large\bfseries, text=schrslate] at (5.52, 2.55) {$+$};
+    \node[font=\large\bfseries, text=schrslate] at (5.52, 2.58) {$+$};
 
     % 3-face (1 triangle)
-    \fill[schrred!25, draw=schrred, line width=1.4pt] (6.15, 2.05) -- (7.55, 2.05) -- (6.85, 3.25) -- cycle;
-    \fill[schrred!90!black] (6.15, 2.05) circle (2.2pt) (7.55, 2.05) circle (2.2pt) (6.85, 3.25) circle (2.2pt);
+    \fill[schrred!25, draw=schrred, line width=1.4pt] (6.15, 2.08) -- (7.55, 2.08) -- (6.85, 3.28) -- cycle;
+    \fill[schrred!90!black] (6.15, 2.08) circle (2.2pt) (7.55, 2.08) circle (2.2pt) (6.85, 3.28) circle (2.2pt);
     \node[font=\scriptsize\bfseries\sffamily, text=schrred] at (6.85, 1.32) {1 Triangle (3-face)};
 
-    % Formula strip
-    \node[font=\tiny, text=schrnavy, align=center] at (4.42, 0.72) {$\prod_{s=1}^{3}(\mathbf{1} + z_s) - \mathbf{1} = \sum_{s} z_s + \sum_{s<r} z_s \odot z_r + z_1\odot z_2\odot z_3 \;\; (\text{all } 7 \text{ faces in } \mathcal{O}(kd))$};
+    % Formula strip (2 compact lines so it stays comfortably inside the box)
+    \node[font=\tiny, text=schrnavy, align=center] at (4.42, 0.76) {$\prod_{s=1}^{3}(\mathbf{1} + z_s) - \mathbf{1} = \sum_{s} z_s + \sum_{s<r} z_s \odot z_r + z_1\odot z_2\odot z_3$\\[-1pt]{\color{schrslate}(all $7$ nonempty faces evaluated in $\mathcal{O}(kd)$ FLOPs)}};
   \end{scope}
 
   % ==================== PANEL (b): 2D Phase-Plane Relative-Lag RoPE ====================
-  \begin{scope}[shift={(9.35,0)}]
+  \begin{scope}[shift={(9.30,0)}]
     \node[anchor=west, font=\small\bfseries\sffamily, text=schrnavy] at (-0.1, 4.45) {(b) Local Clock Frame (Relative-Lag RoPE)};
 
-    \draw[rounded corners=5pt, draw=schrblue!40, fill=white] (0.0, 0.25) rectangle (7.20, 4.10);
+    \draw[rounded corners=5pt, draw=schrblue!40, fill=white] (0.0, 0.25) rectangle (8.10, 4.10);
 
     % Left mini-circle: global frame
-    \begin{scope}[shift={(1.55, 2.35)}]
-      \draw[schrslate!40, thin] (-1.15,0) -- (1.15,0) (0,-1.15) -- (0,1.15);
-      \draw[schrslate!45, dashed] (0,0) circle (0.95);
-      \draw[->, very thick, schrblue] (0,0) -- (68:0.95) node[above right=-1pt, font=\tiny\bfseries] {$\mathbf{R}(t_i)q_i$};
-      \draw[->, very thick, schrred] (0,0) -- (18:0.95) node[below right=-2pt, font=\tiny\bfseries] {$\mathbf{R}(t_j)u_j$};
-      \draw[->, schrorange!90!black, thick] (68:0.52) arc[start angle=68, end angle=18, radius=0.52];
-      \node[font=\tiny\bfseries, text=schrorange!90!black] at (44:0.75) {$\Delta t$};
-      \node[font=\tiny\sffamily\bfseries, text=schrslate] at (0, -1.52) {Global Frame ($t_i, t_j$)};
+    \begin{scope}[shift={(1.60, 2.40)}]
+      \draw[schrslate!40, thin] (-1.10,0) -- (1.10,0) (0,-1.10) -- (0,1.10);
+      \draw[schrslate!45, dashed] (0,0) circle (0.90);
+      \draw[->, very thick, schrblue] (0,0) -- (72:0.90) node[above right=-1pt, font=\tiny\bfseries] {$\mathbf{R}(t_i)q_i$};
+      \draw[->, very thick, schrred] (0,0) -- (10:0.90) node[below right=-1pt, font=\tiny\bfseries] {$\mathbf{R}(t_j)u_j$};
+      \draw[->, schrorange!90!black, thick] (72:0.48) arc[start angle=72, end angle=10, radius=0.48];
+      \node[font=\tiny\bfseries, text=schrorange!90!black] at (42:0.74) {$\Delta t$};
+      \node[font=\tiny\sffamily\bfseries, text=schrslate] at (0, -1.55) {Global Frame ($t_i, t_j$)};
     \end{scope}
 
-    % Un-rotate arrow
-    \draw[->, very thick, schrnavy] (3.15, 2.75) -- (4.05, 2.75) node[midway, above=2pt, font=\tiny\bfseries] {$\mathbf{R}(-t_i)$};
+    % Un-rotate arrow (well clear of both circles)
+    \draw[->, very thick, schrnavy] (3.45, 2.85) -- (4.55, 2.85) node[midway, above=2pt, font=\tiny\bfseries] {$\mathbf{R}(-t_i)$};
 
     % Right mini-circle: local frame
-    \begin{scope}[shift={(5.45, 2.35)}]
-      \draw[schrslate!40, thin] (-1.15,0) -- (1.15,0) (0,-1.15) -- (0,1.15);
-      \draw[schrslate!45, dashed] (0,0) circle (0.95);
-      \draw[->, very thick, schrblue] (0,0) -- (0:0.95) node[above right=-1pt, font=\tiny\bfseries] {$q_i$};
-      \draw[->, very thick, schrred] (0,0) -- (-50:0.95) node[below right=-2pt, font=\tiny\bfseries] {$\mathbf{R}(t_j-t_i)u_j$};
-      \draw[->, schrgreen!75!black, thick] (0:0.52) arc[start angle=0, end angle=-50, radius=0.52];
-      \node[font=\tiny\bfseries, text=schrgreen!75!black] at (-25:0.84) {$t_j-t_i$};
-      \node[font=\tiny\sffamily\bfseries, text=schrgreen!75!black] at (0, -1.52) {Query-Local Frame};
+    \begin{scope}[shift={(6.05, 2.40)}]
+      \draw[schrslate!40, thin] (-1.10,0) -- (1.10,0) (0,-1.10) -- (0,1.10);
+      \draw[schrslate!45, dashed] (0,0) circle (0.90);
+      \draw[->, very thick, schrblue] (0,0) -- (0:0.90) node[above right=-1pt, font=\tiny\bfseries] {$q_i$};
+      \draw[->, very thick, schrred] (0,0) -- (-62:0.90) node[below right=-2pt, font=\tiny\bfseries] {$\mathbf{R}(t_j-t_i)u_j$};
+      \draw[->, schrgreen!75!black, thick] (0:0.52) arc[start angle=0, end angle=-62, radius=0.52];
+      \node[font=\tiny\bfseries, text=schrgreen!75!black, fill=white, inner sep=0.5pt] at (-28:0.92) {$t_j-t_i$};
+      \node[font=\tiny\sffamily\bfseries, text=schrgreen!75!black] at (0, -1.55) {Query-Local Frame};
     \end{scope}
   \end{scope}
-\end{tikzpicture}
+\end{tikzpicture}%
+}
 \caption{\textbf{Proposition 2 visual walkthrough.} \textbf{(a)}~Factoring $\prod_{s=1}^3(\mathbf{1}+z_s)-\mathbf{1}$ produces all $7$ nonempty faces of a 3-neighbor simplex in $\mathcal{O}(kd)$ FLOPs. \textbf{(b)}~Un-rotating by $\mathbf{R}_\Theta(-t_i)$ preserves inner products while stripping absolute positions $t_i, t_j$, leaving only the signed lag $t_j - t_i < 0$.}
 \label{fig:prop2}
 \end{figure}
@@ -709,6 +715,7 @@ Meanwhile, the attention dot product $\frac{1}{\sqrt{d}}\langle q_i, \mathrm{msg
 % --- FIGURE 3 ---
 \begin{figure}[H]
 \centering
+\resizebox{\textwidth}{!}{%
 \begin{tikzpicture}[>=Stealth]
   % ==================== PANEL (a): Cayley Role Cones on Sphere ====================
   \begin{scope}[shift={(0,0)}]
@@ -746,13 +753,13 @@ Meanwhile, the attention dot product $\frac{1}{\sqrt{d}}\langle q_i, \mathrm{msg
   % ==================== PANEL (b): Dimension Scaling PGFPlots ====================
   \begin{axis}[
     schr axis,
-    at={(7.65cm, 0.35cm)},
+    at={(8.15cm, 0.35cm)},
     width=8.65cm,
     height=4.35cm,
     xmode=log,
     log basis x=2,
-    xmin=1.6, xmax=20.0,
-    ymin=0, ymax=5.1,
+    xmin=1.6, xmax=22.0,
+    ymin=0, ymax=5.2,
     xtick={2,4,8,16},
     xticklabels={2,4,8,16},
     xlabel={Ambient Sphere Dimension $m$ ($k=4, \tau=0.15$)},
@@ -763,7 +770,7 @@ Meanwhile, the attention dot product $\frac{1}{\sqrt{d}}\langle q_i, \mathrm{msg
     ylabel style={font=\scriptsize\sffamily},
     ticklabel style={font=\scriptsize},
     grid=major,
-    legend style={at={(0.03,0.97)}, anchor=north west, font=\tiny\sffamily, fill=white, fill opacity=0.92, draw=schrslate!40},
+    legend style={at={(0.03,0.97)}, anchor=north west, font=\tiny\sffamily, fill=white, fill opacity=0.95, draw=schrslate!40},
   ]
     \addplot[color=schrred, very thick, mark=square*, mark size=2.3pt] coordinates {
       (2, 0.202) (4, 1.409) (8, 2.836) (16, 4.412)
@@ -776,13 +783,14 @@ Meanwhile, the attention dot product $\frac{1}{\sqrt{d}}\langle q_i, \mathrm{msg
     \addlegendentry{Calibrated $\sqrt{4/m}\,\overline{W}(S)$}
 
     \addplot[color=schrblue, thick, dashed, domain=2:16, samples=40] {1.409*sqrt(x/4)};
-    \addlegendentry{Theory $1.409\sqrt{m/4}$ (anchored at $m=4$)}
+    \addlegendentry{Theory $1.409\sqrt{m/4}$}
 
-    \node[font=\tiny\bfseries, text=schrred, above left=0pt] at (axis cs:16,4.45) {$4.412$};
-    \node[font=\tiny\bfseries, text=schrgreen!75!black, below left=1pt] at (axis cs:16,2.15) {$2.206$ (stabilized)};
-    \node[font=\tiny\bfseries, text=schrnavy, below right=1pt] at (axis cs:4,1.38) {$1.409$ (pivot)};
+    \node[font=\tiny\bfseries, text=schrred, above=2pt] at (axis cs:16,4.412) {$4.412$};
+    \node[font=\tiny\bfseries, text=schrgreen!75!black, below left=3pt, fill=white, inner sep=1pt] at (axis cs:16,2.05) {$2.206$ (stabilized)};
+    \node[font=\tiny\bfseries, text=schrnavy, below right=2pt, fill=white, inner sep=1pt] at (axis cs:4,1.35) {$1.409$ (pivot)};
   \end{axis}
-\end{tikzpicture}
+\end{tikzpicture}%
+}
 \caption{\textbf{Proposition 3 visual walkthrough.} \textbf{(a)}~Distinct Cayley rotations $R_1, R_2, R_3 \in SO(m)$ steer each slot to a distinct region on $\sqrt{m}\,\mathbb{S}^{m-1}$ without radial distortion. \textbf{(b)}~Empirical unscaled $\overline{W}(S)$ grows with $\sqrt{m}$ ($0.202 \to 4.412$), whereas $\sqrt{4/m}$ calibration compresses the $m=4 \to 16$ drift by $2\times$.}
 \label{fig:prop3}
 \end{figure}
@@ -838,6 +846,7 @@ For $L=16$ and $A=4$ sweeps, $\binom{16}{2} = 120$, so $A/\binom{L}{2} = 4/120 \
 % --- FIGURE 4 ---
 \begin{figure}[H]
 \centering
+\resizebox{\textwidth}{!}{%
 \begin{tikzpicture}[>=Stealth]
   % ==================== PANEL (a): Marginal 1D vs Joint Pair Matrix ====================
   \begin{scope}[shift={(0,0)}]
@@ -883,21 +892,22 @@ For $L=16$ and $A=4$ sweeps, $\binom{16}{2} = 120$, so $A/\binom{L}{2} = 4/120 \
     \node[anchor=west, font=\small\bfseries\sffamily, text=schrnavy] at (-0.1, 4.55) {(b) Empirical 3-Regime Reasoning Trichotomy};
 
     % Card 1: Scattered XOR
-    \draw[rounded corners=5pt, draw=schrgreen!70!black, fill=schrgreen!7, line width=0.8pt] (0.0, 2.95) rectangle (8.15, 4.18);
-    \node[font=\scriptsize\bfseries\sffamily, text=schrgreen!75!black, anchor=west] at (0.18, 3.88) {1. Structured Multi-Way Parity (Scattered 3-Fold XOR)};
+    \draw[rounded corners=5pt, draw=schrgreen!70!black, fill=schrgreen!7, line width=0.8pt] (0.0, 2.95) rectangle (9.55, 4.18);
+    \node[font=\scriptsize\bfseries\sffamily, text=schrgreen!75!black, anchor=west] at (0.18, 3.90) {1. Structured Multi-Way Parity (Scattered 3-Fold XOR)};
     \node[font=\scriptsize, text=black!88, anchor=west, align=left] at (0.18, 3.36) {Marginal group signal present $\Rightarrow$ \textbf{SCHR excels}:\\Pure SCHR-CP $62.0\%$ / Pure SCHR-Simp.\ $59.1\%$ (vs.\ $k=2$: $52.9\%$).};
 
     % Card 2: 2-Key MQAR
-    \draw[rounded corners=5pt, draw=schrblue!70, fill=schrblue!7, line width=0.8pt] (0.0, 1.55) rectangle (8.15, 2.78);
-    \node[font=\scriptsize\bfseries\sffamily, text=schrblue!90!black, anchor=west] at (0.18, 2.48) {2. Sequential 2-Hop Binding (Compositional 2-Key MQAR)};
+    \draw[rounded corners=5pt, draw=schrblue!70, fill=schrblue!7, line width=0.8pt] (0.0, 1.55) rectangle (9.55, 2.78);
+    \node[font=\scriptsize\bfseries\sffamily, text=schrblue!90!black, anchor=west] at (0.18, 2.50) {2. Sequential 2-Hop Binding (Compositional 2-Key MQAR)};
     \node[font=\scriptsize, text=black!88, anchor=west, align=left] at (0.18, 1.96) {Smooth 2-layer gradient routing $\Rightarrow$ \textbf{RoPE-MHSA excels}:\\RoPE-MHSA $100.0\%$ vs.\ Pure SCHR-Simp.\ $23.4\%$ ($+5.3\%$ over CP).};
 
     % Card 3: Match3
-    \draw[rounded corners=5pt, draw=schrred!70, fill=schrred!6, line width=0.8pt] (0.0, 0.15) rectangle (8.15, 1.38);
-    \node[font=\scriptsize\bfseries\sffamily, text=schrred!90!black, anchor=west] at (0.18, 1.08) {3. Unstructured Group Sum (\texttt{Match3} $\bmod\;97$, Prop.~4 Wall)};
+    \draw[rounded corners=5pt, draw=schrred!70, fill=schrred!6, line width=0.8pt] (0.0, 0.15) rectangle (9.55, 1.38);
+    \node[font=\scriptsize\bfseries\sffamily, text=schrred!90!black, anchor=west] at (0.18, 1.10) {3. Unstructured Group Sum (\texttt{Match3} $\bmod\;97$, Prop.~4 Wall)};
     \node[font=\scriptsize, text=black!88, anchor=west, align=left] at (0.18, 0.56) {Zero marginal mutual information $\Rightarrow$ \textbf{All 8 models at chance}:\\$49.84\%$--$50.90\%$ across both RoPE-MHSA and SCHR.};
   \end{scope}
-\end{tikzpicture}
+\end{tikzpicture}%
+}
 \caption{\textbf{Proposition 4 visual walkthrough.} \textbf{(a)}~Separable 1D scoring $d_{a,s}(q,j)$ sees uniform noise across $j$, whereas the witness cell $(i^*, j^*)$ only emerges in the $\binom{L}{2}$ joint pair matrix. \textbf{(b)}~Empirical 3-regime trichotomy (2 layers, $d=128$, 3 seeds) separating where multi-way geometry helps versus where hard separable selection hits a fundamental boundary.}
 \label{fig:prop4}
 \end{figure}
