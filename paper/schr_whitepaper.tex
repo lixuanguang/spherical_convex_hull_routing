@@ -97,10 +97,11 @@ Dense attention scores token pairs in $\mathcal O(N^2)$ time. Enumerating all $k
 
 We compared eight architectures across three seeds at $38\text{M}$ non-embedding parameters and $196.6\text{M}$ FineWeb-Edu tokens per seed. \textbf{SCHR-CP} multiplies all selected values together. \textbf{SCHR-Simplicial} includes every nonempty subset and also changes role rotations, relative position encoding and radial price normalization ($\tau\sqrt{4/m}$). With routing in every layer, these changes together lowered validation NLL by $0.9290$ nats and perplexity by $60.5\%$ ($236.60$ to $93.44$). A hybrid with one SCHR-Simplicial layer per three attention layers reached $4.1299\pm0.0044$ NLL versus $4.1630\pm0.0064$ for RoPE-MHSA (paired $p=0.026$).
 
-At $123.6\text{M}$ total parameters and $262.1\text{M}$ training tokens, the hybrid and RoPE-MHSA had similar in-distribution perplexity ($47.58$ vs.\ $47.72$). The hybrid scored higher on LAMBADA ($7.98\%$ vs.\ $6.87\%$ accuracy, $p=0.0316$) and lower on WikiText-2 perplexity ($148.57$ vs.\ $150.42$). Doubling context from $512$ to $1024$ tokens gave second-half NLL of $3.9633$ vs.\ $4.3158$ ($29.7\%$ lower perplexity). In our compiled A100-80GB benchmark at $N=512$, direct gathering achieved $181.5\text{k}$--$213.3\text{k}$ tokens/s versus $157.4\text{k}$ for Flash RoPE-MHSA. At $N=8192$, estimated forward FLOPs per token fell by $15.0\%$ (hybrid) and $60.1\%$ (pure).
+At $123.6\text{M}$ total parameters and $262.1\text{M}$ training tokens, the hybrid and RoPE-MHSA had similar in-distribution perplexity ($47.58$ vs.\ $47.72$). The hybrid scored higher on LAMBADA ($7.98\%$ vs.\ $6.87\%$ accuracy, $p=0.0322$) and lower on WikiText-2 perplexity ($148.57$ vs.\ $150.42$). Doubling context from $512$ to $1024$ tokens gave second-half NLL of $3.9633$ vs.\ $4.3158$ ($29.7\%$ lower perplexity). In our compiled A100-80GB benchmark at $N=512$, direct gathering achieved $181.5\text{k}$--$213.3\text{k}$ tokens/s versus $157.4\text{k}$ for Flash RoPE-MHSA. At $N=8192$, estimated forward FLOPs per token fell by $15.0\%$ (hybrid) and $60.1\%$ (pure).
 \end{abstract}
 
 % ==============================================================================
+\clearpage
 \section{Introduction}
 \label{sec:intro}
 % ==============================================================================
@@ -120,7 +121,7 @@ To resolve both bottlenecks with fixed-window routing, we formulate \textbf{SCHR
     \item \textbf{Sudakov--Fernique Clique-to-Hull Wire Compression (Proposition~\ref{prop:sudakov}):} We prove exact identities at $k\in\{2,3\}$ ($1.00\times$ and $2.00\times$) and an $\Omega((\bar d/D)k^2/\sqrt{\log k})$ clique-to-hull compression scaling law on $\sqrt{m}\,\mathbb{S}^{m-1}$, with mean chord $\bar d$ and diameter $D>0$. We measure $1.00\times, 2.00\times, 3.29\times, 6.75\times$ ratios across $k\in\{2,3,4,6\}$.
     \item \textbf{Full Simplicial Complex \& Relative-Lag Simplicial RoPE (Proposition~\ref{prop:simplicial_rope}):} We factorize all $2^{k-1}-1$ faces of the $(k-1)$-neighbor simplex in $\mathcal{O}(k d)$ operations per sweep via $\prod_{s=1}^{k-1}(\mathbf{1} + g_s \odot \tilde{u}_{i,j_s}) - \mathbf{1}$, showing shift equivariance on full windows with lag-based tie breaking and the standard RoPE inner product on each ungated singleton face.
     \item \textbf{Cayley $SO(m)$ Role Rotations \& Radially Normalized Pricing (Proposition~\ref{prop:cayley}):} Learnable Cayley rotations $R_s = (I - S_s)(I + S_s)^{-1} \in SO(m)$ preserve exact norm $\sqrt{m}$ and allow distinct slot orientations. We normalize the radial scale using $\tau_{\mathrm{eff}} = \tau\sqrt{4/m}$.
-    \item \textbf{Ablations, Reasoning Tests, and Scaling:} Across an 8-architecture, 3-seed $38\text{M}$ iso-parameter study, SCHR-Simplicial rescues Pure SCHR by $-0.9290$ nats ($-60.5\%$ PPL) and achieves the best 1:3 Hybrid NLL ($4.1299 \pm 0.0044$, $p=0.026$). We also derive a conditional bound for finding a planted pair in modular \texttt{Match3} (Proposition~\ref{prop:match3}) and evaluate scaling up to $123.6\text{M}$ total parameters, demonstrating improved zero-shot OpenAI LAMBADA accuracy ($+16.2\%$ relative, $p=0.0316$), WikiText-2 perplexity, and $-29.7\%$ perplexity under $2\times$ zero-shot context extrapolation.
+    \item \textbf{Ablations, Reasoning Tests, and Scaling:} Across an 8-architecture, 3-seed $38\text{M}$ iso-parameter study, SCHR-Simplicial rescues Pure SCHR by $-0.9290$ nats ($-60.5\%$ PPL) and achieves the best 1:3 Hybrid NLL ($4.1299 \pm 0.0044$, $p=0.026$). We also derive a conditional bound for finding a planted pair in modular \texttt{Match3} (Proposition~\ref{prop:match3}) and evaluate scaling up to $123.6\text{M}$ total parameters, demonstrating improved zero-shot OpenAI LAMBADA accuracy ($+16.1\%$ relative, $p=0.0322$), WikiText-2 perplexity, and $-29.7\%$ perplexity under $2\times$ zero-shot context extrapolation.
     \item \textbf{Zero-Unfold Hardware Realization:} Replacing 4D sliding-window unfold materialization with direct sequence index gathering matches naive unfold to $0.00$ forward diff ($1.86\times 10^{-9}$ backward diff) and, under \texttt{torch.compile}, attains $181.5\text{k}$--$213.3\text{k tok/s}$ on an A100-80GB GPU.
 \end{itemize}
 
@@ -421,6 +422,7 @@ We eliminate this bottleneck via \textbf{Zero-Unfold Direct Sequence Gather}: si
 and gathered directly from the flat $3\text{D}$ tensor $u \in \mathbb{R}^{B \times N \times d}$ (with causal boundary masking applied afterwards). This reduces value-gather HBM traffic by $>10\times$, maintains bit-identical forward outputs ($0.00$ max diff) and numerical backward equivalence ($1.86 \times 10^{-9}$ max grad diff), and enables TorchInductor/Triton kernel fusion via \texttt{torch.compile} (Section~\ref{sec:systems_results}).
 
 % ==============================================================================
+\Needspace{14\baselineskip}
 \section{Experimental Evaluation}
 \label{sec:experiments}
 % ==============================================================================
@@ -432,7 +434,7 @@ All experiments were executed on an NVIDIA A100-80GB GPU with TF32 enabled and \
 
 Table~\ref{tab:master_8arch} and Figure~\ref{fig:master_38m} present our unified 3-seed comparison ($d=512$, $L=12$, $H=8$, $N=512$, $k=4$, $m=4$, $A=4$, $W=128$, $\tau_{\mathrm{init}}=0.15$, $196.6\text{M}$ FineWeb-Edu tokens/seed) across all 8 architectures: (1) pairwise RoPE-MHSA baseline; (2) all-layer fixed-stride Dilated $k$-way ($\tau=0$); three causal 1:3 hybrid controls---(3) Hybrid Dilated 1:3 ($\tau=0$), (4) Hybrid Unpriced Spherical 1:3 ($\tau=0$), (5) Hybrid SCHR-CP 1:3 ($\tau$ learned); (6) all-layer Pure SCHR-CP; and our full-simplicial architectures (7) Hybrid SCHR-Simplicial 1:3 and (8) Pure SCHR-Simplicial.
 
-\begin{table*}[t]
+\begin{table*}[ht]
 \centering
 \scriptsize
 \setlength{\tabcolsep}{3.6pt}
@@ -502,7 +504,7 @@ Pure SCHR-Simplicial (All Layers, Role-Rotated) & 37,829,948 & $61.0 \pm 4.2$ & 
 Three findings stand out from Table~\ref{tab:master_8arch}:
 \begin{enumerate}[leftmargin=1.5em,itemsep=0.2em]
     \item \textbf{Simplicial faces rescue all-layer SCHR:} Removing $1$- and $2$-faces in Pure SCHR-CP collapses language modeling to $5.4663$ NLL ($236.60$ PPL), far worse than Dilated All-12L ($4.7351$ NLL). Restoring all $2^{k-1}-1$ simplicial faces, Cayley role asymmetry, and Relative-Lag RoPE in Pure SCHR-Simplicial cuts NLL by \textbf{$-0.9290$ nats} ($-60.5\%$ PPL, $236.60 \to 93.44$) while preserving strong scattered $3$-fold XOR accuracy ($61.0\%$ vs.\ Dilated $49.9\%$).
-    \item \textbf{Causal decomposition of 1:3 hybrids:} Interleaving 3 RoPE-MHSA layers per 1 higher-order layer outperforms pure RoPE-MHSA across all four 1:3 variants, establishing that a 1:3 hybrid ratio itself is strongly beneficial. Notably, Hybrid Dilated 1:3 ($\tau=0$, fixed geometric strides) already reaches $4.1314 \pm 0.0070$ ($p=0.016$), though it collapses to chance ($50.1\%$) on scattered XOR. Unpriced Spherical routing ($\tau=0$) exhibits $2.4\times$ higher seed variance ($\pm 0.0153$ NLL, $p=0.265$). Adding $\tau$ hull pricing reduces variance to $\pm 0.0063$ (SCHR-CP), and full simplicial SCHR-Simplicial attains the lowest mean NLL and tightest seed variance ($4.1299 \pm 0.0044$, $\Delta = -0.0331$, $p=0.026$).
+    \item \textbf{Comparison of 1:3 hybrids.} All four variants interleaving one higher-order layer with three RoPE-MHSA layers had lower mean NLL than pure RoPE-MHSA. Hybrid Dilated 1:3 ($\tau=0$, fixed geometric strides) reached $4.1314 \pm 0.0070$ ($p=0.016$) but scored near chance ($50.1\%$) on scattered XOR. Unpriced Spherical routing ($\tau=0$) reached $4.1469 \pm 0.0153$ ($p=0.265$). Its sample standard deviation across seeds was $2.4\times$ that of SCHR-CP with hull pricing ($0.0063$). SCHR-Simplicial had the lowest mean NLL and smallest sample standard deviation among the hybrids ($4.1299 \pm 0.0044$, $\Delta = -0.0331$, $p=0.026$).
     \item \textbf{Measured wire compression:} Across all $k=4$ models, empirical $\mathcal{C}_{\mathrm{pair}}/\mathcal{C}_{\mathrm{hull}}$ concentrates tightly at $3.25\times$--$3.31\times$, close to the $3.29\times$ isotropic benchmark in Proposition~\ref{prop:sudakov}. Notice that $\overline{W}(S_{\mathrm{role}})$ in SCHR-Simplicial is larger ($3.453$) than unrotated $\overline{W}(S)$ in SCHR-CP ($1.437$).
 \end{enumerate}
 
@@ -622,6 +624,7 @@ $k$ & $\tau$ & $m$ & Parity (\%) & Val NLL $\downarrow$ & $\overline{W}(S)$ & $\
 \label{fig:ablations}
 \end{figure}
 
+\FloatBarrier
 \subsection{Multi-Scale Scaling Law (\texorpdfstring{$33.5\text{M} \to 123.6\text{M}$}{33.5M to 123.6M}) \& Zero-Shot OOD Generalization}
 \label{sec:scaling_ood}
 
@@ -731,15 +734,18 @@ Large & RoPE-MHSA & 85.0M (123.6M) & 3.8653 & 47.72 & 150.42 & 6.87 & 790.21 & 4
   \end{scope}
 }
 \end{tikzpicture}
-\caption{Scaling and systems efficiency. Negative NLL differences favor the hybrid over RoPE-MHSA. \textbf{(a)} At GPT-2 Small scale ($123.6\text{M}$ total / $85.0\text{M}$ non-emb, $262.1\text{M}$ tokens), Hybrid SCHR-Simplicial matches RoPE-MHSA ($3.8624$ vs.\ $3.8653$ NLL) while eliminating SCHR-CP's scale deficit ($3.9131$). \textbf{(b)} At $L=12$ and $d=512$, forward MFLOPs/token fall by $15.0\%$ (Hybrid SCHR-Simplicial) and $60.1\%$ (Pure SCHR-Simplicial) at $N=8192$. \textbf{(c)} Open and filled circles denote the first and second halves, respectively. Evaluated zero-shot at $2\times$ training sequence length ($N=1024$), Hybrid SCHR-Simplicial cuts second-half NLL ($512\dots 1023$) by $0.324$ nats at $33.5\text{M}$ and $0.3525$ nats ($-29.7\%$ PPL) at $123.6\text{M}$, whereas SCHR-CP's absolute sphere anchors fail ($4.6712$).}
+\caption{Scaling and systems efficiency. Negative NLL differences favor the hybrid over RoPE-MHSA. \textbf{(a)} At GPT-2 Small scale ($123.6\text{M}$ total / $85.0\text{M}$ non-emb, $262.1\text{M}$ tokens), Hybrid SCHR-Simplicial matches RoPE-MHSA ($3.8624$ vs.\ $3.8653$ NLL) while eliminating SCHR-CP's scale deficit ($3.9131$). \textbf{(b)} At $L=12$ and $d=512$, forward MFLOPs/token fall by $15.0\%$ (Hybrid SCHR-Simplicial) and $60.1\%$ (Pure SCHR-Simplicial) at $N=8192$. \textbf{(c)} Open and filled circles denote the first and second halves, respectively. Evaluated zero-shot at $2\times$ training sequence length ($N=1024$), Hybrid SCHR-Simplicial cuts second-half NLL ($512\dots 1023$) by $0.324$ nats at $33.5\text{M}$ and $0.3525$ nats ($-29.7\%$ PPL) at $123.6\text{M}$, whereas SCHR-CP had higher NLL ($4.6712$).}
 \label{fig:scaling_ood}
 \end{figure}
 
+\FloatBarrier
 Three critical scaling and generalization patterns emerge:
 \begin{enumerate}[leftmargin=1.5em,itemsep=0.2em]
-    \item \textbf{SCHR-Simplicial fixes SCHR-CP's scaling and extrapolation failure:} On $123.6\text{M}$ GPT-2 Small, Hybrid SCHR-CP falls behind RoPE-MHSA ($3.9131$ vs.\ $3.8653$ NLL) and breaks under $2\times$ context extrapolation ($4.6712$ vs.\ $4.3158$ NLL) due to its absolute $512$-period spherical position anchor. Replacing it with Relative-Lag RoPE and full-simplicial contractions in Hybrid SCHR-Simplicial recovers parity in-distribution ($3.8624$ NLL / $47.58$ PPL vs.\ $3.8653$ / $47.72$) and slashes second-half $2\times$-context NLL by \textbf{$-0.3525$ nats} ($4.3158 \to 3.9633$, corresponding to $-29.7\%$ perplexity, $74.88 \to 52.63$ PPL).
-    \item \textbf{Out-of-distribution generalization gains:} At $123.6\text{M}$, Hybrid SCHR-Simplicial outperforms RoPE-MHSA zero-shot on WikiText-2 ($148.57$ vs.\ $150.42$ PPL) and achieves higher exact final-word accuracy on all $5{,}153$ OpenAI LAMBADA passages ($7.98\%$ [$411/5{,}153$] vs.\ $6.87\%$ [$354/5{,}153$]; $+16.2\%$ relative on reported rates / $+16.1\%$ exact, two-proportion $z$-test $p=0.0316$ from rounded rates and $p=0.0322$ on raw counts) alongside lower target-word perplexity ($721.13$ vs.\ $790.21$).
-    \item \textbf{Diminishing in-distribution NLL gap with scale:} Notice that the $N=512$ in-distribution NLL advantage of Hybrid SCHR-Simplicial over RoPE-MHSA narrows monotonically with parameter width: $-0.0432$ nats at $33.5\text{M}$ ($d=384$), $-0.0314$ nats at $63.7\text{M}$ ($d=512$, seed 42), and $-0.0029$ nats at $123.6\text{M}$ ($d=768$). We discuss the routing-capacity cause of this narrowing in Section~\ref{sec:limitations}.
+    \item \textbf{Scaling and context extrapolation.} At $123.6\text{M}$ parameters, Hybrid SCHR-CP had higher NLL than RoPE-MHSA both in distribution ($3.9131$ vs.\ $3.8653$) and on the second half of sequences twice the training length ($4.6712$ vs.\ $4.3158$). Hybrid SCHR-Simplicial, which uses Relative-Lag RoPE and full-simplicial contractions, nearly matched RoPE-MHSA in distribution ($3.8624$ NLL / $47.58$ PPL vs.\ $3.8653$ / $47.72$) and reduced second-half $2\times$-context NLL by \textbf{$0.3525$ nats} ($4.3158 \to 3.9633$, corresponding to $-29.7\%$ perplexity, $74.88 \to 52.63$ PPL).
+    \item \begin{minipage}[t]{\linewidth}
+    \textbf{Zero-shot generalization.} At $123.6\text{M}$ parameters, Hybrid SCHR-Simplicial predicted the final word correctly on $411$ of $5{,}153$ OpenAI LAMBADA passages ($7.98\%$), compared with $354$ ($6.87\%$) for RoPE-MHSA. The relative gain was $16.1\%$ ($p=0.0322$). Because both models saw the same passages, the pooled two-proportion $z$-test is an unpaired approximation. Using the rounded rates gives $16.2\%$ and $p=0.0316$. The hybrid also had lower target-word perplexity on LAMBADA ($721.13$ vs.\ $790.21$) and lower perplexity on WikiText-2 ($148.57$ vs.\ $150.42$).
+    \end{minipage}
+    \item \textbf{Diminishing in-distribution NLL gap with scale:} Notice that the $N=512$ in-distribution NLL advantage of Hybrid SCHR-Simplicial over RoPE-MHSA narrows monotonically with parameter width: $-0.0432$ nats at $33.5\text{M}$ ($d=384$), $-0.0314$ nats at $63.7\text{M}$ ($d=512$, seed 42), and $-0.0029$ nats at $123.6\text{M}$ ($d=768$). We discuss limited routing capacity as one possible explanation for this narrowing in Section~\ref{sec:limitations}.
 \end{enumerate}
 
 \subsection{Systems Throughput, Peak Memory, and Analytical FLOPs}
@@ -747,18 +753,18 @@ Three critical scaling and generalization patterns emerge:
 
 Table~\ref{tab:systems} profiles end-to-end training step throughput and peak allocated VRAM on an A100-80GB GPU ($B=16, N=512, L=12, d=512$, \texttt{bf16}), alongside analytical forward FLOPs per token ($2\times$ multiply-add convention) across $N \in \{512, 1024, 2048, 4096, 8192\}$. Zero-Unfold Direct Sequence Gather matches naive 4D unfold to $0.00$ forward max-diff ($1.86\times 10^{-9}$ backward max-diff, $2.52\times 10^{-5}$ relative diff) and accelerates eager Hybrid SCHR-CP by $1.34\times$ ($79.6\text{k} \to 106.4\text{k tok/s}$). Under \texttt{torch.compile} kernel fusion, Hybrid SCHR-CP reaches $213.3\text{k tok/s}$ ($1.36\times$ faster than Flash RoPE-MHSA at $157.4\text{k tok/s}$, at comparable $7.83\text{ GB}$ vs.\ $7.68\text{ GB}$ VRAM) and Hybrid SCHR-Simplicial reaches $181.5\text{k tok/s}$ ($1.15\times$ faster than Flash RoPE-MHSA, $8.70\text{ GB}$ VRAM). Analytically, Hybrid SCHR-Simplicial saves $15.0\%$ FLOPs/token and Pure SCHR-Simplicial remains constant at $70.24\text{ MFLOPs/token}$ ($-60.1\%$ FLOPs/token) at $N=8192$.
 
-\begin{table*}[t]
+\begin{table*}[ht]
 \centering
 \scriptsize
 \setlength{\tabcolsep}{4.5pt}
 \caption{A100-80GB training throughput, peak VRAM ($B=16, N=512, L=12, d=512$, \texttt{bf16}), and theoretical forward MFLOPs/token across sequence lengths $N$. Zero-Unfold matches naive 4D unfold to $0.00$ forward diff ($1.86 \times 10^{-9}$ backward max diff).}
 \label{tab:systems}
 \resizebox{\textwidth}{!}{%
-\begin{tabular}{lcc|ccccc}
+\begin{tabular}{@{}lrrrrrrr@{}}
 \toprule
- & & & \multicolumn{5}{c}{Theoretical Forward MFLOPs / Token ($12\text{L}, d=512$)} \\
-\cmidrule(lr){4-8}
-System Configuration & Throughput ($\text{tok/s}$) $\uparrow$ & Peak VRAM (GB) $\downarrow$ & $N=512$ & $N=1024$ & $N=2048$ & $N=4096$ & $N=8192$ \\
+ & \multicolumn{2}{c}{A100-80GB ($N=512$)} & \multicolumn{5}{c}{Forward MFLOPs per token by sequence length} \\
+\cmidrule(lr){2-3}\cmidrule(l){4-8}
+System configuration & Tokens/s $\uparrow$ & VRAM (GB) $\downarrow$ & $512$ & $1024$ & $2048$ & $4096$ & $8192$ \\
 \midrule
 RoPE-MHSA (Flash SDPA) & 157,420 & \textbf{7.68} & 81.59 & 87.88 & 100.47 & 125.63 & 175.96 \\
 Hybrid SCHR-CP (Naive 4D Unfold) & 79,599 & 9.14 & 78.57 & 83.29 & 92.73 & 111.60 & 149.35 \\
@@ -771,6 +777,7 @@ Pure SCHR-Simplicial (Zero-Unfold Eager) & 29,482 & 21.31 & \textbf{70.24} & \te
 \end{tabular}%
 }
 \end{table*}
+\FloatBarrier
 
 % ==============================================================================
 \section{Limitations and Future Directions}
@@ -779,7 +786,7 @@ Pure SCHR-Simplicial (Zero-Unfold Eager) & 29,482 & 21.31 & \textbf{70.24} & \te
 
 A candid examination of our results highlights three structural limitations of the current single-manifold SCHR instantiation:
 \begin{enumerate}[leftmargin=1.5em,itemsep=0.2em]
-    \item \textbf{Single-head $A=4, m=4$ routing capacity bottleneck:} Across all scaling tiers ($d \in \{384, 512, 768\}$), we kept $A=4$ sweeps and $m=4$ placement dimension fixed while RoPE-MHSA scaled from $6 \to 8 \to 12$ independent attention heads. This explains why Hybrid SCHR-Simplicial's in-distribution $N=512$ advantage narrows from $-0.0432$ nats ($33.5\text{M}$) to $-0.0314$ nats ($63.7\text{M}$) and $-0.0029$ nats ($123.6\text{M}$). Factorizing routing across $H$ independent heads on product manifolds $(\sqrt{m}\,\mathbb{S}^{m-1})^H$ is a natural next step to scale routing bandwidth proportionally with $d$.
+    \item \textbf{Single-head $A=4, m=4$ routing capacity bottleneck:} Across all scaling tiers ($d \in \{384, 512, 768\}$), we kept $A=4$ sweeps and $m=4$ placement dimension fixed while RoPE-MHSA scaled from $6 \to 8 \to 12$ independent attention heads. This may help explain why Hybrid SCHR-Simplicial's in-distribution $N=512$ advantage narrows from $-0.0432$ nats ($33.5\text{M}$) to $-0.0314$ nats ($63.7\text{M}$) and $-0.0029$ nats ($123.6\text{M}$). Factorizing routing across $H$ independent heads on product manifolds $(\sqrt{m}\,\mathbb{S}^{m-1})^H$ is a natural next step to scale routing bandwidth proportionally with $d$.
     \item \textbf{Discrete selection:} The \texttt{no\_grad} choice in~\eqref{eq:spacetime_dist} blocks differentiation through selected indices. Placement and rotation parameters can still receive indirect gradients through differentiable hull prices in the sweep softmax. Near-chance two-layer \texttt{Match3} accuracy does not establish vanishing gradients. Relaxed selection could be tested on this task and on \texttt{2-Key MQAR} ($23.40\%$ Pure SCHR-Simplicial vs.\ $100.00\%$ RoPE-MHSA).
     \item \textbf{Pure SCHR-Simplicial memory footprint and eager overhead:} While compiled Hybrid SCHR-Simplicial outperforms Flash RoPE-MHSA ($181.5\text{k}$ vs.\ $157.4\text{k tok/s}$), Pure SCHR-Simplicial in eager mode still allocates $21.31\text{ GB}$ VRAM at $B=16$ due to $A(k-1)=12$ gathered $d$-dimensional neighbor tensors per layer. A fused Triton kernel computing the simplicial contraction~\eqref{eq:full_simplicial} directly in SRAM without materializing intermediate $(B, A, N, k-1, d)$ tensors would eliminate this memory overhead.
 \end{enumerate}
@@ -789,7 +796,7 @@ A candid examination of our results highlights three structural limitations of t
 \label{sec:conclusion}
 % ==============================================================================
 
-Spherical Convex-Hull Routing frames sparse higher-order sequence mixing as convex-hull-priced simplicial routing on $\sqrt{m}\,\mathbb{S}^{m-1}$. We measured a $3.29\times$ geometric wire ratio at $k=4$, close to the isotropic benchmark. In the three-seed study, top-face commutative contractions (SCHR-CP) collapse all-layer language modeling ($236.60$ PPL). Upgrading to SCHR-Simplicial---combining Cayley $SO(m)$ role rotations, radially normalized $\tau\sqrt{4/m}$ hull pricing, Relative-Lag RoPE, and a Full Simplicial Complex across all $2^{k-1}-1$ faces---rescues pure simplicial modeling by $-60.5\%$ PPL, reaches the strongest 1:3 hybrid validation NLL at $38\text{M}$ ($4.1299 \pm 0.0044$, $p=0.026$), improves zero-shot OpenAI LAMBADA ($+16.2\%$, $p=0.0316$), WikiText-2, and $2\times$-context extrapolation ($-29.7\%$ PPL) at $123.6\text{M}$ GPT-2 Small scale, and runs faster than Flash RoPE-MHSA in our compiled A100 test at $N=512$. The hybrid retains quadratic attention cost. Two-layer \texttt{Match3} results remain near chance, and our conditional bound concerns only recovery of a designated pair.
+Spherical Convex-Hull Routing frames sparse higher-order sequence mixing as convex-hull-priced simplicial routing on $\sqrt{m}\,\mathbb{S}^{m-1}$. We measured a $3.29\times$ geometric wire ratio at $k=4$, close to the isotropic benchmark. In the three-seed study, top-face commutative contractions (SCHR-CP) collapse all-layer language modeling ($236.60$ PPL). Upgrading to SCHR-Simplicial---combining Cayley $SO(m)$ role rotations, radially normalized $\tau\sqrt{4/m}$ hull pricing, Relative-Lag RoPE, and a Full Simplicial Complex across all $2^{k-1}-1$ faces---rescues pure simplicial modeling by $-60.5\%$ PPL, reaches the strongest 1:3 hybrid validation NLL at $38\text{M}$ ($4.1299 \pm 0.0044$, $p=0.026$), improves zero-shot OpenAI LAMBADA ($+16.1\%$, $p=0.0322$), WikiText-2, and $2\times$-context extrapolation ($-29.7\%$ PPL) at $123.6\text{M}$ GPT-2 Small scale, and runs faster than Flash RoPE-MHSA in our compiled A100 test at $N=512$. The hybrid retains quadratic attention cost. Two-layer \texttt{Match3} results remain near chance, and our conditional bound concerns only recovery of a designated pair.
 
 \FloatBarrier
 

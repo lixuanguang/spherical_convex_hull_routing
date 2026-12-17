@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Spherical Convex-Hull Routing for Simplicial Tensor Contractions</title>
-  <meta name="description" content="Spherical Convex-Hull Routing (SCHR): simplicial convex-hull routing on sqrt(m) S^{m-1}, Sudakov-Fernique 3.29x wire compression, Cayley SO(m) role maps, Relative-Lag Simplicial RoPE, and Zero-Unfold hardware realization.">
+  <meta name="description" content="Spherical Convex-Hull Routing (SCHR) selects groups of past tokens using spherical geometry. Explore the method, proofs, language model benchmarks and code.">
 
   <!-- Google Scholar / Highwire Press Metadata -->
   <meta name="citation_title" content="Spherical Convex-Hull Routing for Simplicial Tensor Contractions">
@@ -16,449 +16,182 @@
 
   <style>
     :root {
-      --bg: #fdfdfd;
-      --surface: #f5f7fa;
-      --brief-bg: #f0f5fa;
-      --border: #dfe4ec;
-      --text: #1c2430;
-      --muted: #526071;
-      --accent: #0b3c5d;
-      --accent-hover: #145a8a;
-      --highlight: #b8252a;
-      --code-bg: #f1f4f8;
+      --navy: #193c59;
+      --teal: #00756d;
+      --amber: #ab560f;
+      --rule: #cbd7da;
+      --serif: Georgia, "Times New Roman", serif;
     }
-    * { box-sizing: border-box; }
+    * { box-sizing: border-box }
     body {
       margin: 0;
-      background: var(--bg);
-      color: var(--text);
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
-      line-height: 1.62;
-      -webkit-font-smoothing: antialiased;
+      border-top: 5px solid var(--navy);
+      color: #253c4b;
+      background: #fdfcf8;
+      font: 1.04rem/1.65 "Avenir Next", system-ui, sans-serif;
     }
-    .container {
-      max-width: 920px;
-      margin: 0 auto;
-      padding: 2.8rem 1.4rem 4rem;
-    }
-    header {
-      text-align: center;
-      padding-bottom: 1.75rem;
-      border-bottom: 1px solid var(--border);
-    }
-    h1 {
-      font-family: Georgia, "Times New Roman", Times, serif;
-      font-size: clamp(1.55rem, 3.2vw, 2.15rem);
-      font-weight: 700;
-      line-height: 1.25;
-      margin: 0 0 1rem;
-      color: #111822;
-    }
-    .author-block {
-      font-size: 1.05rem;
-      margin-bottom: 0.35rem;
-    }
-    .author-name {
-      font-weight: 600;
-    }
-    .affiliation {
-      color: var(--muted);
-      font-size: 0.95rem;
-      margin-bottom: 0.9rem;
-    }
-    .affiliation a {
-      color: var(--accent);
-      text-decoration: none;
-    }
-    .affiliation a:hover {
-      text-decoration: underline;
-    }
-    .meta-links {
-      display: flex;
-      flex-wrap: wrap;
-      justify-content: center;
-      gap: 0.6rem;
-      margin-top: 1.1rem;
-    }
-    .btn {
-      display: inline-flex;
-      align-items: center;
-      gap: 0.35rem;
-      padding: 0.5rem 0.95rem;
-      border-radius: 6px;
-      text-decoration: none;
-      font-size: 0.9rem;
-      font-weight: 600;
-      border: 1px solid var(--border);
-      color: var(--accent);
-      background: #ffffff;
-      transition: background 0.15s ease, border-color 0.15s ease;
-    }
-    .btn:hover {
-      background: var(--surface);
-      border-color: var(--accent);
-    }
-    .btn-primary {
-      background: var(--accent);
-      border-color: var(--accent);
-      color: #ffffff;
-    }
-    .btn-primary:hover {
-      background: var(--accent-hover);
-      border-color: var(--accent-hover);
-    }
-    .meta-badges {
-      margin-top: 0.95rem;
-      font-size: 0.85rem;
-      color: var(--muted);
-    }
-    .meta-badges a {
-      color: var(--accent);
-      text-decoration: none;
-    }
-    .meta-badges a:hover {
-      text-decoration: underline;
-    }
-    p {
-      margin: 0 0 0.95rem;
-    }
-    .layman-card {
-      margin: 1.85rem 0 1.5rem;
-      background: var(--brief-bg);
-      border: 1px solid #cddae8;
-      border-left: 5px solid var(--accent);
-      border-radius: 8px;
-      padding: 1.35rem 1.45rem;
-    }
-    .layman-card h2 {
-      font-family: Georgia, "Times New Roman", Times, serif;
-      font-size: 1.3rem;
-      margin: 0 0 0.7rem;
-      color: var(--accent);
-    }
-    .layman-wins {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
-      gap: 0.75rem;
-      margin-top: 0.95rem;
-    }
-    .win-pill {
-      background: #ffffff;
-      border: 1px solid var(--border);
-      border-radius: 6px;
-      padding: 0.75rem 0.9rem;
-    }
-    .win-pill strong {
-      display: block;
-      font-size: 0.96rem;
-      color: var(--highlight);
-      margin-bottom: 0.25rem;
-    }
-    .win-pill span {
-      display: block;
-      font-size: 0.85rem;
-      color: var(--muted);
-      line-height: 1.45;
-    }
-    details.accordion {
-      margin: 1.05rem 0;
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      background: #ffffff;
-      overflow: hidden;
-    }
-    details.accordion > summary {
-      list-style: none;
-      cursor: pointer;
-      padding: 0.95rem 1.2rem;
-      background: var(--surface);
-      font-family: Georgia, "Times New Roman", Times, serif;
-      font-size: 1.15rem;
-      font-weight: 700;
-      color: #111822;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      user-select: none;
-      transition: background 0.15s ease;
-    }
-    details.accordion > summary::-webkit-details-marker {
-      display: none;
-    }
-    details.accordion > summary:hover {
-      background: #ecf1f7;
-    }
-    details.accordion > summary::after {
-      content: "+";
-      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-      font-size: 1.15rem;
-      font-weight: 700;
-      color: var(--accent);
-      margin-left: 0.75rem;
-    }
-    details.accordion[open] > summary {
-      border-bottom: 1px solid var(--border);
-    }
-    details.accordion[open] > summary::after {
-      content: "−";
-    }
-    .accordion-body {
-      padding: 1.15rem 1.25rem 1.25rem;
-    }
-    .abstract-box {
-      background: var(--surface);
-      border-left: 4px solid var(--accent);
-      border-radius: 0 6px 6px 0;
-      padding: 1.05rem 1.25rem;
-    }
-    .abstract-box p {
-      margin: 0;
-      text-align: justify;
-    }
-    .repro-note {
-      margin: 0.9rem 0 0;
-      font-size: 0.92rem;
-      color: var(--muted);
-    }
-    .cards {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(245px, 1fr));
-      gap: 0.95rem;
-    }
-    .card {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 6px;
-      padding: 0.95rem 1.1rem;
-    }
-    .card h3 {
-      margin: 0 0 0.4rem;
-      font-size: 0.98rem;
-      color: var(--accent);
-    }
-    .card p {
-      margin: 0;
-      font-size: 0.89rem;
-      color: var(--muted);
-    }
-    .table-wrap {
-      overflow-x: auto;
-      margin: 0.25rem 0 0.5rem;
-      border: 1px solid var(--border);
-      border-radius: 6px;
-    }
-    table {
-      width: 100%;
-      border-collapse: collapse;
-      font-size: 0.9rem;
-      background: #ffffff;
-    }
-    th, td {
-      padding: 0.62rem 0.82rem;
-      text-align: left;
-      border-bottom: 1px solid var(--border);
-    }
-    th {
-      background: var(--surface);
-      font-weight: 600;
-      color: #111822;
-      white-space: nowrap;
-    }
-    tr:last-child td {
-      border-bottom: none;
-    }
-    .metric-val {
-      font-weight: 700;
-      color: var(--accent);
-      white-space: nowrap;
-    }
-    .metric-win {
-      font-weight: 700;
-      color: var(--highlight);
-      white-space: nowrap;
-    }
-    pre {
-      background: var(--code-bg);
-      border: 1px solid var(--border);
-      border-radius: 6px;
-      padding: 0.95rem 1.1rem;
-      overflow-x: auto;
-      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-      font-size: 0.84rem;
-      line-height: 1.5;
-      margin: 0.7rem 0;
-    }
-    footer {
-      margin-top: 2.6rem;
-      padding-top: 1.25rem;
-      border-top: 1px solid var(--border);
-      font-size: 0.86rem;
-      color: var(--muted);
-    }
-    footer a {
-      color: var(--accent);
-      text-decoration: none;
-    }
-    footer a:hover {
-      text-decoration: underline;
+    main { width: min(90%, 67rem); margin: auto }
+    nav, .links { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem 1.3rem }
+    nav { padding: 1rem 0; border-bottom: 1px solid var(--rule); font-size: .92rem }
+    nav strong { margin-right: auto; color: var(--navy); font: bold 1.3rem var(--serif); letter-spacing: .06em }
+    a { color: var(--teal); text-underline-offset: .22em; text-decoration-thickness: 1px }
+    a:hover { color: var(--amber) }
+    :focus-visible { outline: 3px solid var(--amber); outline-offset: 4px }
+    header, section { display: grid; align-items: start; gap: 5%; padding: clamp(2rem,5vw,4rem) 0 }
+    header { grid-template-columns: 58% 37%; align-items: center }
+    section { border-top: 1px solid var(--rule); grid-template-columns: 24% 71% }
+    section > div { min-width: 0 }
+    h1, h2, h3 { color: var(--navy); font: normal 2rem/1.13 var(--serif); margin: 0; text-wrap: balance }
+    h1 { font-size: clamp(2.2rem, 4.95vw, 3.7rem); letter-spacing: -.035em; line-height: 1.06 }
+    h3 { font-size: 1.5rem; margin-bottom: .55rem }
+    p { margin: 0 0 1.35rem }
+    p:last-child { margin-bottom: 0 }
+    .byline { margin: 1.4rem 0; color: #475d70; font-size: .95rem }
+    .byline strong { color: var(--navy); font-size: 1.05rem }
+    .links { font-size: .95rem; font-weight: 600 }
+    .primary { background: var(--navy); color: white; text-decoration: none; padding: .65rem 1rem; border-radius: 3px }
+    .primary:hover { background: var(--teal); color: white }
+    figure { margin: 0; text-align: center }
+    svg { width: 100%; max-width: 23rem; display: block; margin: auto }
+    figcaption, .note, footer { color: #475d70; font-size: .91rem }
+    figcaption b, h3 span { color: var(--amber) }
+    .lead { font: 1.4rem/1.48 var(--serif); color: var(--navy) }
+    table { width: 100%; border-collapse: collapse; font-size: .96rem; font-variant-numeric: tabular-nums; margin-bottom: 1.25rem }
+    th, td { text-align: right; padding: .6rem .35rem; border-bottom: 1px solid var(--rule) }
+    th:first-child { text-align: left; font-weight: 500 }
+    thead th { background: var(--navy); color: white }
+    td:nth-child(2) { color: var(--teal); font-weight: 600 }
+    summary { cursor: pointer; color: var(--teal); font-weight: 600 }
+    details { margin-bottom: 1.25rem }
+    pre { padding: 1rem; white-space: pre-wrap; overflow-wrap: anywhere; background: #edf3f3; font-size: .87rem }
+    footer { border-top: 1px solid var(--rule); padding: 2rem 0 }
+    @media (max-width: 800px) {
+      header, section { grid-template-columns: 1fr; gap: 1.4rem }
+      svg { max-width: 17rem }
+      h1 { font-size: clamp(2rem, 7vw, 3.2rem) }
+      nav { gap: .4rem .75rem }
+      table { font-size: .86rem }
+      th, td { padding: .5rem .2rem }
     }
   </style>
 </head>
 <body>
-  <main class="container">
+  <main>
+    <nav aria-label="Contents">
+      <strong>SCHR</strong>
+      <a href="#method">Method</a>
+      <a href="#results">Results</a>
+      <a href="#theory">Theory</a>
+      <a href="#cite">Citation</a>
+    </nav>
     <header>
-      <h1>Spherical Convex-Hull Routing for Simplicial Tensor Contractions</h1>
-      <div class="author-block">
-        <span class="author-name">Xuanguang Li</span>
+      <div>
+        <h1>Spherical Convex-Hull Routing for Simplicial Tensor Contractions</h1>
+        <p class="byline"><strong>Xuanguang Li</strong> · Independent Researcher<br>
+          <time datetime="2026-12-17">December 17, 2026</time> ·
+          <a href="https://orcid.org/0009-0002-8165-2184">ORCID</a> ·
+          <a href="mailto:lixuanguang@gmail.com">Email</a>
+        </p>
+        <div class="links">
+          <a class="primary" href="schr_whitepaper.pdf">Read paper (PDF)</a>
+          <a href="schr_layman_guide.pdf">Visual guide</a>
+          <a href="schr_proof_companion.pdf">Proofs</a>
+          <a href="https://github.com/lixuanguang/spherical_convex_hull_routing">Code &amp; notebook</a>
+        </div>
       </div>
-      <div class="affiliation">
-        Independent Researcher &middot; <a href="mailto:lixuanguang@gmail.com">lixuanguang@gmail.com</a>
-      </div>
-
-      <div class="meta-links">
-        <a class="btn btn-primary" href="schr_whitepaper.pdf">Read Technical Whitepaper (PDF)</a>
-        <a class="btn" href="schr_layman_guide.pdf">Visual Layman Guide (PDF)</a>
-        <a class="btn" href="https://doi.org/10.5281/zenodo.25315734">Zenodo Preprint (DOI)</a>
-        <a class="btn" href="https://github.com/lixuanguang/spherical_convex_hull_routing">Code &amp; Piecewise Notebook (GitHub)</a>
-        <a class="btn" href="https://orcid.org/0009-0002-8165-2184">ORCID Profile</a>
-      </div>
-
-      <div class="meta-badges">
-        Release Date: December 17, 2026 &nbsp;&middot;&nbsp;
-        ORCID: <a href="https://orcid.org/0009-0002-8165-2184">0009-0002-8165-2184</a> &nbsp;&middot;&nbsp;
-        Preprint DOI: <a href="https://doi.org/10.5281/zenodo.25315734">10.5281/zenodo.25315734</a>
-      </div>
+      <figure>
+        <svg viewBox="0 0 360 326" role="img" aria-label="A tetrahedron inscribed in a sphere. The query q and three selected context tokens form its vertices.">
+          <circle cx="180" cy="163" r="149" fill="#f0f6f4" stroke="#6d9199"/>
+          <g fill="none" stroke="#9cbabe" stroke-width=".9" transform="rotate(-18 180 163)">
+            <ellipse cx="180" cy="163" rx="149" ry="43"/>
+            <ellipse cx="180" cy="163" rx="50" ry="149"/>
+            <ellipse cx="180" cy="163" rx="111" ry="149"/>
+            <ellipse cx="180" cy="94" rx="130" ry="37"/>
+            <ellipse cx="180" cy="232" rx="130" ry="37"/>
+          </g>
+          <path d="M59 134 264 58 211 285Z" fill="#00756d" fill-opacity=".11" stroke="#00756d" stroke-width="2"/>
+          <path d="M59 134 144 192 211 285Z" fill="#00756d" fill-opacity=".23"/>
+          <path d="M264 58 144 192 211 285Z" fill="#193c59" fill-opacity=".14"/>
+          <path d="M59 134 144 192 211 285M144 192 264 58" fill="none" stroke="#193c59" stroke-width="2"/>
+          <g fill="#00756d" stroke="white" stroke-width="2">
+            <circle cx="59" cy="134" r="7"/><circle cx="144" cy="192" r="7"/><circle cx="211" cy="285" r="7"/>
+            <circle cx="264" cy="58" r="9" fill="#ab560f"/>
+          </g>
+          <g fill="#193c59" font-family="Georgia, serif" font-style="italic" font-size="22">
+            <text x="278" y="51" fill="#ab560f">q</text>
+            <text x="43" y="120">a</text><text x="126" y="161">b</text><text x="223" y="289">c</text>
+          </g>
+        </svg>
+        <figcaption>One <b>query</b> and three past tokens · <i>k</i> = 4</figcaption>
+      </figure>
     </header>
-
-    <section class="layman-card" aria-labelledby="layman-heading">
-      <h2 id="layman-heading">In Plain English (Layman Brief)</h2>
-      <p>
-        Standard Transformers built on <em>Attention Is All You Need</em> compare words strictly <strong>two at a time</strong> (<em>k = 2</em> pairwise whispers in <em>O(N&sup2;)</em> time), forcing multi-word reasoning to play layer-by-layer telephone, while checking every <em>k</em>-word group explicitly explodes as <em>O(N<sup>k</sup>)</em>. <strong>Spherical Convex-Hull Routing (SCHR)</strong> maps tokens onto a sphere and wraps a single shared &ldquo;rubber band&rdquo; (convex-hull mean width <em>W&#772;(S)</em>) around <em>k</em> collaborators instead of double-paying for every pairwise edge&mdash;compressing wire cost by <strong>3.29&times;</strong> at <em>k = 4</em> in linear sequence time.
-      </p>
-      <p>
-        Upgrading naive 3-way multiplication (<strong>SCHR-CP</strong>) into <strong>SCHR-Simplicial</strong> adds role-specific compasses (Cayley <em>SO(m)</em> rotations), a shift-invariant relative-lag clock, and a full simplicial safety net covering all 1-way, 2-way, and (<em>k &minus; 1</em>)-way interactions together:
-      </p>
-      <div class="layman-wins">
-        <div class="win-pill">
-          <strong>&minus;60.5% PPL Pure Rescue</strong>
-          <span>Attention-free 12-layer Pure SCHR-Simplicial drops perplexity from 236.60 to 93.44 at 38M.</span>
-        </div>
-        <div class="win-pill">
-          <strong>p = 0.026 Hybrid Win (38M)</strong>
-          <span>1:3 Hybrid SCHR-Simplicial beats RoPE-MHSA across 3 seeds (4.1299 vs. 4.1630 NLL).</span>
-        </div>
-        <div class="win-pill">
-          <strong>+16.2% LAMBADA &amp; &minus;29.7% 2&times;-Ctx PPL</strong>
-          <span>GPT-2 Small (123.6M) improves zero-shot cloze (p = 0.0316) and doubles context length cleanly.</span>
-        </div>
-        <div class="win-pill">
-          <strong>Faster Than FlashAttention</strong>
-          <span>Zero-Unfold + torch.compile hits 181.5k&ndash;213.3k tok/s on A100 vs. 157.4k Flash RoPE-MHSA.</span>
-        </div>
+    <section id="method">
+      <h2 id="layman-heading">In Plain English</h2>
+      <div>
+        <p class="lead">How can a language model combine several clues in one step without checking every possible group of words?</p>
+        <p>Spherical Convex-Hull Routing (SCHR) maps tokens to points on a sphere. Each sweep selects past tokens from a limited window. The router measures how far the group spreads out by averaging the width of its convex hull across directions. Wider groups pay a larger penalty when the router combines sweeps.</p>
+        <p>For three selected neighbors, SCHR-CP multiplies all three values together. SCHR-Simplicial also includes each value alone and each of the three pairs. That gives seven ways to use the same clues.</p>
+        <p>With fixed windows, sweep counts and model dimensions, an SCHR layer takes linear time in sequence length. The hybrid uses one routing layer for every three dense attention layers, so its total cost remains quadratic.</p>
       </div>
     </section>
-
-    <details class="accordion" open>
-      <summary>Technical Abstract</summary>
-      <div class="accordion-body">
-        <div class="abstract-box">
-          <p>
-            Standard Transformer self-attention scores pairwise token affinities in <em>O(N&sup2;)</em> time, leaving multi-way relational reasoning either implicit across depth or intractable under naive <em>O(N<sup>k</sup>)</em> <em>k</em>-simplicial contractions. We introduce <strong>Spherical Convex-Hull Routing (SCHR)</strong>, a geometric framework that routes causal <em>k</em>-simplices by placing token representations onto a sphere &radic;m&thinsp;S<sup>m&minus;1</sup> and pricing multi-way tuple formation via the normalized Gaussian convex-hull mean width <em>W&#772;(S)</em>. By the Sudakov&ndash;Fernique Gaussian comparison inequality, hull pricing compresses routing wire cost by &Omega;(k&sup2;/&radic;log k) relative to pairwise cliques&mdash;achieving an empirical 3.29&times; compression factor at <em>k = 4</em>&mdash;while keeping arithmetic complexity linear in <em>N</em> across multi-scale causal windows. A controlled 3-seed decomposition across 8 iso-parameter architectures (38M non-embedding parameters, 196.6M FineWeb-Edu tokens/seed) exposes a critical failure mode in naive top-face CP routing (<strong>SCHR-CP</strong>): restricting contractions to the single (<em>k &minus; 1</em>)-way product and embedding absolute positions onto the sphere induces severe &ldquo;lower-face and positional blindness,&rdquo; degrading all-layer Pure SCHR-CP to 5.4663 NLL (236.60 PPL). We resolve this collapse with <strong>SCHR-Simplicial</strong>, which replaces commutative top-face products with Cayley <em>SO(m)</em> role-rotated vertex selection, dimension-invariant &tau;&radic;(4/m) hull pricing, translation-invariant Relative-Lag RoPE, and a Full Simplicial Complex contraction spanning all 2<sup>k&minus;1</sup>&minus;1 faces. On FineWeb-Edu, SCHR-Simplicial rescues pure simplicial modeling by &minus;0.9290 nats (&minus;60.5% PPL, 236.60 &rarr; 93.44), while a 1:3 Hybrid SCHR-Simplicial model achieves 4.1299 &plusmn; 0.0044 NLL (<em>p = 0.026</em> paired vs. RoPE-MHSA 4.1630 &plusmn; 0.0064). Across a parameter scaling sweep up to 123.6M total parameters (GPT-2 Small scale, 262.1M tokens), Hybrid SCHR-Simplicial maintains iso-perplexity in-distribution (47.58 vs. 47.72 PPL) while outperforming RoPE-MHSA zero-shot on OpenAI LAMBADA (7.98% vs. 6.87% accuracy, +16.2% relative, <em>p = 0.0316</em>), WikiText-2 (148.57 vs. 150.42 PPL), and 2&times; zero-shot context extrapolation (<em>N = 512 &rarr; 1024</em>: second-half NLL 3.9633 vs. 4.3158, &minus;0.3525 nats / &minus;29.7% PPL). Finally, eliminating 4D window-unfold HBM traffic together with <code>torch.compile</code> yields 181.5k&ndash;213.3k tok/s on an A100-80GB GPU, surpassing Flash RoPE-MHSA (157.4k tok/s) while reducing forward FLOPs/token by 15.0% (hybrid) and 60.1% (pure) at <em>N = 8192</em>.
-          </p>
-        </div>
-        <p class="repro-note">
-          <strong>Software &amp; Reproducibility:</strong> Implemented in the pure-stdlib-core <code>schr</code> Python package alongside the piecewise runnable A100 notebook <code>schr_simplicial_routing_benchmark.ipynb</code>.
-        </p>
+    <section id="results">
+      <h2>Language modeling</h2>
+      <div>
+        <h3>38M non-embedding parameters</h3>
+        <p>The study compared eight architectures across three seeds with 196.6M FineWeb-Edu tokens per seed. In all 12 layers, switching from SCHR-CP to SCHR-Simplicial lowered perplexity from <strong>236.60 to 93.44</strong>. The experiment changed subset interactions, role rotations, positional encoding and price normalization together.</p>
+        <p>The hybrid reached a validation negative log-likelihood (NLL) of <strong>4.1299 ± 0.0044</strong> nats against 4.1630 ± 0.0064 for rotary multi-head self-attention (RoPE-MHSA). Values show means and sample standard deviations across seeds (paired <i>p</i> = 0.026).</p>
+        <h3>123.6M total parameters</h3>
+        <p>This comparison used one training seed (42). After 262.1M training tokens, the 1:3 SCHR-Simplicial hybrid and RoPE-MHSA had similar FineWeb-Edu perplexity. The largest perplexity difference appeared in the second half of sequences twice the training length.</p>
+        <table aria-label="123.6M model results">
+          <thead><tr><th scope="col">Evaluation</th><th scope="col">Hybrid</th><th scope="col">RoPE-MHSA</th></tr></thead>
+          <tbody>
+            <tr><th scope="row">FineWeb-Edu perplexity ↓</th><td>47.58</td><td>47.72</td></tr>
+            <tr><th scope="row">WikiText-2 perplexity ↓</th><td>148.57</td><td>150.42</td></tr>
+            <tr><th scope="row">LAMBADA accuracy ↑</th><td>7.98%</td><td>6.87%</td></tr>
+            <tr><th scope="row">LAMBADA word perplexity ↓</th><td>721.13</td><td>790.21</td></tr>
+            <tr><th scope="row">NLL at positions 512–1023 ↓</th><td>3.9633</td><td>4.3158</td></tr>
+          </tbody>
+        </table>
+        <p class="note">On the same 5,153 LAMBADA passages, the hybrid predicted 411 final words exactly and RoPE-MHSA predicted 354. The reported two-proportion z-test gives <i>p</i> = 0.0322 from counts and 0.0316 from rounded percentages. This test ignores pairing by passage.</p>
+        <h3>Training throughput</h3>
+        <p>On an A100-80GB at sequence length 512 (batch 16, 12 layers, width 512, bf16), compiled hybrids using direct gathers processed 181,480 tokens/s for SCHR-Simplicial and 213,312 for SCHR-CP. Flash RoPE-MHSA processed 157,420. At length 8,192, estimated forward FLOPs per token fell by 15.0% for hybrid and 60.1% for pure SCHR-Simplicial.</p>
       </div>
-    </details>
-
-    <details class="accordion">
-      <summary>Core Geometric &amp; Algorithmic Contributions (Technical Details)</summary>
-      <div class="accordion-body">
-        <div class="cards">
-          <div class="card">
-            <h3>Sudakov&ndash;Fernique Wire Compression</h3>
-            <p>Proves exact low-arity identities at <em>k = 2</em> (1.00&times;) and <em>k = 3</em> (2.00&times;) and an &Omega;(k&sup2;/&radic;log k) clique-to-hull compression law, verified empirically at 1.00&times;, 2.00&times;, 3.29&times;, and 6.75&times; across <em>k &isin; {2,3,4,6}</em>.</p>
-          </div>
-          <div class="card">
-            <h3>Full Simplicial Complex + Rel-Lag RoPE</h3>
-            <p>Factorizes all 2<sup>k&minus;1</sup>&minus;1 nonempty simplex faces in <em>O(kd)</em> time per sweep, reducing exactly to pairwise RoPE dot-products on 1-faces while guaranteeing strict shift invariance beyond training lengths.</p>
-          </div>
-          <div class="card">
-            <h3>Cayley <em>SO(m)</em> Role Maps &amp; Zero-Unfold</h3>
-            <p>Isometric Cayley rotations break slot permutation symmetry on &radic;m&thinsp;S<sup>m&minus;1</sup> under &tau;&radic;(4/m) pricing, while Zero-Unfold direct sequence gathering removes &gt;2.15 GB/layer (10.58&times;) 4D unfold traffic.</p>
-          </div>
-        </div>
+    </section>
+    <section id="theory">
+      <h2>What the proofs establish</h2>
+      <div>
+        <h3><span>1.</span> Geometric cost</h3>
+        <p>The sum of pairwise distances divided by normalized Gaussian hull width is exactly 1 for two points and 2 for three, given positive diameter. The Sudakov–Fernique lower bound scales as Ω((d̄/D) k²/√(log k)), where d̄ is mean pairwise distance and D is diameter. The measured <strong>3.29×</strong> at <i>k</i> = 4 describes geometry alone. Runtime depends on the implementation.</p>
+        <h3><span>2.</span> Subsets and position shifts</h3>
+        <p>A factored product combines all 2<sup>k−1</sup> − 1 nonempty neighbor subsets in O(kd) arithmetic per sweep at width d. An aligned singleton recovers the pairwise RoPE inner product. Relative-lag routing shifts with the input when both windows are full, span at least k tokens and have matching features at corresponding offsets, with lag-based tie breaking and no absolute positions.</p>
+        <h3><span>3.</span> Rotations and price scaling</h3>
+        <p>Cayley rotations preserve radius √m. Different roles can learn identical rotations. For fixed k and diameter at least c√m with fixed c &gt; 0, scaling the width by τ√(4/m) keeps the penalty of order τ as dimension m grows.</p>
+        <h3><span>4.</span> Conditional pair coverage</h3>
+        <p>To plant a Match3 solution, choose a pair of earlier positions uniformly, draw one residue uniformly, set the other so the pair and query sum to zero modulo M, and draw all distractors independently and uniformly. Each endpoint of a designated solution pair H has the same marginal distribution as a distractor given the query. The two endpoints are dependent, so ranking tokens by individual scores can still change the odds of inspecting H.</p>
+        <p>Let C contain all distinct pairs selected together within any sweep over L context tokens. <strong>Only under the additional assumption that H remains uniform given C and the query</strong> does the counting argument give a coverage probability of 2|C| / (L(L − 1)). Each of A sweeps selects at most k − 1 neighbors, so |C| ≤ A(k − 1)(k − 2)/2. Selection by lag and independent randomness satisfies the assumption.</p>
+        <p>For example, 16 context tokens give 120 possible pairs. Selecting three neighbors per sweep inspects three pairs. Four sweeps cover at most 12 distinct pairs, so under the uniformity assumption the chance of inspecting H is at most 12/120 = 10%.</p>
+        <p>Other pairs can also solve the task. This calculation gives no bound on classification accuracy or on what a second layer can learn from contextual features. <a href="schr_proof_companion.pdf">Read the proof companion (PDF)</a>.</p>
       </div>
-    </details>
-
-    <details class="accordion">
-      <summary>Full NVIDIA A100-80GB Empirical Benchmark Highlights</summary>
-      <div class="accordion-body">
-        <div class="table-wrap">
-          <table>
-            <thead>
-              <tr>
-                <th>Benchmark &amp; Protocol</th>
-                <th>Comparison</th>
-                <th>Key Result</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr>
-                <td><strong>Sudakov&ndash;Fernique Wire Compression</strong> (<em>k = 4</em>)</td>
-                <td>Pairwise Clique vs. Spherical Convex Hull <em>W&#772;(S)</em></td>
-                <td class="metric-val">3.29&times; compression (exact match to theory)</td>
-              </tr>
-              <tr>
-                <td><strong>Pure Simplicial Rescue</strong> (38M, 3 seeds, 196.6M tok/seed)</td>
-                <td>Pure SCHR-CP &rarr; Pure SCHR-Simplicial (All 12 Layers)</td>
-                <td class="metric-win">&minus;0.9290 nats (&minus;60.5% PPL: 236.60 &rarr; 93.44)</td>
-              </tr>
-              <tr>
-                <td><strong>8-Architecture 38M Main Track</strong> (3 seeds, ddof=1)</td>
-                <td>Hybrid SCHR-Simplicial (1:3) vs. RoPE-MHSA Baseline</td>
-                <td class="metric-win">4.1299 &plusmn; 0.0044 vs. 4.1630 &plusmn; 0.0064 (<em>p = 0.026</em>)</td>
-              </tr>
-              <tr>
-                <td><strong>123.6M GPT-2 Small In-Distribution</strong> (262.1M tokens)</td>
-                <td>Hybrid SCHR-Simplicial (1:3) vs. RoPE-MHSA</td>
-                <td class="metric-val">3.8624 NLL (47.58 PPL) vs. 3.8653 NLL (47.72 PPL)</td>
-              </tr>
-              <tr>
-                <td><strong>Zero-Shot OpenAI LAMBADA</strong> (123.6M, 5,153 passages)</td>
-                <td>Hybrid SCHR-Simplicial (1:3) vs. RoPE-MHSA</td>
-                <td class="metric-win">7.98% vs. 6.87% Acc (+16.2%, <em>p = 0.0316</em>); Word PPL 721.13 vs. 790.21</td>
-              </tr>
-              <tr>
-                <td><strong>Zero-Shot WikiText-2 OOD</strong> (123.6M)</td>
-                <td>Hybrid SCHR-Simplicial (1:3) vs. RoPE-MHSA</td>
-                <td class="metric-val">148.57 vs. 150.42 PPL (5.0011 vs. 5.0134 NLL)</td>
-              </tr>
-              <tr>
-                <td><strong>Zero-Shot 2&times; Context Extrapolation</strong> (123.6M, 512&rarr;1024)</td>
-                <td>Hybrid SCHR-Simplicial (1:3) vs. RoPE-MHSA (pos. 512&ndash;1023)</td>
-                <td class="metric-win">3.9633 vs. 4.3158 NLL (&minus;0.3525 nats / &minus;29.7% PPL)</td>
-              </tr>
-              <tr>
-                <td><strong>Zero-Unfold + <code>torch.compile</code> Throughput</strong> (A100, bf16)</td>
-                <td>Hybrid SCHR-CP / SCHR-Simplicial vs. Flash RoPE-MHSA</td>
-                <td class="metric-val">213.3k / 181.5k vs. 157.4k tok/s (&minus;15.0% / &minus;60.1% FLOPs at <em>N=8192</em>)</td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
+    </section>
+    <section>
+      <h2>Limitations</h2>
+      <div>
+        <p>The in-distribution NLL advantage narrowed from 0.0432 nats at 33.5M parameters to 0.0029 at 123.6M. The router kept four sweeps and four placement dimensions as the attention baseline grew from six to twelve heads. Whether more routing capacity would sustain the early advantage remains open.</p>
+        <p>Pure SCHR-Simplicial reached 23.40% on 2-Key MQAR against 100% for RoPE-MHSA. Discrete selection blocks gradients through indices, though hull prices still provide a gradient path. On balanced Match3, the eight two-layer models scored 49.84%–50.90% against a 50% chance level. These scores alone cannot diagnose vanishing gradients. The pure model also used 21.31 GB in eager mode against 7.68 GB for Flash RoPE-MHSA.</p>
       </div>
-    </details>
-
-    <details class="accordion">
-      <summary>Reproducibility, Python Package (<code>schr</code>), &amp; BibTeX Citation</summary>
-      <div class="accordion-body">
-        <p>Install and verify all analytical parameter counts, paired statistics, and archived benchmark tables in pure Python (&ge;3.11 stdlib):</p>
-        <pre><code>pip install -e .
+    </section>
+    <section id="cite">
+      <h2>Reproduction &amp; citation</h2>
+      <div>
+        <p>From the <a href="https://github.com/lixuanguang/spherical_convex_hull_routing">repository</a> root, use Python 3.11 or later to run the tests and reproduce tables from archived results. The benchmark notebook covers GPU experiments.</p>
+        <p><a href="https://doi.org/10.5281/zenodo.25315734">Zenodo preprint · DOI 10.5281/zenodo.25315734</a></p>
+        <details>
+          <summary>Installation, test and reproduction commands</summary>
+          <pre><code>pip install -e .
 PYTHONPATH=src python3 -W error -m unittest discover -s tests -v
 PYTHONPATH=src python3 -m schr.applications.reproduce_tables</code></pre>
-        <p>If you use Spherical Convex-Hull Routing (SCHR) or the <code>schr</code> package, please cite:</p>
+        </details>
+        <p>If you use Spherical Convex-Hull Routing (SCHR) or the <code>schr</code> package, use the following citation.</p>
         <pre><code>@article{li2026schr,
   title   = {Spherical Convex-Hull Routing for Simplicial Tensor Contractions},
   author  = {Li, Xuanguang},
@@ -469,11 +202,11 @@ PYTHONPATH=src python3 -m schr.applications.reproduce_tables</code></pre>
   note    = {Independent Researcher. ORCID: 0009-0002-8165-2184}
 }</code></pre>
       </div>
-    </details>
+    </section>
 
     <footer>
       <p>
-        <strong>Licensing:</strong> Manuscript text and figures are licensed under
+        Manuscript text and figures are licensed under
         <a href="https://creativecommons.org/licenses/by/4.0/">Creative Commons Attribution 4.0 International (CC BY 4.0)</a>.
         Accompanying <code>schr</code> software package and benchmark notebook are licensed under the
         <a href="https://opensource.org/licenses/Apache-2.0">Apache License 2.0</a>.
